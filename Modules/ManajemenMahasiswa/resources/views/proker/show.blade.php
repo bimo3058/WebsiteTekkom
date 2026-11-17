@@ -89,7 +89,7 @@
                 <button type="button" class="mk-btn mk-btn--secondary mk-btn--sm" style="color:#B42318;border-color:#FDA29B;"
                         @click="$dispatch('mk-buka-tolak')">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-                    Tolak dengan catatan
+                    Tolak
                 </button>
             @endif
             @if($canAjukan)
@@ -100,14 +100,14 @@
                         @method('PATCH')
                         <button type="submit" class="mk-btn mk-btn--primary mk-btn--sm">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            Setujui &amp; Teruskan ke Pelaksanaan
+                            Setujui
                         </button>
                     </form>
                 @else
                     {{-- Data lama yang dikirim sebelum syarat bertambah: kembalikan dengan catatan --}}
                     <button type="button" class="mk-btn mk-btn--secondary mk-btn--sm mk-btn--disabled" disabled
                             title="Belum lengkap: {{ $kelengkapanKurang->implode(', ') }}">
-                        Setujui &amp; Teruskan ke Pelaksanaan
+                        Setujui
                     </button>
                 @endif
             @endif
@@ -189,7 +189,7 @@
 // Ajukan menyalin banner & dokumen rencana ke Pelaksanaan (S-49) dan bisa makan waktu
 // belasan detik. Tanpa keterangan, halaman tampak macet dan tombol rawan diklik ulang.
 function mkAjukanProker(form, pesan) {
-    window.mkConfirm({ message: pesan, title: 'Setujui & Teruskan ke Pelaksanaan', variant: 'primary', confirmText: 'Ya, Setujui' })
+    window.mkConfirm({ message: pesan, title: 'Setujui Rencana Proker', variant: 'primary', confirmText: 'Ya, Setujui' })
         .then(function (ok) {
             if (!ok) return;
             const tombol = form.querySelector('button[type="submit"]');
