@@ -40,6 +40,45 @@ class VerifikasiController extends Controller
 
     private const PESAN_UNGGAH_GAGAL = 'Berkas bukti gagal diunggah, jadi pengajuan belum tersimpan. Periksa koneksi Anda lalu coba lagi — bila berkasnya besar, kecilkan dulu ukurannya.';
 
+    /**
+     * Pesan validasi berkas bukti (bahasa Indonesia).
+     *
+     * APP_LOCALE di .env bisa saja `en`, sehingga pesan bawaan Laravel keluar
+     * dalam bahasa Inggris. Pesan ditulis eksplisit di sini supaya selalu
+     * Indonesia, berapa pun locale aplikasinya.
+     */
+    private function pesanBukti(): array
+    {
+        return [
+            'bukti_docs.required'   => 'Berkas bukti wajib diunggah.',
+            'bukti_docs.array'      => 'Berkas bukti tidak valid.',
+            'bukti_docs.size'       => 'Unggah tepat satu berkas bukti.',
+            'bukti_docs.*.file'     => 'Bukti harus berupa berkas.',
+            'bukti_docs.*.uploaded' => 'Berkas bukti gagal diunggah. Periksa ukurannya (maksimal 5 MB) lalu coba lagi.',
+            'bukti_docs.*.mimes'    => 'Bukti harus berupa berkas PDF.',
+            'bukti_docs.*.max'      => 'Ukuran bukti maksimal 5 MB.',
+        ];
+    }
+
+    /**
+     * Pesan validasi untuk satu kolom catatan (verification_note / reward_note).
+     *
+     * @param string|null $wajib Pesan bila kolom wajib diisi; null = kolom opsional.
+     */
+    private function pesanCatatan(string $field, int $maks, ?string $wajib = null): array
+    {
+        $pesan = [
+            "{$field}.string" => 'Catatan harus berupa teks.',
+            "{$field}.max"    => "Catatan maksimal {$maks} karakter.",
+        ];
+
+        if ($wajib !== null) {
+            $pesan["{$field}.required"] = $wajib;
+        }
+
+        return $pesan;
+    }
+
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
@@ -376,9 +415,19 @@ class VerifikasiController extends Controller
 
     private function adminIndex(Request $request, bool $readOnly = false)
     {
+        // Tab di luar daftar → tab bawaan (prestasi), supaya ?tab=xyz tidak
+        // menghasilkan judul tanpa tabel.
         $tab    = $request->get('tab', 'prestasi');
+        if (!\in_array($tab, ['prestasi', 'riwayat'], true)) {
+            $tab = 'prestasi';
+        }
+
+        // Parameter berbentuk array (?search[]=a) dianggap kosong — fungsi
+        // pencarian menuntut string, dan angkatan array dianggap "semua".
         $search = $request->get('search');
+        $search = \is_string($search) ? $search : null;
         $angkatan = $request->get('angkatan');
+        $angkatan = \is_string($angkatan) ? $angkatan : null;
 
         // Filter status verifikasi — pilihannya dikunci ke isi dropdown. Nilai di
         // luar daftar dianggap "semua" agar URL yang diubah manual tidak berujung
@@ -524,14 +573,20 @@ class VerifikasiController extends Controller
 
     private function adminRewardIndex(Request $request)
     {
+        // Parameter berbentuk array dianggap kosong (lihat adminIndex).
         $search   = $request->get('search');
+        $search   = \is_string($search) ? $search : null;
         $angkatan = $request->get('angkatan');
+        $angkatan = \is_string($angkatan) ? $angkatan : null;
 
-        // Nilai di luar isi dropdown dikembalikan ke default 'menunggu' supaya
-        // dropdown selalu punya opsi terpilih dan tabelnya tidak kosong misterius.
-        $reward = $request->get('reward', 'menunggu');
+        // Nilai di luar isi dropdown dikembalikan ke default supaya dropdown
+        // selalu punya opsi terpilih dan tabelnya tidak kosong misterius.
+        // Default: peninjau 'menunggu' (antreannya), pengawas read-only
+        // 'semua' — sama dengan default halaman Verifikasi (adminIndex).
+        $rewardDefault = (!$this->isVerificator() && $this->isPengawas()) ? 'semua' : 'menunggu';
+        $reward = $request->get('reward', $rewardDefault);
         if (!\in_array($reward, ['semua', 'menunggu', 'disetujui', 'ditolak'], true)) {
-            $reward = 'menunggu';
+            $reward = $rewardDefault;
         }
 
         // Filter tingkat — sama dengan Verifikasi Prestasi (adminIndex).
@@ -688,7 +743,10 @@ class VerifikasiController extends Controller
     {
         $user = Auth::user();
         $tab  = $request->get('tab', 'prestasi');
-        $student = Student::where('user_id', $user->id)->first();
+        if (!\in_array($tab, ['prestasi', 'riwayat'], true)) {
+            $tab = 'prestasi';
+        }
+        $student =Student::where('user_id', $user->id)->first();
         $mhs = Kemahasiswaan::where('user_id', $user->id)->first();
         $perPage = PerPage::resolve($request, PerPage::TABEL, self::PER_HALAMAN_MAHASISWA);
 
@@ -777,9 +835,17 @@ class VerifikasiController extends Controller
             'tanggal_kegiatan'     => 'required|date|before_or_equal:today',
             'bukti_docs'           => 'required|array|size:1',
             'bukti_docs.*'         => 'file|mimes:pdf|max:5120',
-        ], [
+        ], array_merge([
+            'nama_kegiatan_manual.required'    => 'Nama kegiatan wajib diisi.',
+            'nama_kegiatan_manual.string'      => 'Nama kegiatan harus berupa teks.',
+            'nama_kegiatan_manual.max'         => 'Nama kegiatan maksimal ' . self::MAKS_NAMA . ' karakter.',
+            'peran_manual.required'            => 'Peran wajib diisi.',
+            'peran_manual.string'              => 'Peran harus berupa teks.',
+            'peran_manual.max'                 => 'Peran maksimal ' . self::MAKS_PERAN . ' karakter.',
+            'tanggal_kegiatan.required'        => 'Tanggal kegiatan wajib diisi.',
+            'tanggal_kegiatan.date'            => 'Tanggal kegiatan tidak valid.',
             'tanggal_kegiatan.before_or_equal' => 'Tanggal kegiatan tidak boleh melewati hari ini.',
-        ], ['bukti_docs' => 'bukti kegiatan']);
+        ], $this->pesanBukti()), ['bukti_docs' => 'bukti kegiatan']);
 
         $user    = Auth::user();
         $student = $this->ensureStudentRecord($user);
@@ -838,9 +904,16 @@ class VerifikasiController extends Controller
             'tanggal'       => 'required|date|before_or_equal:today',
             'bukti_docs'    => 'required|array|size:1',
             'bukti_docs.*'  => 'file|mimes:pdf|max:5120',
-        ], [
+        ], array_merge([
+            'nama_prestasi.required'  => 'Nama prestasi wajib diisi.',
+            'nama_prestasi.string'    => 'Nama prestasi harus berupa teks.',
+            'nama_prestasi.max'       => 'Nama prestasi maksimal ' . self::MAKS_NAMA . ' karakter.',
+            'tingkat.required'        => 'Tingkat wajib dipilih.',
+            'tingkat.in'              => 'Tingkat yang dipilih tidak valid.',
+            'tanggal.required'        => 'Tanggal prestasi wajib diisi.',
+            'tanggal.date'            => 'Tanggal prestasi tidak valid.',
             'tanggal.before_or_equal' => 'Tanggal prestasi tidak boleh melewati hari ini.',
-        ], ['bukti_docs' => 'bukti kegiatan']);
+        ], $this->pesanBukti()), ['bukti_docs' => 'bukti kegiatan']);
 
         $user = Auth::user();
 
@@ -946,7 +1019,7 @@ class VerifikasiController extends Controller
     {
         $request->validate([
             'verification_note' => 'nullable|string|max:200',
-        ]);
+        ], $this->pesanCatatan('verification_note', 200));
 
         $riwayat = RiwayatKegiatan::with('student')->findOrFail($id);
 
@@ -984,7 +1057,7 @@ class VerifikasiController extends Controller
     {
         $request->validate([
             'verification_note' => 'required|string|max:200',
-        ]);
+        ], $this->pesanCatatan('verification_note', 200, 'Alasan penolakan wajib diisi.'));
 
         $riwayat = RiwayatKegiatan::with('student')->findOrFail($id);
 
@@ -1022,7 +1095,7 @@ class VerifikasiController extends Controller
     {
         $request->validate([
             'verification_note' => 'nullable|string|max:200',
-        ]);
+        ], $this->pesanCatatan('verification_note', 200));
 
         $prestasi = Prestasi::with('kemahasiswaan')->findOrFail($id);
 
@@ -1060,7 +1133,7 @@ class VerifikasiController extends Controller
     {
         $request->validate([
             'verification_note' => 'required|string|max:200',
-        ]);
+        ], $this->pesanCatatan('verification_note', 200, 'Alasan penolakan wajib diisi.'));
 
         $prestasi = Prestasi::with('kemahasiswaan')->findOrFail($id);
 
@@ -1127,6 +1200,12 @@ class VerifikasiController extends Controller
             'reward_penyelenggara' => 'required|in:' . implode(',', Prestasi::PENYELENGGARA_LIST),
             'reward_capaian'       => 'required|string',
             'reward_is_invention'  => 'nullable|boolean',
+        ], [
+            'reward_penyelenggara.required' => 'Penyelenggara wajib dipilih.',
+            'reward_penyelenggara.in'       => 'Penyelenggara yang dipilih tidak valid.',
+            'reward_capaian.required'       => 'Capaian wajib dipilih.',
+            'reward_capaian.string'         => 'Capaian yang dipilih tidak valid.',
+            'reward_is_invention.boolean'   => 'Isian invention/expo/fair tidak valid.',
         ]);
 
         $penyelenggara = $validated['reward_penyelenggara'];
@@ -1329,7 +1408,7 @@ class VerifikasiController extends Controller
 
         $request->validate([
             'reward_note' => 'nullable|string|max:300',
-        ]);
+        ], $this->pesanCatatan('reward_note', 300));
 
         // MK final = usulan mahasiswa (admin hanya melihat, tidak mengubah)
         $mkFinal = implode(', ', $prestasi->reward_mk_diajukan ?? []);
@@ -1398,11 +1477,11 @@ class VerifikasiController extends Controller
 
         $request->validate([
             'reward_note' => 'required|string|max:300',
-        ]);
+        ], $this->pesanCatatan('reward_note', 300, 'Alasan penolakan wajib diisi.'));
 
         $prestasi->update([
             'claim_status'       => Prestasi::CLAIM_DITOLAK,
-            'reward_note'        => $request->reward_note,
+            'reward_note'=> $request->reward_note,
             'reward_reviewed_by' => Auth::id(),
             'reward_reviewed_at' => now(),
         ]);
@@ -1433,7 +1512,7 @@ class VerifikasiController extends Controller
 
         $request->validate([
             'reward_note' => 'required|string|max:300',
-        ]);
+        ], $this->pesanCatatan('reward_note', 300, 'Alasan pembatalan wajib diisi.'));
 
         $prestasi->update([
             'claim_status'       => Prestasi::CLAIM_DITOLAK,

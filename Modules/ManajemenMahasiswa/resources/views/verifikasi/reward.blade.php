@@ -131,6 +131,7 @@
 <!-- Flash Messages -->
 <x-manajemenmahasiswa::ui.flash type="success" :message="session('success')" class="mb-3" />
 <x-manajemenmahasiswa::ui.flash type="error" :message="session('error')" class="mb-3" />
+<x-manajemenmahasiswa::ui.flash type="error" :messages="$errors->all()" class="mb-3" />
 
 
 <!-- Stat Cards (status klaim) — ringkasan angka saja, bukan tombol filter -->
@@ -179,7 +180,7 @@
             @endif
             <div style="position:relative; width:min(280px, calc(100vw - 200px)); min-width:120px;">
                 <span class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
-                <input type="text" name="search" class="search-input" placeholder="Cari nama, NIM, prestasi, tingkat..." value="{{ request('search') }}">
+                <input type="text" name="search" class="search-input" placeholder="Cari nama, NIM, prestasi, tingkat..." value="{{ is_string(request('search')) ? request('search') : '' }}">
             </div>
             {{-- Status Klaim, Angkatan, & Tingkat dikumpulkan dalam satu panel, sama dengan panel
                  "Advanced Filters" tabel Audit Log global (partials/filter-popover).

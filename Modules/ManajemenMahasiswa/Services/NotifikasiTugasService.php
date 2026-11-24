@@ -109,7 +109,9 @@ class NotifikasiTugasService
             // admin berhak menyetujui atau menolaknya.
             $klaimDiajukan = Prestasi::rewardDiajukan();
             $klaimTerlambat = (clone $klaimDiajukan)
-                ->whereRaw("(tanggal + interval '1 year') < claimed_at")
+                // Dibandingkan per tanggal (sama dengan Prestasi::rewardTerlambat):
+                // klaim tepat 1 tahun setelah prestasi belum dianggap terlambat.
+                ->whereRaw("(tanggal + interval '1 year')::date < claimed_at::date")
                 ->count();
 
             $tugas[] = [

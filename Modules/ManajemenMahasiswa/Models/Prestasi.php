@@ -728,7 +728,10 @@ class Prestasi extends Model
 
         $acuan = $this->claimed_at ?? now();
 
-        return $this->tanggal->copy()->addYears(self::REWARD_BATAS_TAHUN)->lt($acuan);
+        // Dibandingkan per TANGGAL (tanpa jam): klaim tepat 1 tahun setelah
+        // prestasi masih sah, baru hari berikutnya yang dianggap terlambat.
+        return $acuan->toDateString()
+            > $this->tanggal->copy()->addYears(self::REWARD_BATAS_TAHUN)->toDateString();
     }
 
     /**
