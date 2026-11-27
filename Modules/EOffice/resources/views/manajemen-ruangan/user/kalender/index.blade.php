@@ -535,6 +535,18 @@
                                                                 'status' => 'praktikum',
                                                                 'tujuan' => '',
                                                             ];
+                                                        } elseif ($isOwn) {
+                                                            $bg = 'rgba(237, 233, 254, 0.9)'; $border = '#C4B5FD'; $tColor = '#5B21B6';
+                                                            $label = \Illuminate\Support\Str::limit($tujuan ?: 'Booking Saya', 24);
+                                                            $modalData = [
+                                                                'kegiatan' => $tujuan ?: 'Booking Saya',
+                                                                'kelas' => '-',
+                                                                'ruangan' => $ruang->nama,
+                                                                'tanggal' => $day->translatedFormat('l, d M Y'),
+                                                                'waktu' => "{$ev['jam_mulai']} - {$ev['jam_selesai']}",
+                                                                'status' => 'disetujui_saya',
+                                                                'tujuan' => $tujuan,
+                                                            ];
                                                         } else {
                                                             $bg = 'rgba(237, 233, 254, 0.9)'; $border = '#C4B5FD'; $label = 'Terpakai'; $tColor = '#5B21B6';
                                                             $modalData = [
@@ -709,9 +721,9 @@
                             <span class="text-gray-500 font-medium">Waktu</span>
                             <span class="text-gray-800 font-bold" x-text="detailData.waktu"></span>
                         </div>
-                        {{-- Tujuan: hanya untuk booking milik sendiri (menunggu) --}}
+                        {{-- Tujuan: untuk booking milik sendiri (menunggu / disetujui) --}}
                         <div class="flex justify-between items-center text-[12px]"
-                            x-show="detailData.status === 'menunggu' && detailData.tujuan">
+                            x-show="(detailData.status === 'menunggu' || detailData.status === 'disetujui_saya') && detailData.tujuan">
                             <span class="text-gray-500 font-medium">Keperluan</span>
                             <span class="text-gray-800 font-bold text-right max-w-[55%]"
                                 x-text="detailData.tujuan"></span>
@@ -720,6 +732,9 @@
                         <div x-show="detailData.status === 'menunggu'" class="mt-2 pt-2 border-t border-amber-100">
                             <p class="text-[11px] text-amber-600 font-medium text-center">Peminjaman Anda sedang
                                 menunggu konfirmasi dari admin.</p>
+                        </div>
+                        <div x-show="detailData.status === 'disetujui_saya'" class="mt-2 pt-2 border-t border-emerald-100">
+                            <p class="text-[11px] text-emerald-700 font-medium text-center">Peminjaman Anda telah disetujui oleh admin.</p>
                         </div>
                         {{-- Pesan untuk Agenda Akademik (Praktikum Menunggu) --}}
                         <div x-show="detailData.status === 'agenda_akademik'" class="mt-2 pt-2 border-t border-blue-100">

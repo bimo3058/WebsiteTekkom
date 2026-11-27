@@ -51,7 +51,7 @@
                                 <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
                             </svg>
                             Filter
-                            @if(request()->hasAny(['ruangan_id', 'source', 'status', 'start_date', 'end_date', 'only_conflict']) && array_filter(request()->only(['ruangan_id', 'source', 'status', 'start_date', 'end_date', 'only_conflict'])))
+                            @if(request()->hasAny(['ruangan_id', 'kategori', 'source', 'status', 'start_date', 'end_date', 'only_conflict']) && array_filter(request()->only(['ruangan_id', 'kategori', 'source', 'status', 'start_date', 'end_date', 'only_conflict'])))
                                 <span class="absolute -top-1 -right-1 flex h-3 w-3">
                                     <span class="relative inline-flex rounded-full h-3 w-3 bg-[#0B266E] border-2 border-white"></span>
                                 </span>
@@ -122,10 +122,53 @@
                                     </div>
                                 </div>
 
-                                {{-- 3. Ruangan --}}
+                                {{-- 3. Kategori Ruangan --}}
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-700 mb-1.5 relative z-10 w-full bg-white">Kategori Ruangan</label>
+                                    <div x-data="{ 
+                                            open: false, 
+                                            selectedVal: '{{ request('kategori') }}', 
+                                            get selectedName() {
+                                                const map = {
+                                                    'Kelas': 'Kelas',
+                                                    'Laboratorium': 'Laboratorium',
+                                                    'Sidang': 'Sidang'
+                                                };
+                                                return map[this.selectedVal] || 'Semua Kategori';
+                                            },
+                                            selectItem(val) { 
+                                                this.selectedVal = val; 
+                                                this.open = false; 
+                                                $dispatch('filter-kategori-changed', val);
+                                            } 
+                                        }" class="relative w-full" @click.away="open = false">
+                                        
+                                        <input type="hidden" name="kategori" :value="selectedVal">
+
+                                        <button type="button" @click="open = !open" 
+                                            class="w-full flex items-center justify-between text-[13px] border border-gray-200 rounded-lg p-2 bg-white hover:border-[#0B266E] focus:outline-none focus:border-[#0B266E] focus:ring-1 focus:ring-[#0B266E] transition-colors cursor-pointer">
+                                            <span x-text="selectedName" class="truncate text-gray-700"></span>
+                                            <svg class="w-3.5 h-3.5 text-gray-400 transition-transform duration-200 shrink-0" :class="{'rotate-180': open}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                            </svg>
+                                        </button>
+                                        
+                                        <div x-show="open" x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" 
+                                            class="absolute left-0 top-full mt-1 w-full bg-white border border-gray-100 rounded-xl shadow-[0_10px_25px_-5px_rgba(0,0,0,0.1)] z-[60] max-h-40 overflow-y-auto" style="display: none;">
+                                            <div class="py-2 px-1">
+                                                <button type="button" @click="selectItem('')" class="w-[calc(100%-8px)] text-left px-3 py-2 mx-1 mb-0.5 transition-colors cursor-pointer text-[13px] rounded-lg" :class="{'bg-[#EFF6FF] text-[#0B266E] font-bold': selectedVal == '', 'text-gray-700 hover:bg-gray-50 font-medium': selectedVal != ''}">Semua Kategori</button>
+                                                <button type="button" @click="selectItem('Kelas')" class="w-[calc(100%-8px)] text-left px-3 py-2 mx-1 mb-0.5 transition-colors cursor-pointer text-[13px] rounded-lg" :class="{'bg-[#EFF6FF] text-[#0B266E] font-bold': selectedVal == 'Kelas', 'text-gray-700 hover:bg-gray-50 font-medium': selectedVal != 'Kelas'}">Kelas</button>
+                                                <button type="button" @click="selectItem('Laboratorium')" class="w-[calc(100%-8px)] text-left px-3 py-2 mx-1 mb-0.5 transition-colors cursor-pointer text-[13px] rounded-lg" :class="{'bg-[#EFF6FF] text-[#0B266E] font-bold': selectedVal == 'Laboratorium', 'text-gray-700 hover:bg-gray-50 font-medium': selectedVal != 'Laboratorium'}">Laboratorium</button>
+                                                <button type="button" @click="selectItem('Sidang')" class="w-[calc(100%-8px)] text-left px-3 py-2 mx-1 mb-0.5 transition-colors cursor-pointer text-[13px] rounded-lg" :class="{'bg-[#EFF6FF] text-[#0B266E] font-bold': selectedVal == 'Sidang', 'text-gray-700 hover:bg-gray-50 font-medium': selectedVal != 'Sidang'}">Sidang</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- 4. Ruangan --}}
                                 <div>
                                     <label class="block text-xs font-semibold text-gray-700 mb-1.5 relative z-10 w-full bg-white">Ruangan</label>
-                                    <div x-data="roomFilterSelect('{{ request('ruangan_id') }}', @js(request('ruangan_id') ? ($ruangans->firstWhere('id', request('ruangan_id'))->nama ?? 'Semua Ruangan') : 'Semua Ruangan'))" class="relative w-full" @click.away="handleClose()">
+                                    <div x-data="roomFilterSelect('{{ request('ruangan_id') }}', @js(request('ruangan_id') ? ($ruangans->firstWhere('id', request('ruangan_id'))->nama ?? 'Semua Ruangan') : 'Semua Ruangan'), @js(request('kategori', '')))" class="relative w-full" @click.away="handleClose()" @filter-kategori-changed.window="setKategori($event.detail)">
                                         
                                         <input type="hidden" name="ruangan_id" :value="selectedId">
 
@@ -273,15 +316,15 @@
         <div class="mp-card-body">
 
             <div class="mp-table-wrap">
-                <table class="mp-table">
+                <table class="mp-table lg:table-fixed w-full">
                     <thead>
                         <tr style="border-bottom:1px solid #E2E8F0; background:#FAFAFA;">
-                            <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Peminjam</th>
-                            <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Ruangan</th>
-                            <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Waktu Pemakaian</th>
-                            <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Kegiatan</th>
-                            <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Status</th>
-                            <th style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap; width:120px;">Aksi</th>
+                            <th class="lg:w-[23%]" style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Peminjam</th>
+                            <th class="lg:w-[18%]" style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Ruangan</th>
+                            <th class="lg:w-[15%]" style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Waktu Pemakaian</th>
+                            <th class="lg:w-[19%]" style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Kegiatan</th>
+                            <th class="lg:w-[15%]" style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Status</th>
+                            <th class="lg:w-[10%]" style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Aksi</th>
                         </tr>
                     </thead>
                     <tbody x-data="{
@@ -310,7 +353,7 @@
                             <tr class="mp-tr {{ $isConflictRow ? 'border-l-4 border-l-amber-500 bg-amber-50/20' : '' }}">
                                 {{-- Kolom 1: Peminjam --}}
                                 <td>
-                                    <div class="text-[13px] font-medium text-[#111827] flex items-center gap-2">
+                                    <div class="text-[13px] font-semibold text-[#111827] flex items-center gap-2">
                                         @php
                                             $fullName = $pinjam->user->name ?? 'User Tidak Diketahui';
                                             $isDosen = $pinjam->user && $pinjam->user->hasRole('dosen');
@@ -327,9 +370,9 @@
                                             }
                                         @endphp
                                         @if($isDosen)
-                                            <div class="truncate max-w-[160px]" title="{{ $fullName }}">{{ $fullName }}</div>
+                                            <div class="truncate min-w-0 max-w-[160px] lg:max-w-none" title="{{ $fullName }}">{{ $fullName }}</div>
                                         @else
-                                            <div title="{{ $fullName }}">{{ $displayName }}</div>
+                                            <div class="truncate min-w-0" title="{{ $fullName }}">{{ $displayName }}</div>
                                         @endif
                                         @if($pinjam->created_by && $pinjam->created_by !== $pinjam->user_id)
                                             @php
@@ -343,19 +386,14 @@
                                             @endif
                                         @endif
                                     </div>
-                                    <div class="text-[11px] text-gray-500 mt-0.5">
+                                    <div class="text-[11px] text-gray-500 mt-0.5 truncate">
                                         @php
-                                            $identityNumber = null;
-                                            if ($pinjam->user) {
-                                                $identityNumber = $pinjam->user->student->student_number ?? $pinjam->user->lecturer->employee_number ?? $pinjam->user->external_id;
-                                            }
-                                        @endphp
-                                        @if($identityNumber)
-                                            <span class="mr-1">({{ $identityNumber }})</span>
-                                        @endif
-                                        @php
+                                            $identityNumber = $pinjam->user
+                                                ? ($pinjam->user->student->student_number ?? $pinjam->user->lecturer->employee_number ?? $pinjam->user->external_id ?? '-')
+                                                : '-';
                                             $phoneContact = $pinjam->telepon;
                                         @endphp
+                                        {{ $identityNumber }} •
                                         @if($phoneContact)
                                             @php
                                                 $waDigits = preg_replace('/[^0-9]/', '', (string)$phoneContact);
@@ -373,7 +411,7 @@
                                 </td>
 
                                 {{-- Kolom 2: Ruangan (nama ruangan dan dibawahnya asal usul) --}}
-                                <td class="max-w-[140px]">
+                                <td class="max-w-[140px] lg:max-w-none">
                                     <div class="text-[13px] font-medium text-[#111827] truncate" title="{{ $pinjam->ruangan->nama ?? 'Dihapus' }}">
                                         {{ $pinjam->ruangan->nama ?? 'Dihapus' }}
                                     </div>
@@ -412,13 +450,13 @@
                                     <div class="text-[13px] font-medium text-[#111827]">
                                         {{ \Carbon\Carbon::parse($pinjam->tanggal_pinjam)->translatedFormat('d M Y') }}
                                     </div>
-                                    <div class="text-[11px] text-gray-500 mt-0.5">
+                                    <div class="text-[11px] text-gray-500 mt-0.5 truncate">
                                         {{ \Carbon\Carbon::parse($pinjam->jam_mulai)->format('H:i') }} - {{ \Carbon\Carbon::parse($pinjam->jam_selesai)->format('H:i') }} WIB
                                     </div>
                                 </td>
 
                                 {{-- Kolom 4: Kegiatan (nama kegiatan dan dibawahnya lihat berkas) --}}
-                                <td class="max-w-[140px]">
+                                <td class="max-w-[140px] lg:max-w-none">
                                     <div class="text-[12px] text-gray-600 truncate" title="{{ $pinjam->tujuan }}">
                                         {{ $pinjam->tujuan }}
                                     </div>
@@ -470,8 +508,8 @@
                                             })->implode("\n");
                                         @endphp
                                         <div class="mt-1.5">
-                                            <p class="text-[10px] leading-snug text-amber-800 max-w-[200px] line-clamp-2" title="Bentrok dengan:&#10;{{ $conflictTooltip }}">
-                                                <span class="font-semibold">Bentrok dengan:</span> {{ $conflictSummary }}
+                                            <p class="text-[10px] leading-snug text-amber-800 max-w-[200px] lg:max-w-none line-clamp-2 break-words" title="Bentrok:&#10;{{ $conflictTooltip }}">
+                                                <span class="font-semibold">Bentrok:</span> {{ $conflictSummary }}
                                             </p>
                                         </div>
                                     @endif
@@ -1101,13 +1139,14 @@
     </div>
 
     <script>
-        const appRuangans = @json($ruangans->map(fn($r) => ['id' => (string)$r->id, 'name' => $r->nama]));
+        const appRuangans = @json($ruangans->map(fn($r) => ['id' => (string)$r->id, 'name' => $r->nama, 'kategori' => (string)($r->kategori ?? '')]));
 
-        function roomFilterSelect(selectedId, selectedName) {
+        function roomFilterSelect(selectedId, selectedName, selectedKategori) {
             return {
                 open: false,
                 selectedId: selectedId || '',
                 selectedName: selectedName || 'Semua Ruangan',
+                selectedKategori: selectedKategori || '',
                 searchTerm: '',
                 isTyping: false,
                 rooms: appRuangans,
@@ -1118,11 +1157,27 @@
                     return this.selectedId ? this.selectedName : '';
                 },
                 get filteredRooms() {
+                    let list = this.rooms;
+                    if (this.selectedKategori) {
+                        list = list.filter(r => r.kategori === this.selectedKategori);
+                    }
                     if (!this.searchTerm || !this.searchTerm.trim()) {
-                        return this.rooms;
+                        return list;
                     }
                     const q = this.searchTerm.toLowerCase();
-                    return this.rooms.filter(r => r.name.toLowerCase().includes(q));
+                    return list.filter(r => r.name.toLowerCase().includes(q));
+                },
+                setKategori(kategori) {
+                    this.selectedKategori = kategori || '';
+                    if (this.selectedId) {
+                        const current = this.rooms.find(r => r.id == this.selectedId);
+                        if (this.selectedKategori && (!current || current.kategori !== this.selectedKategori)) {
+                            this.selectedId = '';
+                            this.selectedName = 'Semua Ruangan';
+                            this.searchTerm = '';
+                            this.isTyping = false;
+                        }
+                    }
                 },
                 selectItem(id, name) { 
                     this.selectedId = id; 

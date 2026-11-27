@@ -402,15 +402,15 @@
 
         <div class="mp-card-body">
             <div class="mp-table-wrap" @scroll.passive="$dispatch('close-action-dropdowns')">
-                <table class="mp-table">
+                <table class="mp-table lg:table-fixed w-full">
                     <thead>
                         <tr style="border-bottom:1px solid #E2E8F0; background:#FAFAFA;">
-                            <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Peminjam</th>
-                            <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Ruangan</th>
-                            <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Waktu Pemakaian</th>
-                            <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Kegiatan</th>
-                            <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Status</th>
-                            <th style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap; width: 80px;">Aksi</th>
+                            <th class="lg:w-[24%]" style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Peminjam</th>
+                            <th class="lg:w-[17%]" style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Ruangan</th>
+                            <th class="lg:w-[16%]" style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Waktu Pemakaian</th>
+                            <th class="lg:w-[22%]" style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Kegiatan</th>
+                            <th class="lg:w-[13%]" style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Status</th>
+                            <th class="lg:w-[8%]" style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:#64748b; white-space:nowrap;">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -435,18 +435,18 @@
                         <tr class="mp-tr">
                             <td>
                                 @if($isDosen)
-                                    <div class="text-[13px] font-semibold text-[#111827] truncate max-w-[160px]" title="{{ $fullName }}">
+                                    <div class="text-[13px] font-semibold text-[#111827] truncate min-w-0 max-w-[160px] lg:max-w-none" title="{{ $fullName }}">
                                         {{ $fullName }}
                                     </div>
                                 @else
-                                    <div class="text-[13px] font-semibold text-[#111827]" title="{{ $fullName }}">
+                                    <div class="text-[13px] font-semibold text-[#111827] truncate min-w-0" title="{{ $fullName }}">
                                         {{ $displayName }}
                                     </div>
                                 @endif
                                 @php
                                     $phoneContact = $pinjam->telepon;
                                 @endphp
-                                <div class="text-[11px] text-gray-500 mt-0.5">
+                                <div class="text-[11px] text-gray-500 mt-0.5 truncate">
                                     {{ $identityNumber }} •
                                     @if($phoneContact)
                                         @php
@@ -463,7 +463,7 @@
                                     @endif
                                 </div>
                             </td>
-                            <td class="max-w-[140px]">
+                            <td class="max-w-[140px] lg:max-w-none">
                                 <div class="text-[13px] font-medium text-[#111827] truncate" title="{{ $pinjam->ruangan->nama ?? 'Dihapus' }}">
                                     {{ $pinjam->ruangan->nama ?? 'Dihapus' }}
                                 </div>
@@ -504,7 +504,7 @@
                                     {{ \Carbon\Carbon::parse($pinjam->jam_mulai)->format('H:i') }} - {{ \Carbon\Carbon::parse($pinjam->jam_selesai)->format('H:i') }} WIB
                                 </div>
                             </td>
-                            <td class="max-w-[140px]">
+                            <td class="max-w-[140px] lg:max-w-none">
                                 <div class="text-[12px] text-gray-600 truncate" title="{{ $pinjam->tujuan }}">
                                     {{ $pinjam->tujuan }}
                                 </div>
