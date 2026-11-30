@@ -1,7 +1,9 @@
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import postcss from 'postcss';
+import {createRequire} from 'node:module';
+// Resolve the root project's declared test dependency, not leftover module node_modules.
+const postcss = createRequire(new URL('../../../../package.json', import.meta.url))('postcss');
 
 const source=readFileSync(new URL('../../resources/views/manajemen-praktikum/koordinator/modul.blade.php',import.meta.url),'utf8');
 test('module CSS and inline styles parse without Blade interpolation or empty rules',()=>{
