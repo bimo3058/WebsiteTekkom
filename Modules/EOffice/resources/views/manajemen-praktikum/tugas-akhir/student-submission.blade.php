@@ -18,16 +18,16 @@
 @endphp
 @once
 <style>
-    .mp-student-stage-section{border-top:1px dashed #DFE1E7;margin-top:16px;padding-top:16px;font-size:13px;color:#374151;line-height:1.5}
-    .mp-student-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+    .mp-student-stage-section{border-block-start:1px dashed #DFE1E7;margin-block-start:16px;padding-block-start:16px;font-size:13px;color:#374151;line-height:1.5}
+    .mp-student-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-block-end:12px}
     .mp-student-stage-heading h3{font-size:14px;font-weight:700;color:#353849;margin:0}
     .mp-student-stage-time{font-size:12px;color:#666D80}
     .mp-student-stage-file{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #DFE1E7;border-radius:8px;background:#F8F9FB;color:#0B266E;text-decoration:none;font-size:13px;overflow-wrap:anywhere}
-    .mp-student-stage-form{display:grid;gap:16px;margin-top:16px}
-    .mp-student-stage-form label{display:block;font-size:13px;font-weight:600;color:#353849;margin-bottom:8px}
-    .mp-student-stage-form .ta-upload{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 20px;border:1px dashed #DFE1E7;border-radius:8px;background:#fff;color:#0B266E;font-size:14px;cursor:pointer}
-    .mp-student-stage-form .ta-upload-hint{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:#818898;margin-top:8px}
-    .mp-student-stage-form .ta-file{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:#F8F9FB;border:1px solid #DFE1E7;border-radius:8px;margin-top:12px;font-size:13px}
+    .mp-student-stage-form{display:grid;gap:16px;margin-block-start:16px}
+    .mp-student-stage-form label{display:block;font-size:13px;font-weight:600;color:#353849;margin-block-end:8px}
+    .mp-student-stage-form .ta-upload{display:flex;align-items:center;justify-content:center;gap:8px;inline-size:100%;padding:12px 20px;border:1px dashed #DFE1E7;border-radius:8px;background:#fff;color:#0B266E;font-size:14px;cursor:pointer}
+    .mp-student-stage-form .ta-upload-hint{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:#818898;margin-block-start:8px}
+    .mp-student-stage-form .ta-file{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:#F8F9FB;border:1px solid #DFE1E7;border-radius:8px;margin-block-start:12px;font-size:13px}
     .mp-student-stage-form .ta-file-remove{border:0;background:transparent;color:#DF1C41;cursor:pointer}
 </style>
 @endonce
@@ -55,7 +55,7 @@
                 @csrf<input type="hidden" name="tahap_id" value="{{ $stage['id'] }}">
                 @if($cancelledSubmission && count($previousEntry['files']??[]))<label style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="hidden" name="reuse_files" value="0"><input type="checkbox" name="reuse_files" value="1" @checked(old('reuse_files',1))> Gunakan berkas pengumpulan sebelumnya</label>@endif
                 <div><label>Berkas Lampiran</label><x-eoffice::manajemen-praktikum.ui.ta-upload name="files[]" /></div>
-                <div><label>Tautan <span style="font-weight:400;color:#666D80">(opsional apabila mengunggah berkas)</span></label><input class="mp-input" style="width:100%;font-size:13px" type="url" name="link" value="{{ old('link',$previousEntry['link']??'') }}" maxlength="2000" placeholder="https://"></div>
+                <div><label>Tautan <span style="font-weight:400;color:#666D80">(opsional apabila mengunggah berkas)</span></label><input class="mp-input" style="inline-size:100%;font-size:13px" type="url" name="link" value="{{ old('link',$previousEntry['link']??'') }}" maxlength="2000" placeholder="https://"></div>
                 <div style="display:flex;justify-content:flex-end"><button type="submit" class="mp-btn primary md">{{ $entries->isNotEmpty() && !$cancelledSubmission ? 'Kumpulkan Revisi' : 'Kumpulkan' }}</button></div>
             </form>
         </section>

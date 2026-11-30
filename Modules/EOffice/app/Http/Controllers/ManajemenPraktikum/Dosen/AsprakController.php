@@ -27,7 +27,8 @@ class AsprakController extends Controller
         $search = $request->input('search');
 
         $perPageAsisten = $request->input('per_page_asisten', 10);
-        $perPagePraktikan = $request->input('per_page_praktikan', 10);
+        $perPagePraktikan = in_array($request->integer('per_page_praktikan', 10), [10, 20, 30], true)
+            ? $request->integer('per_page_praktikan', 10) : 10;
 
         // Asisten & Koordinator
         $queryAsisten = AsprakPraktikum::with(['user', 'user.student', 'modulAsprak.modul'])
@@ -35,9 +36,23 @@ class AsprakController extends Controller
             ->whereNull('deleted_at')
             ->orderBy('role', 'desc');
 
-        $aspraks = $praktikum 
-            ? $queryAsisten->paginate($perPageAsisten, ['*'], 'page_asisten')->withQueryString() 
+        // Select one representative per person BEFORE pagination; coordinator takes precedence.
+        $representatives = AsprakPraktikum::where('praktikum_id', $praktikum?->id)
+            ->selectRaw("COALESCE(MIN(CASE WHEN role IN ('koor', 'koordinator') THEN id END), MIN(id))")
+            ->groupBy('user_id');
+        $aspraks = $praktikum
+            ? $queryAsisten->whereIn('id', $representatives)->orderBy('id')->paginate($perPageAsisten, ['*'], 'page_asisten')->withQueryString()
             : collect();
+
+        if ($praktikum && $aspraks->isNotEmpty()) {
+            $assignments = AsprakPraktikum::with('modulAsprak.modul')
+                ->where('praktikum_id', $praktikum->id)
+                ->whereIn('user_id', $aspraks->pluck('user_id'))->get()->groupBy('user_id');
+            foreach ($aspraks as $member) {
+                $member->setRelation('merged_modul_asprak', $assignments->get($member->user_id, collect())
+                    ->flatMap(fn ($assignment) => $assignment->modulAsprak)->unique('modul_id')->values());
+            }
+        }
 
         // Praktikans
         $queryPraktikan = DaftarPraktikan::with(['user', 'user.student'])
@@ -47,8 +62,8 @@ class AsprakController extends Controller
             ->orderBy('created_at');
 
         if ($search) {
-            $queryPraktikan->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%"));
+            $queryPraktikan->whereHas('user', fn($q) => $q->whereLike('name', "%{$search}%")
+                ->orWhereLike('email', "%{$search}%"));
         }
 
         $praktikans = $praktikum 

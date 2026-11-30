@@ -9,7 +9,7 @@
     @endforeach
 </nav>
 @if($errors->any())
-    <div class="mp-flash mp-flash-error" role="alert" style="margin-top:12px;">
+    <div class="mp-flash mp-flash-error" role="alert" style="margin-block-start:12px;">
         <x-eoffice::manajemen-praktikum.ui.icon name="info" />
         <div>@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>
     </div>

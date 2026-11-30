@@ -62,8 +62,10 @@ class PracticumScheduleController extends Controller
         $reviewer=false;$periods=Period::orderByDesc('starts_on')->get();
         $rooms=app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumRoomBooking::class)->rooms()->orderBy('nama')->get();
         $catalog=Praktikum::where('is_active',true)->orderBy('nama')->get()->map(function($p){
-            $shifts=DaftarPraktikan::where('praktikum_id',$p->id)->get(['shift'])->groupBy(fn($s)=>(string)$s->shift)->map(fn($list,$shift)=>['shift'=>(string)$shift,'participants'=>$list->count()])->values();
-            return ['id'=>$p->id,'name'=>$p->nama,'year'=>$p->getRawOriginal('tahun_ajaran'),'semester'=>$p->semester,'shifts'=>$shifts,'modules'=>Modul::where('praktikum_id',$p->id)->orderBy('urutan')->orderBy('id')->get()->map(fn($m)=>['id'=>(string)$m->getRawOriginal('id'),'name'=>$m->nama])->values()];
+            $roster=DaftarPraktikan::where('praktikum_id',$p->id)->get(['shift','kelompok']);
+            $shifts=$roster->groupBy(fn($s)=>(string)$s->shift)->map(fn($list,$shift)=>['shift'=>(string)$shift,'participants'=>$list->count()])->values();
+            $groupingReady=$roster->isNotEmpty() && !$roster->contains(fn($r)=>blank($r->shift)||blank($r->kelompok)) && $p->draft_pembagian===null;
+            return ['id'=>$p->id,'name'=>$p->nama,'year'=>$p->getRawOriginal('tahun_ajaran'),'semester'=>$p->semester,'shifts'=>$shifts,'grouping_ready'=>$groupingReady,'modules'=>Modul::where('praktikum_id',$p->id)->orderBy('urutan')->orderBy('id')->get()->map(fn($m)=>['id'=>(string)$m->getRawOriginal('id'),'name'=>$m->nama])->values()];
         })->values();
         $meetings=$package->exists?$package->meetings()->with(['room','praktikum','booking'])->get():collect();
         // Older incomplete drafts stored their plan without any generated meetings.
@@ -105,20 +107,55 @@ class PracticumScheduleController extends Controller
         $workflow->decide($id,$request->integer('version'),$request->decision==='approve',$request->input('reason'));
         return back()->with('success','Keputusan paket berhasil disimpan.');
     }
-    public function periods(){return view('eoffice::manajemen-praktikum.scheduling.periods',['periods'=>Period::orderByDesc('starts_on')->get()]);}
+    public function periods(Request $request)
+    {
+        $filters=$request->validate(['status'=>'nullable|in:active,archive,all','year'=>'nullable|regex:/^\d{4}\/\d{4}$/','semester'=>'nullable|in:Ganjil,Genap','per_page'=>'nullable|integer|in:5,10,20']);
+        $status=$filters['status']??'active';
+        $query=Period::query();
+        if($status==='active')$query->whereDate('ends_on','>=',today());
+        if($status==='archive')$query->whereDate('ends_on','<',today());
+        if(!empty($filters['year']))$query->where('tahun_ajaran',$filters['year']);
+        if(!empty($filters['semester']))$query->where('semester',$filters['semester']);
+        $periods=$query->orderByDesc('starts_on')->orderByDesc('id')->paginate($filters['per_page']??5)->withQueryString();
+        foreach($periods as $period)$period->setAttribute('booking_used',$period->hasBookingUsage());
+        return view('eoffice::manajemen-praktikum.scheduling.periods',compact('periods','status'));
+    }
     public function savePeriod(Request $request,?string $id=null)
     {
-        $data=$request->validate(['tahun_ajaran'=>'required|regex:/^\d{4}\/\d{4}$/','semester'=>'required|in:Ganjil,Genap','starts_on'=>'required|date_format:Y-m-d','ends_on'=>'required|date_format:Y-m-d|after:starts_on','version'=>'required|integer|min:0']);
-        if((int)substr($data['tahun_ajaran'],5)!==(int)substr($data['tahun_ajaran'],0,4)+1 || Carbon::parse($data['starts_on'])->diffInDays(Carbon::parse($data['ends_on']))>366)throw ValidationException::withMessages(['periode'=>'Tahun ajaran harus berurutan dan periode maksimal 366 hari.']);
+        $existing=$id?Period::findOrFail($id):null;
+        $startUnchanged=$existing && $request->input('starts_on')===$existing->starts_on->toDateString();
+        $endUnchanged=$existing && $request->input('ends_on')===$existing->ends_on->toDateString();
+        $data=$request->validate(['tahun_ajaran'=>'required|regex:/^[0-9]{4}\/[0-9]{4}$/','semester'=>'required|in:Ganjil,Genap','starts_on'=>['nullable','date_format:Y-m-d',...($startUnchanged?[]:['after_or_equal:today'])],'ends_on'=>['required','date_format:Y-m-d',...($endUnchanged?[]:['after_or_equal:today'])],'version'=>'required|integer|min:0'],[
+            'ends_on.after'=>'Tanggal akhir harus setelah tanggal mulai.',
+            'starts_on.after_or_equal'=>'Tanggal mulai tidak boleh sebelum hari ini.',
+            'ends_on.after_or_equal'=>'Tanggal akhir tidak boleh sebelum hari ini.',
+        ],['starts_on'=>'tanggal mulai','ends_on'=>'tanggal akhir','tahun_ajaran'=>'tahun ajaran','semester'=>'semester']);
+        $data['starts_on']=$data['starts_on']??today()->toDateString();
+        if(!Carbon::parse($data['ends_on'])->gt(Carbon::parse($data['starts_on'])))throw ValidationException::withMessages(['ends_on'=>'Tanggal akhir harus setelah tanggal mulai.']);
+        if((int)substr($data['tahun_ajaran'],5)!==(int)substr($data['tahun_ajaran'],0,4)+1 || Carbon::parse($data['starts_on'])->diffInDays(Carbon::parse($data['ends_on']))>185)throw ValidationException::withMessages(['periode'=>'Tahun ajaran harus berurutan dan periode maksimal 185 hari.']);
+        $firstYear=(int)substr($data['tahun_ajaran'],0,4);$lastYear=$firstYear+1;
+        if(Carbon::parse($data['starts_on'])->year<$firstYear || Carbon::parse($data['ends_on'])->year>$lastYear)throw ValidationException::withMessages(['periode'=>'Tanggal mulai dan akhir harus berada dalam tahun ajaran '.$data['tahun_ajaran'].'.']);
         DB::transaction(function()use($id,$data){
             $period=$id?Period::lockForUpdate()->findOrFail($id):new Period(['version'=>0]);
             if($period->exists && (int)$period->version!==(int)$data['version'])throw ValidationException::withMessages(['periode'=>'Periode telah berubah. Muat ulang halaman.']);
             if(Period::where('tahun_ajaran',$data['tahun_ajaran'])->where('semester',$data['semester'])->when($id,fn($q)=>$q->where('id','!=',$id))->exists())throw ValidationException::withMessages(['periode'=>'Periode untuk tahun ajaran dan semester ini sudah ada.']);
-            if($period->exists && Package::where('period_id',$period->id)->exists() && ($period->tahun_ajaran!==$data['tahun_ajaran'] || $period->semester!==$data['semester']))throw ValidationException::withMessages(['periode'=>'Identitas periode yang sudah digunakan tidak dapat diganti.']);
+            if($period->exists && $period->hasBookingUsage() && ($period->tahun_ajaran!==$data['tahun_ajaran'] || $period->semester!==$data['semester']))throw ValidationException::withMessages(['periode'=>'Identitas periode yang sudah digunakan tidak dapat diganti.']);
             $period->fill(collect($data)->except('version')->all());$period->version++;$period->save();
             \App\Services\AuditLogger::log('eoffice','UPDATE','Pengaturan periode pelaksanaan praktikum',$period,null,$period->only(['tahun_ajaran','semester','starts_on','ends_on']),auth()->id());
         });
         return back()->with('success','Periode disimpan. Pengajuan yang menunggu perlu ditinjau ulang jika batas periode berubah; booking resmi tidak digeser otomatis.');
+    }
+    public function deletePeriod(Request $request,string $id)
+    {
+        $data=$request->validate(['version'=>'required|integer|min:0']);
+        DB::transaction(function()use($id,$data){
+            $period=Period::whereKey($id)->lockForUpdate()->firstOrFail();
+            if($period->version!==(int)$data['version'])throw ValidationException::withMessages(['periode'=>'Periode telah berubah. Muat ulang halaman.']);
+            if($period->hasBookingUsage())throw ValidationException::withMessages(['periode'=>'Periode sudah digunakan dalam rancangan atau peminjaman ruang dan tidak boleh dihapus, termasuk setelah berakhir.']);
+            \App\Services\AuditLogger::log('eoffice','DELETE','Penghapusan periode pelaksanaan praktikum',$period,$period->only(['tahun_ajaran','semester','starts_on','ends_on']),null,auth()->id());
+            $period->delete();
+        });
+        return back()->with('success','Periode yang belum digunakan berhasil dihapus.');
     }
     public function calendar(Request $request): array
     {

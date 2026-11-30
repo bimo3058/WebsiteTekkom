@@ -19,7 +19,7 @@ class PracticumSchedulePlanner
         foreach($plans as $plan){
             $p=Praktikum::find($plan['praktikum_id']??'');
             if(!$p || !$p->is_active){$errors[]='Pilih praktikum yang masih aktif.';continue;}
-            $period=PracticumSchedulePeriod::where('tahun_ajaran',(string)$p->getRawOriginal('tahun_ajaran'))->whereRaw('LOWER(semester) = ?',[mb_strtolower($p->semester)])->first();
+            $period=PracticumSchedulePeriod::whereRaw('TRIM(tahun_ajaran) = ?',[trim((string)$p->getRawOriginal('tahun_ajaran'))])->whereRaw('LOWER(TRIM(semester)) = ?',[mb_strtolower(trim($p->semester))])->first();
             if(!$period){$errors[]=$p->nama.': pengaturan periode pelaksanaan belum tersedia.';continue;}
             $roster=DaftarPraktikan::where('praktikum_id',$p->id)->get(['id','shift','kelompok']);
             if($roster->isEmpty() || $roster->contains(fn($r)=>blank($r->shift)||blank($r->kelompok)) || $p->draft_pembagian!==null){$errors[]=$p->nama.': koor perlu menyelesaikan dan menyimpan pembagian kelompok serta shift.';continue;}
@@ -28,7 +28,8 @@ class PracticumSchedulePlanner
             $modules=Modul::where('praktikum_id',$p->id)->orderBy('urutan')->orderBy('id')->get();
             if(isset($plan['modules']))$modules=$modules->filter(fn($m)=>in_array((string)$m->getRawOriginal('id'),array_map('strval',$plan['modules']),true));
             if($modules->isEmpty()){$errors[]=$p->nama.': pilih minimal satu modul yang telah tersedia.';continue;}
-            $occupied=$this->occupiedMeetings()->where('praktikum_id',$p->id)->get()->mapWithKeys(fn($m)=>[(string)$m->module_id.'|'.$m->shift=>true]);
+            $occupiedRows=$this->occupiedMeetings()->where('praktikum_id',$p->id)->get();
+            $occupied=$occupiedRows->mapWithKeys(fn($m)=>[(string)$m->module_id.'|'.$m->shift=>true]);
             if($slots->count()!==$shifts->count() || $slots->pluck('shift')->map(fn($s)=>(string)$s)->sort()->values()->all()!==$shifts->keys()->map(fn($s)=>(string)$s)->sort()->values()->all()){$errors[]=$p->nama.': atur tepat satu slot untuk setiap shift berisi praktikan.';continue;}
             $valid=true;$completeSlots=[];
             foreach($slots as $slot){
@@ -39,7 +40,13 @@ class PracticumSchedulePlanner
                 $completeSlots[]=$slot;
             }
             if(!$valid)$errors[]=$p->nama.': lengkapi hari, ruangan, dan jam setiap shift.';
-            $slots=collect($completeSlots);if($slots->isEmpty())continue;
+            $slots=collect($completeSlots);if($slots->isEmpty()){
+                if($valid){
+                    $past=$occupiedRows->contains(fn($m)=>$modules->contains(fn($module)=>(string)$module->getRawOriginal('id')===(string)$m->module_id) && $m->date->copy()->setTimeFromTimeString($m->starts_at)->isPast());
+                    $errors[]=$p->nama.': seluruh modul dan shift yang dipilih sudah memiliki booking menunggu persetujuan atau disetujui. '.($past?'Sebagian atau seluruh jadwal tersebut sudah terlewat, tetapi booking lama tetap tercatat. ':'').'Tidak ada pertemuan baru yang dapat dibuat untuk modul dan shift yang sama.';
+                }
+                continue;
+            }
             try{$week=Carbon::createFromFormat('!Y-m-d',(string)($plan['week_start']??''))->startOfWeek();}catch(\Throwable){$errors[]=$p->nama.': tanggal awal minggu tidak valid.';continue;}
             foreach($modules as $module){
                 $skipped=0;
@@ -78,8 +85,10 @@ class PracticumSchedulePlanner
             $p=Praktikum::find($r['praktikum_id']);
             if(!$p || !$p->is_active){$errors[]=$label.': praktikum tidak aktif.';continue;}
             if(!$this->validTime((string)$r['starts_at']) || !$this->validTime((string)$r['ends_at']) || substr($r['starts_at'],0,5)>=substr($r['ends_at'],0,5)){$errors[]=$label.': jam mulai/selesai tidak valid.';continue;}
-            $rowPeriod=PracticumSchedulePeriod::where('tahun_ajaran',(string)$p->getRawOriginal('tahun_ajaran'))->whereRaw('LOWER(semester) = ?',[mb_strtolower($p->semester)])->first();
-            if(!$rowPeriod || $dateString<$min || $date->lt($rowPeriod->starts_on) || $date->gt($rowPeriod->ends_on))$errors[]=$label.': tanggal di luar periode atau tidak memenuhi batas minimum pengajuan.';
+            $rowPeriod=PracticumSchedulePeriod::whereRaw('TRIM(tahun_ajaran) = ?',[trim((string)$p->getRawOriginal('tahun_ajaran'))])->whereRaw('LOWER(TRIM(semester)) = ?',[mb_strtolower(trim($p->semester))])->first();
+            if($dateString<Carbon::today()->toDateString())$errors[]=$label.': tanggal '.$date->locale('id')->translatedFormat('d F Y').' sudah terlewat. Pilih tanggal mendatang yang memenuhi batas minimum pengajuan.';
+            elseif($dateString<$min)$errors[]=$label.': tanggal terlalu dekat. Tanggal pengajuan paling awal adalah '.Carbon::parse($min)->locale('id')->translatedFormat('d F Y').'.';
+            if(!$rowPeriod || $date->lt($rowPeriod->starts_on) || $date->gt($rowPeriod->ends_on))$errors[]=$label.': tanggal berada di luar periode pelaksanaan praktikum. Pilih tanggal dalam periode yang berlaku.';
             if($dateString===Carbon::today()->toDateString() && substr($r['starts_at'],0,5)<=now()->format('H:i'))$errors[]=$label.': jam pertemuan sudah dimulai atau berlalu.';
             if((!$settings['weekends'] && $date->isWeekend()) || TanggalLibur::whereDate('tanggal',$dateString)->exists())$errors[]=$label.': hari peminjaman tidak tersedia.';
             if(substr($r['starts_at'],0,5)<substr($settings['open'],0,5) || substr($r['ends_at'],0,5)>substr($settings['close'],0,5))$errors[]=$label.': di luar jam operasional ruang.';
@@ -132,6 +141,6 @@ class PracticumSchedulePlanner
     public function periodsForRows(array $rows): \Illuminate\Support\Collection
     {
         $practicums=Praktikum::whereIn('id',collect($rows)->pluck('praktikum_id')->unique())->get(['tahun_ajaran','semester']);
-        return PracticumSchedulePeriod::orderBy('id')->get()->filter(fn($period)=>$practicums->contains(fn($p)=>(string)$p->getRawOriginal('tahun_ajaran')===(string)$period->tahun_ajaran && strcasecmp($p->semester,$period->semester)===0));
+        return PracticumSchedulePeriod::orderBy('id')->get()->filter(fn($period)=>$practicums->contains(fn($p)=>trim((string)$p->getRawOriginal('tahun_ajaran'))===trim((string)$period->tahun_ajaran) && strcasecmp(trim($p->semester),trim($period->semester))===0));
     }
 }

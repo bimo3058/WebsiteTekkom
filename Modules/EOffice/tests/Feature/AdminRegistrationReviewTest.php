@@ -59,7 +59,9 @@ class AdminRegistrationReviewTest extends TestCase
             $t->uuid('id')->primary();
             $t->string('nama');
             $t->unsignedBigInteger('koor_id')->nullable();
+            $t->unsignedBigInteger('matkul_id')->nullable();
             $t->string('status')->default('aktif');
+            $t->boolean('is_active')->default(true);
             $t->softDeletes();
             $t->timestamps();
         });
@@ -76,6 +78,7 @@ class AdminRegistrationReviewTest extends TestCase
                 } else {
                     $t->json('old_data')->nullable();
                     $t->json('new_data')->nullable();
+                    $t->timestamp('cerc_deleted_at')->nullable();
                 }
                 $t->timestamp('created_at')->nullable();
             });
@@ -98,6 +101,11 @@ class AdminRegistrationReviewTest extends TestCase
             'transkrip_path' => 'koor-transkrip/2/transkrip.pdf', 'created_at' => now(),
         ]);
         view()->share('errors', new ViewErrorBag);
+        Schema::create('eo_prak_periode_pendaftaran', function (Blueprint $t) {
+            $t->id(); $t->uuid('praktikum_id'); $t->string('jenis'); $t->string('nama')->nullable();
+            $t->dateTime('dibuka_pada')->nullable(); $t->dateTime('ditutup_pada')->nullable(); $t->boolean('is_aktif')->default(true);
+            $t->unsignedBigInteger('dibuka_oleh')->nullable(); $t->string('nama_berkas_tambahan')->nullable(); $t->timestamps();
+        });
         $this->withoutVite();
     }
 
@@ -114,15 +122,233 @@ class AdminRegistrationReviewTest extends TestCase
         $this->actingAs($user);
         $request = Request::create('/eoffice/manajemen-praktikum/admin/pendaftaran/koor/1', 'POST', $input);
         $request->setUserResolver(fn () => $user);
+        $route = app('router')->getRoutes()->getByName('eoffice.manprak.'.($role === 'koordinator_cerc' ? 'cerc' : 'admin').'.pendaftaran.show');
+        $request->setRouteResolver(fn () => $route);
         $request->setLaravelSession(app('session.store'));
         app()->instance('request', $request);
 
         return $request;
     }
 
-    private function controller(?KoorPraktikumService $service = null): PendaftaranKoorController
+    public function test_candidate_ipk_uses_existing_alpine_select_in_both_roles(): void
     {
-        return new PendaftaranKoorController(new NotifikasiService, $service ?? new KoorPraktikumService);
+        foreach (['dosen/pendaftaran-koor', 'koordinator/pendaftaran-asprak'] as $view) {
+            $source = file_get_contents(module_path('EOffice', 'resources/views/manajemen-praktikum/'.$view.'.blade.php'));
+            $this->assertStringContainsString('ui.select name="sort"', $source);
+            $this->assertStringContainsString('IPK Tertinggi', $source);
+            $this->assertStringContainsString('IPK Terendah', $source);
+            $this->assertStringNotContainsString('name="ipk_min"', $source);
+        }
+    }
+
+    public function test_lecturer_candidate_ipk_filter_and_sort_use_student_nim_relation(): void
+    {
+        DB::table('eo_prak_pendaftaran_koordinator')->where('id', 1)->update(['ipk' => 3.5]);
+        DB::table('eo_prak_pendaftaran_koordinator')->insert([
+            'id' => 2, 'user_id' => 2, 'praktikum_id' => self::PRAKTIKUM, 'ipk' => 2.5,
+            'status' => 'pending', 'status_dosen' => 'menunggu', 'created_at' => now(),
+        ]);
+        $controller = new DosenController(new NotifikasiService);
+        $data = $controller->index($this->requestAs('dosen', ['per_page' => 10, 'sort' => 'ipk_tertinggi']))->getData();
+        $this->assertSame('21120123410136', $data['pendaftaran']->first()->user->student->student_number);
+        $data = $controller->index($this->requestAs('dosen', ['per_page' => 10, 'sort' => 'ipk_tertinggi']))->getData();
+        $this->assertSame([1, 2], $data['pendaftaran']->pluck('id')->all());
+        $data = $controller->index($this->requestAs('dosen', ['per_page' => 10, 'sort' => 'ipk_terendah']))->getData();
+        $this->assertSame([2, 1], $data['pendaftaran']->pluck('id')->all());
+    }
+
+    private function registrationWindow(string $type = 'koor', bool $open = false): \Modules\EOffice\Models\PeriodePendaftaran
+    {
+        return \Modules\EOffice\Models\PeriodePendaftaran::create([
+            'praktikum_id' => self::PRAKTIKUM, 'jenis' => $type,
+            'dibuka_pada' => now()->subDays(2), 'ditutup_pada' => $open ? now()->addDay() : now()->subMinute(),
+            'is_aktif' => true, 'dibuka_oleh' => 3,
+        ]);
+    }
+
+    public function test_registration_result_waits_for_final_decision_and_has_clock(): void
+    {
+        $window = $this->registrationWindow();
+        DB::table('eo_prak_pendaftaran_koordinator')->where('id', 1)->update(['status_dosen' => 'disetujui']);
+        $service = app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class);
+        $this->assertFalse($service->ready($window));
+        $this->assertSame('tutup', $service->announcements(2)->first()->tipe_sistem);
+        $this->requestAs('mahasiswa');
+        $html = view('eoffice::components.manajemen-praktikum.ui.registration-result', ['window' => $window, 'registration' => PendaftaranKoordinator::find(1)])->render();
+        $this->assertStringContainsString('Tunggu informasi selanjutnya', $html);
+        $this->assertStringContainsString('<svg', $html);
+    }
+
+    public function test_registration_results_are_private_and_contain_only_final_accepted_students(): void
+    {
+        $window = $this->registrationWindow('asprak');
+        DB::table('eo_prak_pendaftaran_asprak')->insert([
+            ['id' => 1, 'praktikum_id' => self::PRAKTIKUM, 'user_id' => 2, 'status' => 'approved'],
+            ['id' => 2, 'praktikum_id' => self::PRAKTIKUM, 'user_id' => 3, 'status' => 'rejected'],
+        ]);
+        $service = app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class);
+        $this->assertTrue($service->ready($window));
+        $this->assertSame([2], $service->accepted($window, 2)->pluck('id')->all());
+        $this->assertCount(0, $service->accepted($window, 1));
+        $this->assertSame('tutup', $service->announcements(1)->first()->tipe_sistem);
+        $this->assertCount(1, $service->announcements(2));
+        $this->assertStringContainsString('hasil=asprak', $service->announcements(2)->first()->url);
+        $this->requestAs('mahasiswa');
+        $html = view('eoffice::components.manajemen-praktikum.ui.registration-result', ['window' => $window, 'registration' => \Modules\EOffice\Models\PendaftaranAsprak::find(1)])->render();
+        $this->assertStringContainsString('Mahasiswa Uji', $html);
+        $this->assertStringNotContainsString('Dosen Uji', $html);
+        DB::table('eo_prak_praktikum')->where('id', self::PRAKTIKUM)->update(['status' => 'nonaktif', 'is_active' => false]);
+        $this->assertCount(0, $service->announcements(2));
+    }
+
+    public function test_lecturer_early_selection_closes_coordinator_window_without_publishing_final_result(): void
+    {
+        $window = $this->registrationWindow('koor', true);
+        (new DosenController(new NotifikasiService))->approve($this->requestAs('dosen'), 1);
+        $this->assertFalse($window->fresh()->is_aktif);
+        $this->assertTrue($window->fresh()->ditutup_pada->lte(now()));
+        $service = app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class);
+        $this->assertFalse($service->isOpen($window->fresh()));
+        $this->assertFalse($service->ready($window->fresh()));
+    }
+
+    public function test_cerc_early_selection_closes_window_and_exposes_accepted_coordinator(): void
+    {
+        $window = $this->registrationWindow('koor', true);
+        $request = $this->requestAs('koordinator_cerc');
+        app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationDecisionService::class)->decide('koor', 1, true, $request->user());
+        $this->assertFalse($window->fresh()->is_aktif);
+        $service = app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class);
+        $this->assertTrue($service->ready($window->fresh()));
+        $this->assertSame([2], $service->accepted($window->fresh(), 2)->pluck('id')->all());
+    }
+
+    public function test_closed_registration_card_keeps_disabled_action_and_result_deep_link(): void
+    {
+        $window = $this->registrationWindow();
+        DB::table('eo_prak_pendaftaran_koordinator')->where('id', 1)->update(['status' => 'approved']);
+        $this->requestAs('mahasiswa', ['hasil' => 'koor', 'praktikum_id' => self::PRAKTIKUM]);
+        $html = view('eoffice::components.manajemen-praktikum.ui.registration-card-action', ['window' => $window, 'registration' => PendaftaranKoordinator::find(1)])->render();
+        $this->assertStringContainsString('disabled', $html);
+        $this->assertStringContainsString('Pendaftaran ditutup', $html);
+        $this->assertStringContainsString('Lihat Pengumuman', $html);
+        $this->assertStringContainsString('x-init="open=true"', $html);
+        $this->assertStringContainsString('background:#0B266E', $html);
+    }
+
+    public function test_student_registration_retains_closed_cards_until_practicum_is_inactive(): void
+    {
+        $window = $this->registrationWindow();
+        $request = $this->requestAs('mahasiswa');
+        $controller = new \Modules\EOffice\Http\Controllers\ManajemenPraktikum\Mahasiswa\DaftarAsprakController($this->mock(SupabaseStorage::class));
+        $data = $controller->index($request)->getData();
+        $this->assertSame([self::PRAKTIKUM], $data['praktikumDenganPeriode']->modelKeys());
+        $this->assertSame($window->id, $data['periodeAktif'][self::PRAKTIKUM]['koor']->id);
+        DB::table('eo_prak_praktikum')->where('id', self::PRAKTIKUM)->update(['status' => 'nonaktif', 'is_active' => false]);
+        $this->assertCount(0, $controller->index($request)->getData()['praktikumDenganPeriode']);
+    }
+
+    public function test_legacy_approved_candidate_closes_window_badges_and_announces_closure_without_database_write(): void
+    {
+        $window = $this->registrationWindow('koor', true);
+        DB::table('eo_prak_pendaftaran_koordinator')->where('id', 1)->update(['status_dosen' => 'disetujui']);
+        $this->assertTrue($window->is_aktif);
+        $this->assertFalse($window->isSedangBuka());
+        $service = app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class);
+        $this->assertSame('tutup', $service->announcements(2)->first()->tipe_sistem);
+        $this->assertStringContainsString('Ditutup', $service->announcements(2)->first()->judul);
+    }
+
+    public function test_cerc_can_reject_both_registration_types_without_reason_or_prior_review(): void
+    {
+        DB::table('eo_prak_pendaftaran_asprak')->insert([
+            'id' => 1, 'praktikum_id' => self::PRAKTIKUM, 'user_id' => 2, 'status' => 'pending', 'status_koor' => 'menunggu',
+        ]);
+        $controller = new \Modules\EOffice\Http\Controllers\ManajemenPraktikum\Cerc\RegistrationDecisionController;
+        foreach (['koor' => PendaftaranKoordinator::class, 'asprak' => \Modules\EOffice\Models\PendaftaranAsprak::class] as $type => $model) {
+            $controller->reject($this->requestAs('koordinator_cerc'), 1, $type, app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationDecisionService::class));
+            $this->assertSame('rejected', $model::find(1)->status);
+            $this->assertNull($model::find(1)->alasan_penolakan);
+        }
+    }
+
+    public function test_cerc_can_approve_assistant_without_coordinator_review(): void
+    {
+        DB::table('eo_prak_pendaftaran_asprak')->insert([
+            'id' => 1, 'praktikum_id' => self::PRAKTIKUM, 'user_id' => 2, 'status' => 'pending', 'status_koor' => 'menunggu',
+        ]);
+        $request = $this->requestAs('koordinator_cerc');
+        app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationDecisionService::class)->decide('asprak', 1, true, $request->user());
+        $row = DB::table('eo_prak_pendaftaran_asprak')->first();
+        $this->assertSame('approved', $row->status);
+        $this->assertSame('menunggu', $row->status_koor);
+        $this->assertSame(1, DB::table('eo_prak_asprak_praktikum')->where('user_id', 2)->count());
+    }
+
+    public function test_student_registration_rejects_non_pdf_cerc_documents_in_both_forms(): void
+    {
+        $storage = $this->mock(SupabaseStorage::class);
+        $storage->shouldNotReceive('upload');
+        $controller = new \Modules\EOffice\Http\Controllers\ManajemenPraktikum\Mahasiswa\DaftarAsprakController($storage);
+        foreach (['store', 'daftarKoor'] as $method) {
+            foreach (['bukti.csv', 'bukti.jpg', 'bukti.pdf'] as $filename) {
+                $request = $this->requestAs('mahasiswa', ['praktikum_id' => self::PRAKTIKUM, 'ipk' => 3.5]);
+                $request->files->set('transkrip', \Illuminate\Http\UploadedFile::fake()->createWithContent('transkrip.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF"));
+                $request->files->set('berkas_cerc', \Illuminate\Http\UploadedFile::fake()->createWithContent($filename, 'bukan dokumen PDF')->mimeType('text/plain'));
+                $this->invalid(fn () => $controller->$method($request), 'berkas_cerc');
+            }
+        }
+    }
+
+    public function test_cerc_registration_decisions_appear_once_in_admin_activity_history(): void
+    {
+        $request = $this->requestAs('koordinator_cerc');
+        app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationDecisionService::class)->decide('koor', 1, false, $request->user());
+        $history = \Modules\EOffice\Models\CercCoordinatorHistory::activities()->get();
+        $this->assertCount(1, $history);
+        $this->assertSame('REJECT', $history->first()->action);
+        $this->assertSame('Sistem Digital', $history->first()->new_data['context']);
+        $this->assertSame(['Mahasiswa Uji — Ditolak'], $history->first()->new_data['summary']);
+        EoAuditLog::create([
+            'user_id' => 1, 'action' => 'APPROVE', 'subject_type' => 'PendaftaranAsprak', 'subject_id' => 99,
+            'description' => 'Keputusan akhir pendaftaran oleh Koordinator CERC.', 'new_data' => ['user_id' => 2, 'status' => 'approved'],
+        ]);
+        $this->assertCount(2, \Modules\EOffice\Models\CercCoordinatorHistory::activities()->get());
+    }
+
+    public function test_candidate_search_ignores_case_for_lecturer_and_coordinator(): void
+    {
+        DB::table('eo_prak_praktikum')->where('id', self::PRAKTIKUM)->update(['koor_id' => 1]);
+        DB::table('eo_prak_pendaftaran_asprak')->insert(['id' => 1, 'praktikum_id' => self::PRAKTIKUM, 'user_id' => 2, 'status' => 'pending']);
+        foreach (['MAHASISWA', 'mahasiswa', 'mAhAsIsWa'] as $term) {
+            $dosen = (new DosenController(new NotifikasiService))->index($this->requestAs('dosen', ['search' => $term, 'per_page' => 10]));
+            $this->assertSame([1], $dosen->getData()['pendaftaran']->pluck('id')->all());
+            $koor = (new \Modules\EOffice\Http\Controllers\ManajemenPraktikum\Koordinator\PendaftaranAsprakController(new NotifikasiService))->index($this->requestAs('koor_prak', ['search' => $term, 'per_page' => 10]));
+            $this->assertSame([1], $koor->getData()['pendaftaran']->pluck('id')->all());
+        }
+        $connection = DB::connection();
+        $original = $connection->getQueryGrammar();
+        try {
+            $connection->setQueryGrammar(new \Illuminate\Database\Query\Grammars\PostgresGrammar($connection));
+            $this->assertStringContainsString('ilike', User::whereLike('name', '%MaHaSiSwA%')->toSql());
+        } finally {
+            $connection->setQueryGrammar($original);
+        }
+    }
+
+    private function controller(?KoorPraktikumService $service = null): object
+    {
+        if ($service) app()->instance(KoorPraktikumService::class, $service);
+        return new class {
+            public function approve(Request $request, int $id) {
+                app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationDecisionService::class)->decide('koor', $id, true, $request->user());
+                return back();
+            }
+            public function reject(Request $request, int $id) {
+                app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationDecisionService::class)->decide('koor', $id, false, $request->user(), $request->input('alasan_penolakan'));
+                return back();
+            }
+        };
     }
 
     private function invalid(callable $callback, string $field): void
@@ -145,44 +371,36 @@ class AdminRegistrationReviewTest extends TestCase
         }
     }
 
-    public function test_normal_approval_requires_lecturer_approval_and_explicit_override_requires_reason(): void
+    public function test_cerc_can_decide_before_lecturer_review_without_fabricating_review(): void
     {
-        $this->invalid(fn () => $this->controller()->approve($this->requestAs(), 1), 'approval');
-        foreach ([null, 'singkat', str_repeat(' ', 12)] as $reason) {
-            $this->invalid(fn () => $this->controller()->approve($this->requestAs(input: ['override_dosen' => 1, 'override_reason' => $reason]), 1), 'override_reason');
-        }
-        $this->assertSame('pending', PendaftaranKoordinator::find(1)->status);
-        $this->assertSame(0, DB::table('eo_prak_asprak_praktikum')->count());
+        $this->controller()->approve($this->requestAs('koordinator_cerc'), 1);
+        $row = PendaftaranKoordinator::findOrFail(1);
+        $this->assertSame('approved', $row->status);
+        $this->assertSame('menunggu', $row->status_dosen);
+        $this->assertNull($row->direview_oleh);
+        $this->assertSame(2, DB::table('eo_prak_asprak_praktikum')->count());
+        $this->invalid(fn () => $this->controller()->approve($this->requestAs('koordinator_cerc'), 1), 'approval');
     }
 
-    public function test_admin_override_assigns_both_roles_and_preserves_original_lecturer_review(): void
+    public function test_cerc_final_decision_preserves_original_lecturer_review(): void
     {
         DB::table('eo_prak_pendaftaran_koordinator')->where('id', 1)->update([
-            'status' => 'rejected', 'status_dosen' => 'ditolak', 'catatan_dosen' => 'Catatan asli dosen',
-            'direview_oleh' => 3, 'direview_pada' => '2026-09-10 09:00:00', 'alasan_penolakan' => 'Kandidat lain dipilih',
+            'status_dosen' => 'disetujui', 'catatan_dosen' => 'Catatan asli dosen',
+            'direview_oleh' => 3, 'direview_pada' => '2026-09-10 09:00:00',
         ]);
-        $reason = str_repeat('Dokumen telah diverifikasi ulang oleh admin. ', 10);
-        $response = $this->controller()->approve($this->requestAs(input: ['override_dosen' => 1, 'override_reason' => $reason]), 1);
-        $this->assertSame(302, $response->getStatusCode());
-        $row = PendaftaranKoordinator::find(1);
+        $this->controller()->approve($this->requestAs('koordinator_cerc'), 1);
+        $row = PendaftaranKoordinator::findOrFail(1);
         $this->assertSame('approved', $row->status);
-        $this->assertSame('ditolak', $row->status_dosen);
+        $this->assertSame('disetujui', $row->status_dosen);
         $this->assertSame('Catatan asli dosen', $row->catatan_dosen);
         $this->assertSame(3, (int) $row->direview_oleh);
         $this->assertSame('2026-09-10 09:00:00', $row->direview_pada->format('Y-m-d H:i:s'));
-        $this->assertSame(2, (int) DB::table('eo_prak_praktikum')->value('koor_id'));
-        $this->assertEqualsCanonicalizing(['koor', 'asprak'], DB::table('eo_prak_asprak_praktikum')->pluck('role')->all());
         $this->assertEqualsCanonicalizing(['mahasiswa', 'koor_prak', 'asprak'], User::find(2)->roles->pluck('name')->all());
-        $audit = EoAuditLog::where('action', 'OVERRIDE_APPROVAL')->firstOrFail();
-        $this->assertSame(trim($reason), $audit->new_data['override_reason']);
-        $this->assertSame('rejected', $audit->old_data['status']);
+        $audit = EoAuditLog::where('action', 'APPROVE')->firstOrFail();
+        $this->assertSame('pending', $audit->old_data['status']);
         $this->assertSame('approved', $audit->new_data['status']);
-        $this->assertLessThanOrEqual(255, strlen($audit->description));
         $this->assertSame(1, (int) $audit->user_id);
-        $this->assertSame(1, DB::table('audit_logs')->where('action', 'OVERRIDE_APPROVAL')->count());
         $this->assertSame(1, DB::table('eo_notifikasi')->count());
-        $this->invalid(fn () => $this->controller()->approve($this->requestAs(input: ['override_dosen' => 1, 'override_reason' => $reason]), 1), 'approval');
-        $this->assertSame(2, DB::table('eo_prak_asprak_praktikum')->count());
     }
 
     public function test_superadmin_can_override_pending_lecturer_review(): void
@@ -195,7 +413,7 @@ class AdminRegistrationReviewTest extends TestCase
     public function test_normal_final_approval_still_works_after_lecturer_accepts(): void
     {
         DB::table('eo_prak_pendaftaran_koordinator')->where('id', 1)->update(['status_dosen' => 'disetujui']);
-        $this->controller()->approve($this->requestAs(), 1);
+        $this->controller()->approve($this->requestAs('koordinator_cerc'), 1);
         $this->assertSame('approved', PendaftaranKoordinator::find(1)->status);
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'APPROVE')->count());
     }
@@ -203,7 +421,7 @@ class AdminRegistrationReviewTest extends TestCase
     public function test_override_does_not_replace_an_existing_coordinator(): void
     {
         DB::table('eo_prak_praktikum')->update(['koor_id' => 3]);
-        $this->invalid(fn () => $this->controller()->approve($this->requestAs(input: ['override_dosen' => 1, 'override_reason' => 'Data telah diperiksa kembali.']), 1), 'approval');
+        $this->invalid(fn () => $this->controller()->approve($this->requestAs('koordinator_cerc', input: ['override_dosen' => 1, 'override_reason' => 'Data telah diperiksa kembali.']), 1), 'approval');
         $this->assertSame('pending', PendaftaranKoordinator::find(1)->status);
         $this->assertSame(3, (int) DB::table('eo_prak_praktikum')->value('koor_id'));
         $this->assertSame(0, DB::table('audit_logs')->count());
@@ -217,7 +435,7 @@ class AdminRegistrationReviewTest extends TestCase
             throw new \RuntimeException('Simulated assignment failure');
         });
         try {
-            $this->controller($service)->approve($this->requestAs(input: ['override_dosen' => 1, 'override_reason' => 'Data sudah diverifikasi.']), 1);
+            $this->controller($service)->approve($this->requestAs('koordinator_cerc', input: ['override_dosen' => 1, 'override_reason' => 'Data sudah diverifikasi.']), 1);
             $this->fail('Expected assignment failure');
         } catch (\RuntimeException $e) {
             $this->assertSame('Simulated assignment failure', $e->getMessage());
@@ -239,13 +457,21 @@ class AdminRegistrationReviewTest extends TestCase
         }
     }
 
-    public function test_cerc_cannot_make_final_registration_decisions(): void
+    public function test_admin_cannot_make_final_registration_decisions_even_via_legacy_endpoint(): void
     {
-        $request = $this->requestAs('koordinator_cerc', ['override_dosen' => 1, 'override_reason' => 'Tidak berwenang menyetujui.']);
+        $request = $this->requestAs('admin_praktikum');
         $this->httpError(fn () => $this->controller()->approve($request, 1), 403);
-        $this->httpError(fn () => $this->controller()->reject($request, 1), 403);
+        $legacy = new PendaftaranKoorController(new NotifikasiService, new KoorPraktikumService);
+        $this->httpError(fn () => $legacy->approve($request, 1), 403);
+        $this->httpError(fn () => $legacy->reject($request, 1), 403);
         $this->assertSame('pending', PendaftaranKoordinator::find(1)->status);
-        $this->assertSame(0, DB::table('eo_notifikasi')->count());
+    }
+
+    public function test_reviewer_rejected_candidate_remains_pending_business_decision(): void
+    {
+        DB::table('eo_prak_pendaftaran_koordinator')->where('id', 1)->update(['status' => 'rejected', 'status_dosen' => 'ditolak']);
+        $this->invalid(fn () => $this->controller()->approve($this->requestAs('koordinator_cerc'), 1), 'approval');
+        $this->assertSame('rejected', PendaftaranKoordinator::find(1)->status);
     }
 
     public function test_documents_are_served_for_each_registration_type_through_fixed_fields(): void
@@ -318,7 +544,7 @@ class AdminRegistrationReviewTest extends TestCase
         (new DosenController(new NotifikasiService))->approve($this->requestAs('dosen'), 1);
         $this->assertSame('approved', PendaftaranKoordinator::find(2)->status);
         $this->assertSame('menunggu', PendaftaranKoordinator::find(2)->status_dosen);
-        $this->assertSame('disetujui', PendaftaranKoordinator::find(1)->status_dosen);
+        $this->assertSame('menunggu', PendaftaranKoordinator::find(1)->status_dosen);
     }
 
     public function test_detail_hides_admin_decision_before_review_and_keeps_audit_reason_escaped(): void
@@ -334,11 +560,8 @@ class AdminRegistrationReviewTest extends TestCase
         $this->assertStringNotContainsString('aria-label="Jenis pendaftaran"', $html);
         $this->assertStringContainsString('/dokumen/transkrip_path', $html);
         $this->assertStringContainsString('Tidak diunggah', $html);
-        $this->controller()->approve($this->requestAs(input: ['override_dosen' => 1, 'override_reason' => '<script>alert("audit")</script>']), 1);
+        $this->controller()->approve($this->requestAs('koordinator_cerc'), 1);
         $html = $controller->show($this->requestAs(), 'koor', 1)->render();
-        $this->assertStringContainsString('Persetujuan melalui override admin', $html);
-        $this->assertStringContainsString('&lt;script&gt;', $html);
-        $this->assertStringNotContainsString('<script>alert("audit")</script>', $html);
         $this->assertStringNotContainsString('name="override_reason"', $html);
     }
 
@@ -348,7 +571,7 @@ class AdminRegistrationReviewTest extends TestCase
             DB::table('eo_prak_pendaftaran_praktikan')->insert(['id' => $i + 1, 'user_id' => 2, 'praktikum_id' => self::PRAKTIKUM, 'status' => $status, 'irs_path' => 'irs/file.pdf']);
         }
         $controller = new RegistrationReviewController;
-        $view = $controller->index($this->requestAs(input: ['status' => 'pending', 'search' => 'Mahasiswa']));
+        $view = $controller->index($this->requestAs('admin_praktikum', input: ['status' => 'pending', 'search' => 'Mahasiswa']));
         $this->assertSame(1, $view->getData()['pendaftaran']->total());
         $this->assertStringContainsString('Lihat IRS', $view->render());
         $html = $controller->show($this->requestAs(), 'praktikan', 1)->render();
@@ -370,7 +593,7 @@ class AdminRegistrationReviewTest extends TestCase
     {
         Schema::drop('audit_logs');
         try {
-            $this->controller()->approve($this->requestAs(input: ['override_dosen' => 1, 'override_reason' => 'Data telah diverifikasi ulang.']), 1);
+            $this->controller()->approve($this->requestAs('koordinator_cerc', input: ['override_dosen' => 1, 'override_reason' => 'Data telah diverifikasi ulang.']), 1);
             $this->fail('Expected audit failure.');
         } catch (QueryException $e) {
             $this->assertStringContainsString('audit_logs', $e->getMessage());
@@ -388,11 +611,11 @@ class AdminRegistrationReviewTest extends TestCase
             'id' => 1, 'user_id' => 2, 'praktikum_id' => self::PRAKTIKUM, 'status' => 'pending',
             'status_koor' => 'disetujui', 'cv_path' => 'asprak/2/cv.pdf', 'jadwal' => json_encode(['Senin 08:00']),
         ]);
-        $html = (new RegistrationReviewController)->show($this->requestAs(), 'asprak', 1)->render();
+        $html = (new RegistrationReviewController)->show($this->requestAs('koordinator_cerc'), 'asprak', 1)->render();
         $this->assertStringNotContainsString('/dokumen/cv_path', $html);
         $this->assertStringNotContainsString('Senin 08:00', $html);
         $this->assertStringNotContainsString('Motivasi', $html);
-        $this->assertStringNotContainsString('Catatan reviewer', $html);
+        $this->assertStringContainsString('Catatan reviewer', $html);
         $this->assertStringContainsString('Setujui pendaftaran', $html);
         $this->assertStringNotContainsString('name="override_dosen"', $html);
     }
@@ -424,4 +647,66 @@ class AdminRegistrationReviewTest extends TestCase
         $this->assertSame(0, DB::table('eo_prak_asprak_praktikum')->whereNotNull('deleted_at')->count());
         $this->assertSame(2, (int) DB::table('eo_prak_praktikum')->value('koor_id'));
     }
+
+    public function test_cerc_asprak_approval_before_review_restores_membership_and_preserves_review_fields(): void
+    {
+        DB::table('eo_prak_pendaftaran_asprak')->insert(['id' => 7, 'user_id' => 2, 'praktikum_id' => self::PRAKTIKUM, 'status' => 'pending', 'status_koor' => 'menunggu']);
+        DB::table('eo_prak_asprak_praktikum')->insert(['user_id' => 2, 'praktikum_id' => self::PRAKTIKUM, 'role' => 'asprak', 'deleted_at' => now()]);
+        $service = app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationDecisionService::class);
+        $actor = $this->requestAs('koordinator_cerc')->user();
+        $service->decide('asprak', 7, true, $actor);
+        $row = \Modules\EOffice\Models\PendaftaranAsprak::findOrFail(7);
+        $this->assertSame('approved', $row->status);
+        $this->assertSame('menunggu', $row->status_koor);
+        $this->assertNull($row->direview_oleh);
+        $this->assertSame(1, DB::table('eo_prak_asprak_praktikum')->whereNull('deleted_at')->count());
+        $this->invalid(fn () => $service->decide('asprak', 7, true, $actor), 'approval');
+        $this->assertSame(1, DB::table('eo_prak_asprak_praktikum')->count());
+    }
+
+    public function test_cerc_rejection_does_not_assign_roles_or_replace_reviewer_history(): void
+    {
+        DB::table('eo_prak_pendaftaran_koordinator')->where('id', 1)->update(['status_dosen' => 'disetujui', 'catatan_dosen' => 'Rekomendasi dosen', 'direview_oleh' => 3]);
+        app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationDecisionService::class)->decide('koor', 1, false, $this->requestAs('koordinator_cerc')->user(), 'Dokumen tidak sesuai');
+        $row = PendaftaranKoordinator::findOrFail(1);
+        $this->assertSame('rejected', $row->status);
+        $this->assertSame('disetujui', $row->status_dosen);
+        $this->assertSame('Rekomendasi dosen', $row->catatan_dosen);
+        $this->assertSame(0, DB::table('eo_prak_asprak_praktikum')->count());
+        $this->assertSame(1, EoAuditLog::where('action', 'REJECT')->count());
+    }
+
+    public function test_cerc_decision_routes_dispatch_defaults_in_the_correct_order(): void
+    {
+        $service = \Mockery::mock(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationDecisionService::class);
+        app()->instance(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationDecisionService::class, $service);
+        foreach (['koor', 'asprak'] as $type) {
+            $request = $this->requestAs('koordinator_cerc');
+            $route = clone app('router')->getRoutes()->getByName('eoffice.manprak.cerc.pendaftaran-'.$type.'.approve');
+            $route->bind(Request::create(route($route->getName(), 1), 'POST'));
+            $request->setRouteResolver(fn () => $route);
+            $service->shouldReceive('decide')->once()->with($type, 1, true, $request->user());
+            $response = app(\Illuminate\Routing\ControllerDispatcher::class)->dispatch($route, $route->getController(), 'approve');
+            $this->assertSame(302, $response->getStatusCode());
+        }
+    }
+
+
+    public function test_cerc_can_read_all_existing_registration_windows_including_closed_and_archived_practicums(): void
+    {
+        $archive = '0198dc18-8888-7000-8000-000000000002';
+        DB::table('eo_prak_praktikum')->insert(['id' => $archive, 'nama' => 'Praktikum Arsip', 'is_active' => false, 'status' => 'nonaktif']);
+        foreach ([self::PRAKTIKUM, $archive] as $index => $id) {
+            DB::table('eo_prak_periode_pendaftaran')->insert([
+                'praktikum_id' => $id, 'jenis' => 'koor', 'dibuka_pada' => now()->subDays(2),
+                'ditutup_pada' => $index ? now()->subDay() : now()->addDay(), 'is_aktif' => !$index, 'dibuka_oleh' => 3,
+            ]);
+        }
+        $view = (new PendaftaranKoorController(new NotifikasiService, new KoorPraktikumService))->index($this->requestAs('koordinator_cerc'));
+        $windows = $view->getData()['registrationWindows'];
+        $this->assertSame(2, $windows->total());
+        $html = view('eoffice::manajemen-praktikum.admin.partials.registration-windows', ['registrationWindows' => $windows])->render();
+        foreach (['Masa Pendaftaran', 'Praktikum Arsip', 'Tidak dibuka', 'Dosen Uji'] as $text) $this->assertStringContainsString($text, $html);
+    }
+
 }

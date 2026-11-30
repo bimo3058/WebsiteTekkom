@@ -51,11 +51,26 @@ class PeriodePendaftaran extends Model
     {
         if (!$this->is_aktif)
             return false;
+        if ($this->jenis === 'koor' && app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class)->coordinatorSelected($this->praktikum_id))
+            return false;
         $now = now();
         if ($this->dibuka_pada && $now->lt($this->dibuka_pada))
             return false;
-        if ($this->ditutup_pada && $now->gt($this->ditutup_pada))
+        if ($this->ditutup_pada && $now->gte($this->ditutup_pada))
             return false;
         return true;
+    }
+
+    public function scopeLatestOpenedForActivePracticums($query, string $jenis)
+    {
+        // Only the latest existing opening per practicum/type; retain older rows as history.
+        $opened = self::query()->select('praktikum_id')->where('jenis', $jenis)
+            ->where(fn ($q) => $q->whereNull('dibuka_pada')->orWhere('dibuka_pada', '<=', now()))
+            ->distinct();
+        $latest = self::query()->selectRaw('MAX(id)')->where('jenis', $jenis)->groupBy('praktikum_id');
+
+        return $query->where('jenis', $jenis)->whereIn('id', $latest)
+            ->whereIn('praktikum_id', $opened)
+            ->whereHas('praktikum', fn ($q) => $q->where('is_active', true)->where('status', 'aktif'));
     }
 }

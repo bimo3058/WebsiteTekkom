@@ -1120,7 +1120,7 @@ class SuperAdminController extends Controller
     public function usersByCategory(Request $request, $category)
     {
         $categories = [
-            'Admins'    => ['superadmin', 'admin', 'admin_banksoal', 'admin_capstone', 'admin_eoffice', 'admin_kemahasiswaan'],
+            'Admins'    => ['superadmin', 'admin', 'admin_banksoal', 'admin_capstone', 'admin_eoffice', 'admin_praktikum', 'admin_kemahasiswaan'],
             'Unassigned' => [],
             'Dosen'     => ['dosen'],
             'GPM'       => ['gpm'], 

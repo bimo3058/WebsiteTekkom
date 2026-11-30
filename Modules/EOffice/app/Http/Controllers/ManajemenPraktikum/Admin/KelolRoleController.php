@@ -322,7 +322,7 @@ class KelolRoleController extends Controller
         if(!$user || $user->suspended_at || !$user->student()->exists())throw ValidationException::withMessages(['user_id'=>'Role tidak dapat dikembalikan karena akun mahasiswa tidak tersedia atau sedang dinonaktifkan.']);
         if ($role==='koor') {
             $practicum=Praktikum::findOrFail($record->praktikum_id);
-            if(($practicum->koor_id && (string)$practicum->koor_id!==(string)$record->user_id) || AsprakPraktikum::where('praktikum_id',$record->praktikum_id)->where('role','koor')->where('user_id','!=',$record->user_id)->exists())throw ValidationException::withMessages(['role'=>'Praktikum sudah memiliki koordinator lain. Cabut penugasan saat ini sebelum mengembalikan koordinator sebelumnya.']);
+            if(($practicum->koor_id && (string)$practicum->koor_id!==(string)$record->user_id) || AsprakPraktikum::where('praktikum_id',$record->praktikum_id)->where('role','koor')->where('user_id','!=',$record->user_id)->exists())throw ValidationException::withMessages(['role'=>'Cabut role koordinator saat ini untuk melakukan perubahan']);
             abort_unless($user,422,'Akun mahasiswa tidak tersedia.');
             $this->koorService->assign($practicum,$user);
             \Modules\EOffice\Services\ManajemenPraktikum\CercActivity::record('Pemulihan koordinator', $practicum->nama, ['Penugasan dicabut'], [$name.' — Koordinator']);

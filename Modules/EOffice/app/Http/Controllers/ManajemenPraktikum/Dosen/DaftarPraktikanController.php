@@ -33,7 +33,9 @@ class DaftarPraktikanController extends Controller
 
         \Modules\EOffice\Services\ManajemenPraktikum\ParticipantListFilters::apply($query,$request);
 
-        $praktikans = $query->paginate(max(1, min(100, request()->integer('per_page', 20))))->withQueryString();
+        $perPage = in_array($request->integer('per_page', 10), [10, 20, 30], true)
+            ? $request->integer('per_page', 10) : 10;
+        $praktikans = $query->paginate($perPage)->withQueryString();
 
         return view('eoffice::manajemen-praktikum.dosen.daftar-praktikan', compact(
             'praktikumList',

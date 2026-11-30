@@ -20,7 +20,7 @@
 <x-eoffice::manajemen-praktikum.ui.final-grades-script />
 <section style="{{ $embedded?'border-top:1px solid #DFE1E7':'margin-top:16px;border:1px solid #DFE1E7;border-radius:12px' }};background:#fff;overflow:hidden"
     x-data="finalGradeManager(@js($config))" x-effect="const detail={changed:dirty,payload:payload};queueMicrotask(()=>$dispatch('final-assessment-change',detail))" @mouseup.window="finishSelection()">
-    <div class="mp-grade-card-header" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px">
+    <div class="mp-grade-card-header mp-final-grade-header" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px">
         <button type="button" @click="expanded=!expanded" :aria-expanded="expanded" style="flex:1;min-width:220px;border:0;background:transparent;text-align:left;font-weight:400;padding:0;cursor:pointer">
             <span style="display:block;font-size:15px;font-weight:700;color:#0D0D12">Nilai Keseluruhan</span>
             <span style="display:block;margin-top:6px;font-size:13px;color:#666D80;line-height:1.5">Rekapitulasi nilai mahasiswa pada {{ $praktikum->nama }} {{ $praktikum->getRawOriginal('tahun_ajaran') }}.</span>

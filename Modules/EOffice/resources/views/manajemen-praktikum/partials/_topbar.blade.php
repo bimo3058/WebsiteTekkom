@@ -35,23 +35,26 @@
             }
         @endphp
         <header class="mp-topbar">
-            <nav class="mp-breadcrumb" aria-label="Breadcrumb">
                 <button type="button" class="mp-icon-button mp-mobile-menu" x-ref="mpMenuButton"
                         @click="sidebarOpen = true; $nextTick(() => $refs.mpSidebarToggle.focus())"
                         :aria-expanded="sidebarOpen" aria-controls="mp-navigation" aria-label="Buka menu praktikum">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m9 7 5 5-5 5"/></svg>
                 </button>
+            <nav class="mp-breadcrumb {{ ($breadcrumbPraktikum || $breadcrumbParentHref) ? 'mp-breadcrumb-long' : '' }}" aria-label="Breadcrumb">
                 <a class="mp-breadcrumb-root" href="{{ route('eoffice.dashboard') }}">E-Office</a>
                 <span class="mp-breadcrumb-root" aria-hidden="true">/</span>
-                <a href="{{ $praktikumListHref }}">Praktikum</a>
-                <span aria-hidden="true">/</span>
+                <a class="mp-breadcrumb-intermediate" href="{{ $praktikumListHref }}">Praktikum</a>
+                <span class="mp-breadcrumb-intermediate" aria-hidden="true">/</span>
                 @if($breadcrumbPraktikum)
                     <a class="mp-breadcrumb-praktikum" href="{{ $praktikumHref }}" title="{{ $breadcrumbPraktikum->nama }}">{{ $breadcrumbPraktikum->nama }}</a>
-                    <span aria-hidden="true">/</span>
+                    <span class="mp-breadcrumb-intermediate" aria-hidden="true">/</span>
                 @endif
                 @if($breadcrumbParentHref)
-                    <a href="{{ $breadcrumbParentHref }}">{{ $breadcrumbParentLabel }}</a>
-                    <span aria-hidden="true">/</span>
+                    <a class="mp-breadcrumb-intermediate" href="{{ $breadcrumbParentHref }}">{{ $breadcrumbParentLabel }}</a>
+                    <span class="mp-breadcrumb-intermediate" aria-hidden="true">/</span>
+                @endif
+                @if($breadcrumbPraktikum || $breadcrumbParentHref)
+                <span class="mp-breadcrumb-ellipsis" aria-hidden="true" style="display:none">… /</span>
                 @endif
                 <strong aria-current="page" title="{{ $breadcrumbTitle }}">{{ $breadcrumbTitle }}</strong>
             </nav>

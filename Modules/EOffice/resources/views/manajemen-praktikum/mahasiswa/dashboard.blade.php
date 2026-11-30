@@ -19,7 +19,7 @@
     <x-slot name="header">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
             <div>
-                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                <div style="display:flex; align-items:center; gap:8px; margin-block-end:4px;">
                     <h1 class="mp-page-title">Dashboard Mahasiswa</h1>
                     <span class="mp-badge neutral sm"><span class="dot"></span>Mahasiswa</span>
                 </div>
@@ -31,10 +31,10 @@
     </x-slot>
 
     {{-- Stat Cards --}}
-    <div class="mp-stats-grid cols-3">
+    <div class="mp-stats-grid cols-3 mp-student-summary">
         {{-- Card 1: Praktikum Aktif --}}
         <div style="background:#fff; border:1px solid var(--c-border); border-radius:14px; padding:16px 20px; box-shadow:0 1px 3px rgba(0,0,0,.06);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon sky">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
@@ -48,7 +48,7 @@
 
         {{-- Card 2: Tugas Mendatang --}}
         <div style="background:#fff; border:1px solid var(--c-border); border-radius:14px; padding:16px 20px; box-shadow:0 1px 3px rgba(0,0,0,.06);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon yellow">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -62,7 +62,7 @@
 
         {{-- Card 3: Tugas Terlambat --}}
         <div style="background:#fff; border:1px solid var(--c-border); border-radius:14px; padding:16px 20px; box-shadow:0 1px 3px rgba(0,0,0,.06);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon red">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10" />
@@ -81,27 +81,27 @@
 
     <x-eoffice::manajemen-praktikum.ui.practicum-schedule role="mahasiswa" :dashboard="true" />
 
-    <div class="flex flex-col lg:flex-row mb-4 items-stretch" style="gap: 15px;">
+    <div class="flex flex-col lg:flex-row items-stretch" style="gap: 15px;">
         
         {{-- Pengumuman Praktikum Terdaftar --}}
-        <div class="mp-card flex-1 min-w-0 w-full lg:w-1/2" style="display:flex; flex-direction:column; height: 420px; overflow:hidden;">
+        <div class="mp-card flex-1 min-w-0 w-full lg:w-1/2" style="display:flex; flex-direction:column; block-size: 420px; overflow:hidden;">
             <div class="mp-card-header" style="flex-shrink:0;">
                 <span class="mp-card-title">Pengumuman Praktikum</span>
             </div>
-            <div class="overflow-y-auto" style="flex:1; min-height:0;">
+            <div class="overflow-y-auto" style="flex:1; min-block-size:0;">
                 @forelse($pengumumanPraktikum ?? [] as $p)
                     <x-eoffice::manajemen-praktikum.ui.announcement-preview :announcement="$p" />
                 @empty
-                    <div style="height:100%;box-sizing:border-box;padding:24px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                    <div style="block-size:100%;box-sizing:border-box;padding:24px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">
                         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#A4ABB8" stroke-width="1.5" stroke-linecap="round" style="margin:0 auto 12px;display:block;">
                             <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
                         </svg>
                         @if($belumTerdaftar)
                             <div style="font-size:14px;font-weight:500;color:#353849;">Anda belum terdaftar di praktikum manapun.</div>
-                            <div style="font-size:12px;color:#808897;margin-top:4px;">Silakan hubungi Admin atau Koordinator untuk informasi lebih lanjut.</div>
+                            <div style="font-size:12px;color:#808897;margin-block-start:4px;">Silakan hubungi Admin atau Koordinator untuk informasi lebih lanjut.</div>
                         @else
                             <div style="font-size:14px;font-weight:500;color:#353849;">Belum ada pengumuman terbaru.</div>
-                            <div style="font-size:12px;color:#808897;margin-top:4px;">Pembaruan praktikum akan muncul di sini.</div>
+                            <div style="font-size:12px;color:#808897;margin-block-start:4px;">Pembaruan praktikum akan muncul di sini.</div>
                         @endif
                     </div>
                 @endforelse
@@ -109,13 +109,13 @@
         </div>
 
         {{-- Daftar Tugas (Sekarang dikanan atas) --}}
-        <div id="daftar-tugas" class="mp-card flex-1 min-w-0 w-full lg:w-1/2" style="display:flex; flex-direction:column; height: 420px; overflow:hidden;">
+        <div id="daftar-tugas" class="mp-card flex-1 min-w-0 w-full lg:w-1/2" style="display:flex; flex-direction:column; block-size: 420px; overflow:hidden;">
             <div class="mp-card-header flex items-center justify-between" style="flex-shrink:0;">
                 <span class="mp-card-title">Daftar Tugas</span>
                 
                 <form id="tugas_filter_form" method="GET" action="{{ url()->current() }}#daftar-tugas" style="display:none;"></form>
             </div>
-            <div class="overflow-y-auto" style="flex:1; min-height:0;">
+            <div class="overflow-y-auto" style="flex:1; min-block-size:0;">
                 @forelse($tugasPaginator as $t)
                     @php
                         $dl = \Carbon\Carbon::parse($t->deadline);
@@ -123,32 +123,32 @@
                         $isLate = now()->gt($dl);
                         $urgent = $sisa <= 2 && !$isLate;
                     @endphp
-                    <a href="{{ route('eoffice.manprak.mahasiswa.tugas.index', ['praktikum_id'=>$t->modul->praktikum_id, 'tugas_id'=>$t->id]) }}#tugas-{{ $t->id }}" class="mp-dashboard-announcement" style="display:block;padding:16px 20px;border-bottom:1px solid #ECEFF3;text-decoration:none;color:inherit;">
+                    <a href="{{ route('eoffice.manprak.mahasiswa.tugas.index', ['praktikum_id'=>$t->modul->praktikum_id, 'tugas_id'=>$t->id]) }}#tugas-{{ $t->id }}" class="mp-dashboard-announcement" style="display:block;padding:16px 20px;border-block-end:1px solid #ECEFF3;text-decoration:none;color:inherit;">
                         <div class="min-w-0">
-                            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                            <div style="display:flex;align-items:center;gap:8px;margin-block-end:4px;">
                                 <span style="font-size:11px;font-weight:600;color:#1E3A8A;text-transform:uppercase;letter-spacing:.04em;">{{ $t->modul->praktikum->nama ?? 'Praktikum' }}</span>
                                 @if($isLate)
                                     <span class="mp-badge error sm" style="font-size:10px;padding:2px 6px;">Terlambat</span>
                                 @endif
                             </div>
                             <div style="font-size:14px;font-weight:700;color:#353849;" class="truncate">{{ $t->judul }}</div>
-                            <div style="font-size:12px;margin-top:4px;color:{{ $isLate ? '#DF1C41' : ($urgent ? '#D39C3D' : '#666D80') }};font-weight:{{ ($isLate || $urgent) ? '600' : '400' }};">
+                            <div class="{{ $isLate ? 'text-[#DF1C41]' : ($urgent ? 'text-[#D39C3D]' : 'text-[#666D80]') }} {{ ($isLate || $urgent) ? 'font-semibold' : 'font-normal' }}" style="font-size:12px;margin-block-start:4px;">
                                 Berakhir: {{ $dl->locale('id')->isoFormat('D MMM YYYY, HH:mm') }}
                             </div>
                         </div>
                     </a>
                 @empty
-                    <div style="height:100%;box-sizing:border-box;padding:24px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                    <div style="block-size:100%;box-sizing:border-box;padding:24px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">
                         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#A4ABB8" stroke-width="1.5" stroke-linecap="round" style="margin:0 auto 12px;display:block;">
                             <path d="M9 11l3 3L22 4" />
                             <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
                         </svg>
                         @if($belumTerdaftar)
                             <div style="font-size:14px;font-weight:500;color:#353849;">Anda belum terdaftar di praktikum manapun.</div>
-                            <div style="font-size:12px;color:#808897;margin-top:4px;">Silakan hubungi Admin atau Koordinator untuk informasi lebih lanjut.</div>
+                            <div style="font-size:12px;color:#808897;margin-block-start:4px;">Silakan hubungi Admin atau Koordinator untuk informasi lebih lanjut.</div>
                         @else
                             <div style="font-size:14px;font-weight:500;color:#353849;">Seluruh tugas telah selesai.</div>
-                            <div style="font-size:12px;color:#808897;margin-top:4px;">Selamat! Anda tidak memiliki tugas yang mendesak.</div>
+                            <div style="font-size:12px;color:#808897;margin-block-start:4px;">Selamat! Anda tidak memiliki tugas yang mendesak.</div>
                         @endif
                     </div>
                 @endforelse
@@ -156,39 +156,39 @@
 
             {{-- Pagination Custom Fungsional --}}
             @if(isset($tugasPaginator) && $tugasPaginator instanceof \Illuminate\Pagination\LengthAwarePaginator)
-                <x-eoffice::manajemen-praktikum.ui.pagination :paginator="$tugasPaginator" fragment="daftar-tugas" />
+                <x-eoffice::manajemen-praktikum.ui.pagination :paginator="$tugasPaginator" fragment="daftar-tugas" compact />
             @endif
         </div>
 
         </div>
 
-        <div class="flex flex-col mb-1 items-start w-full" style="gap: 15px;">
+        <div class="flex flex-col items-start w-full" style="gap: 15px;">
                 
 
                 
                 {{-- Tabel Info Rekrutmen --}}
-                <div class="mp-card w-full" style="display:flex; flex-direction:column; max-height: 420px;">
-                    <div class="mp-card-header" style="flex-shrink:0;background:#F9FAFB;border-bottom:1px solid #ECEFF3;">
+                <div class="mp-card w-full" style="display:flex; flex-direction:column; max-block-size: 420px;">
+                    <div class="mp-card-header" style="flex-shrink:0;background:#F9FAFB;border-block-end:1px solid #ECEFF3;">
                         <span class="mp-card-title">Pengumuman Pendaftaran Koordinator dan Asisten</span>
                     </div>
-                    <div class="overflow-y-auto" style="flex:1; min-height:0;">
+                    <div class="overflow-y-auto" style="flex:1; min-block-size:0;">
                         @forelse($pengumumanRekrutmen ?? [] as $p)
                             @php
                                 // Detect if it's a reminder or closing soon based on tags/logic if available
                                 $isBuka = $p->tipe_sistem === 'buka';
                                 $isTutup = $p->tipe_sistem === 'tutup';
                             @endphp
-                            <div style="padding:16px 20px;border-bottom:1px solid #ECEFF3;display:flex;gap:16px;">
+                            <div style="padding:16px 20px;border-block-end:1px solid #ECEFF3;display:flex;gap:16px;">
                                 <div style="flex-shrink:0;">
                                     @if($isBuka)
-                                        <div style="width:40px;height:40px;border-radius:10px;background:#ECFDF5;border:1px solid #D1FAE5;display:flex;align-items:center;justify-content:center;color:#059669;">
+                                        <div style="inline-size:40px;block-size:40px;border-radius:10px;background:#ECFDF5;border:1px solid #D1FAE5;display:flex;align-items:center;justify-content:center;color:#059669;">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                                                 <path d="M7 11V7a5 5 0 019.9-1"/>
                                             </svg>
                                         </div>
                                     @else
-                                        <div style="width:40px;height:40px;border-radius:10px;background:#FEF2F2;border:1px solid #FEE2E2;display:flex;align-items:center;justify-content:center;color:#DC2626;">
+                                        <div style="inline-size:40px;block-size:40px;border-radius:10px;background:#FEF2F2;border:1px solid #FEE2E2;display:flex;align-items:center;justify-content:center;color:#DC2626;">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                                                 <path d="M7 11V7a5 5 0 0110 0v4"/>
@@ -197,20 +197,25 @@
                                     @endif
                                 </div>
                                 <div>
-                                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                                    <div style="display:flex;align-items:center;gap:8px;margin-block-end:4px;">
                                         <div style="font-size:14px;font-weight:700;color:#0D0D12;">{{ $p->judul }}</div>
-                                        @if($isBuka)
+                                        @if($p->tipe_sistem === 'hasil')
+                                            <span class="mp-badge success sm">Hasil Seleksi</span>
+                                        @elseif($isBuka)
                                             <span class="mp-badge success sm" style="font-size:10px;padding:2px 6px;">Buka Pendaftaran</span>
                                         @else
                                             <span class="mp-badge error sm" style="font-size:10px;padding:2px 6px;">Pendaftaran Ditutup</span>
                                         @endif
                                     </div>
                                     <div style="font-size:13px;color:#4B5563;line-height:1.6;" class="line-clamp-2">{{ $p->konten }}</div>
-                                    <div style="font-size:11px;color:#808897;margin-top:8px;">{{ $p->created_at->diffForHumans() }}</div>
+                                    <div style="font-size:11px;color:#808897;margin-block-start:8px;">{{ $p->created_at->diffForHumans() }}</div>
                                     
+                                    @if($p->tipe_sistem === 'hasil')
+                                        <a href="{{ $p->url }}" class="mp-btn primary sm" style="margin-block-start:12px;background:#0B266E;color:#fff;">Lihat Pengumuman</a>
+                                    @endif
                                     @if($isBuka && !isset($statusAsprak))
-                                        <div style="margin-top:12px;">
-                                            <a href="{{ route('eoffice.manprak.mahasiswa.daftar-asprak.index') }}" class="mp-btn primary sm flex-shrink-0" style="text-decoration:none;">Ikuti Seleksi</a>
+                                        <div style="margin-block-start:12px;">
+                                            <a href="{{ route('eoffice.manprak.mahasiswa.daftar-asprak.index') }}" class="mp-btn primary sm shrink-0" style="text-decoration:none;">Ikuti Seleksi</a>
                                         </div>
                                     @endif
                                 </div>
@@ -227,7 +232,5 @@
                 </div>
 
         </div>
-
-    <br/>
 
 </x-eoffice::manajemen-praktikum.layout>

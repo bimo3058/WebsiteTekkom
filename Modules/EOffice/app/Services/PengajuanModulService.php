@@ -12,52 +12,30 @@ class PengajuanModulService
 {
     public function pakaiModulTetap(PengajuanModul $pengajuan, int $koordinatorId): void
     {
-        DB::transaction(function () use ($pengajuan,$koordinatorId) {
-            $pengajuan=PengajuanModul::lockForUpdate()->findOrFail($pengajuan->id);
-            $praktikum=Praktikum::lockForUpdate()->findOrFail($pengajuan->praktikum_id);
-            abort_unless((int)$praktikum->koor_id===$koordinatorId && $praktikum->is_active,403);
-            $this->pastikanBelumBerjalan($praktikum);
-            if ($pengajuan->status!=='draft' || !$pengajuan->praktikum_sumber_id || $pengajuan->praktikum_sumber_id===$praktikum->id || $praktikum->modul()->exists()) {
-                throw ValidationException::withMessages(['pengajuan'=>'Modul lama hanya dapat digunakan dari draft awal sebelum modul aktif tersedia.']);
-            }
-            $source=$this->praktikumSebelumnya($praktikum);
-            if (!$source || $source->id!==$pengajuan->praktikum_sumber_id) throw ValidationException::withMessages(['pengajuan'=>'Sumber modul telah berubah. Susun ulang draft terlebih dahulu.']);
-            $modules=$source->modul()->orderBy('urutan')->lockForUpdate()->get();
-            $items=$pengajuan->items()->lockForUpdate()->get();
-            if ($modules->isEmpty() || $modules->count()!==$items->count() || $items->pluck('modul_sumber_id')->unique()->count()!==$modules->count()) {
-                throw ValidationException::withMessages(['pengajuan'=>'Seluruh modul lama harus digunakan tanpa perubahan.']);
-            }
-            foreach ($modules as $module) {
-                $item=$items->first(fn($item)=>(string)$item->modul_sumber_id===(string)$module->id);
-                if (!$item || $item->aksi!=='tetap' || $item->nama_baru!==$module->nama || (int)$item->urutan_baru!==(int)$module->urutan) {
-                    throw ValidationException::withMessages(['pengajuan'=>'Draft telah diubah. Gunakan pengajuan persetujuan dosen untuk perubahan modul.']);
-                }
-            }
-            foreach ($modules as $module) Modul::create(['praktikum_id'=>$praktikum->id,'modul_sumber_id'=>$module->id,'pengajuan_modul_id'=>$pengajuan->id,'nama'=>$module->nama,'urutan'=>$module->urutan]);
-            $pengajuan->update(['status'=>'disetujui','diajukan_oleh'=>$koordinatorId,'diajukan_at'=>now(),'direview_oleh'=>null,'direview_at'=>null,
-                'catatan_pengajuan'=>'Modul periode sebelumnya digunakan tanpa perubahan. Koordinator mengonfirmasi persetujuan dosen diperoleh di luar sistem.',
-                'catatan_reviewer'=>null]);
-            $praktikum->update(['status_pelaksanaan'=>'siap_berjalan']);
-        });
+        abort_unless((int) $pengajuan->praktikum->koor_id === $koordinatorId, 403);
+        throw ValidationException::withMessages(['pengajuan' => 'Modul tahun ajaran baru wajib diajukan dan disetujui dosen, termasuk tanpa perubahan.']);
     }
 
-    public function buatDraft(Praktikum $praktikum, int $userId): PengajuanModul
+    public function buatDraft(Praktikum $praktikum, int $userId, ?string $sourceId = null): PengajuanModul
     {
-        $this->pastikanBelumBerjalan($praktikum);
+        \Modules\EOffice\Models\PengajuanModulItem::ensureSnapshotSchema();
+        return DB::transaction(function () use ($praktikum, $userId, $sourceId) {
+            $praktikum = Praktikum::lockForUpdate()->findOrFail($praktikum->id);
+            abort_unless((int) $praktikum->koor_id === $userId, 403);
+            $this->pastikanBelumBerjalan($praktikum);
 
-        $aktif = $praktikum->pengajuanModul()
-            ->whereIn('status', ['draft', 'diajukan', 'perlu_revisi'])
-            ->latest('versi')
-            ->first();
+            $aktif = $praktikum->pengajuanModul()
+                ->whereIn('status', ['draft', 'diajukan', 'perlu_revisi'])
+                ->latest('versi')
+                ->first();
 
-        if ($aktif) {
-            return $aktif->load('items');
-        }
+            if ($aktif) {
+                return $aktif->load('items');
+            }
 
-        return DB::transaction(function () use ($praktikum, $userId) {
             $sumber = $praktikum->modul()->exists()
                 ? $praktikum
-                : $this->praktikumSebelumnya($praktikum);
+                : ($sourceId ? $this->sumberTerdahulu($praktikum)->findOrFail($sourceId) : $this->praktikumSebelumnya($praktikum));
 
             $pengajuan = PengajuanModul::create([
                 'praktikum_id' => $praktikum->id,
@@ -79,6 +57,7 @@ class PengajuanModulService
                     'urutan_lama' => $modul->urutan,
                     'nama_baru' => $modul->nama,
                     'urutan_baru' => $modul->urutan,
+                    'file_snapshot' => [],
                 ]);
             }
 
@@ -88,6 +67,7 @@ class PengajuanModulService
 
     public function susunUrutan(PengajuanModul $pengajuan, ?\Modules\EOffice\Models\PengajuanModulItem $dipindah = null, ?int $posisi = null): void
     {
+        \Modules\EOffice\Models\PengajuanModulItem::ensureSnapshotSchema();
         DB::transaction(function () use ($pengajuan, $dipindah, $posisi) {
             $locked = PengajuanModul::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
             $this->pastikanBelumBerjalan($locked->praktikum);
@@ -116,31 +96,35 @@ class PengajuanModulService
 
     public function ajukan(PengajuanModul $pengajuan, ?string $catatan): void
     {
-        $this->pastikanBelumBerjalan($pengajuan->praktikum);
+        \Modules\EOffice\Models\PengajuanModulItem::ensureSnapshotSchema();
+        DB::transaction(function () use ($pengajuan, $catatan) {
+            $pengajuan = PengajuanModul::lockForUpdate()->findOrFail($pengajuan->id);
+            $this->pastikanBelumBerjalan($pengajuan->praktikum);
 
-        if (! $pengajuan->dapatDiedit()) {
-            throw ValidationException::withMessages(['pengajuan' => 'Pengajuan ini tidak dapat dikirim kembali.']);
-        }
+            if (! $pengajuan->dapatDiedit()) {
+                throw ValidationException::withMessages(['pengajuan' => 'Pengajuan ini tidak dapat dikirim kembali.']);
+            }
 
-        $items = $pengajuan->items()->where('aksi', '!=', 'hapus')->get();
-        if ($items->isEmpty()) {
-            throw ValidationException::withMessages(['pengajuan' => 'Minimal satu modul harus dipertahankan atau ditambahkan.']);
-        }
+            $items = $pengajuan->items()->where('aksi', '!=', 'hapus')->get();
+            if ($items->isEmpty()) {
+                throw ValidationException::withMessages(['pengajuan' => 'Minimal satu modul harus dipertahankan atau ditambahkan.']);
+            }
 
-        $urutan = $items->pluck('urutan_baru')->map(fn ($value) => (int) $value);
-        $urutanTerurut = $urutan->sort()->values()->all();
-        if ($urutanTerurut !== range(1, $items->count())) {
-            throw ValidationException::withMessages(['pengajuan' => 'Urutan modul harus unik dan berurutan mulai dari angka 1.']);
-        }
+            $urutan = $items->pluck('urutan_baru')->map(fn ($value) => (int) $value);
+            $urutanTerurut = $urutan->sort()->values()->all();
+            if ($urutanTerurut !== range(1, $items->count())) {
+                throw ValidationException::withMessages(['pengajuan' => 'Urutan modul harus unik dan berurutan mulai dari angka 1.']);
+            }
 
-        $pengajuan->update([
-            'status' => 'diajukan',
-            'catatan_pengajuan' => $catatan,
-            'catatan_reviewer' => null,
-            'diajukan_at' => now(),
-            'direview_oleh' => null,
-            'direview_at' => null,
-        ]);
+            $pengajuan->update([
+                'status' => 'diajukan',
+                'catatan_pengajuan' => $catatan,
+                'catatan_reviewer' => null,
+                'diajukan_at' => now(),
+                'direview_oleh' => null,
+                'direview_at' => null,
+            ]);
+        });
     }
 
     public function hambatanPenghapusan(PengajuanModul $pengajuan): array
@@ -162,6 +146,7 @@ class PengajuanModulService
 
     public function setujui(PengajuanModul $pengajuan, int $dosenId, ?string $catatan): void
     {
+        \Modules\EOffice\Models\PengajuanModulItem::ensureSnapshotSchema();
         DB::transaction(function () use ($pengajuan, $dosenId, $catatan) {
             $pengajuan = PengajuanModul::query()->lockForUpdate()->findOrFail($pengajuan->id);
             $praktikum = Praktikum::query()->lockForUpdate()->findOrFail($pengajuan->praktikum_id);
@@ -172,6 +157,16 @@ class PengajuanModulService
             }
 
             $items = $pengajuan->items()->orderBy('urutan_baru')->get();
+            $activeModules = $praktikum->modul()->orderBy('urutan')->get();
+            $structureUnchanged = $pengajuan->praktikum_sumber_id === $praktikum->id
+                && $items->count() === $activeModules->count()
+                && $items->every(function ($item) use ($activeModules) {
+                    $module = $activeModules->first(fn ($module) => (string) $module->id === (string) $item->modul_sumber_id);
+                    return $item->aksi !== 'hapus' && $module && (int) $module->urutan === (int) $item->urutan_baru;
+                }) && $items->pluck('modul_sumber_id')->unique()->count() === $activeModules->count();
+            if (! $structureUnchanged) {
+                app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumBookingStructureGuard::class)->assertNoBookings($praktikum->id);
+            }
             foreach ($items as $item) {
                 if ($item->aksi === 'hapus') {
                     if ($pengajuan->praktikum_sumber_id !== $praktikum->id || ! $item->modul_sumber_id) {
@@ -230,6 +225,7 @@ class PengajuanModulService
         });
     }
 
+
     public function kembalikan(PengajuanModul $pengajuan, int $dosenId, string $catatan, bool $tolak = false): void
     {
         DB::transaction(function () use ($pengajuan, $dosenId, $catatan, $tolak) {
@@ -259,10 +255,10 @@ class PengajuanModulService
         });
     }
 
-    private function praktikumSebelumnya(Praktikum $praktikum): ?Praktikum
+    public function sumberTerdahulu(Praktikum $praktikum)
     {
         if (! $praktikum->matkul_id) {
-            return null;
+            return Praktikum::query()->whereRaw('1 = 0');
         }
 
         return Praktikum::query()
@@ -280,7 +276,12 @@ class PengajuanModulService
             })
             ->orderByDesc('tahun_ajaran')
             ->orderByRaw("CASE WHEN LOWER(semester) = 'genap' THEN 2 ELSE 1 END DESC")
-            ->first();
+;
+    }
+
+    private function praktikumSebelumnya(Praktikum $praktikum): ?Praktikum
+    {
+        return $this->sumberTerdahulu($praktikum)->first();
     }
 
     private function pastikanBelumBerjalan(Praktikum $praktikum): void

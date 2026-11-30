@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$terdaftarDi ?? null" pageTitle="Daftar Praktikan">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-enrollment-page mp-student-members-page" :breadcrumbPraktikum="$terdaftarDi ?? null" pageTitle="Daftar Praktikan">
 
     @if(!$terdaftarDi)
         <div class="mp-page-header">
@@ -6,13 +6,13 @@
                 <h1 class="mp-page-title">Daftar Praktikan</h1>
             </div>
         </div>
-        <div class="mp-alert warning flex-shrink-0">Anda belum terdaftar di praktikum manapun.</div>
+        <div class="mp-alert warning shrink-0">Anda belum terdaftar di praktikum manapun.</div>
     @else
         <x-eoffice::manajemen-praktikum.mhs-header :praktikum="$terdaftarDi" />
     @endif
 
     @if($terdaftarDi)
-<x-eoffice::manajemen-praktikum.ui.practicum-schedule :praktikum="$terdaftarDi" role="mahasiswa" />
+<x-eoffice::manajemen-praktikum.ui.practicum-shift-summary :praktikum="$terdaftarDi" role="mahasiswa" />
 <div class="mp-card" style="overflow:visible">
     <x-eoffice::manajemen-praktikum.ui.participants-header :search="$search ?? ''" :praktikum="$terdaftarDi" />
     @php
@@ -68,21 +68,21 @@
                 }
             @endphp
 
-            <div class="overflow-x-auto">
-                <table class="mp-table" style="min-width:800px;">
+            <div class="mp-student-members-scroll overflow-x-auto">
+                <table class="mp-table" style="min-inline-size:800px;">
                     <thead>
                         <tr style="background:#F9FAFB;">
-                            <th class="mp-th text-left" style="padding:10px 20px;width:50px;">NO</th>
+                            <th class="mp-th text-left" style="padding:10px 20px;inline-size:50px;">NO</th>
 <th class="mp-th text-left" style="padding:10px 16px;">NAMA MAHASISWA</th>
-                            <th class="mp-th text-left" style="padding:10px 16px;width:140px;">NIM</th>
+                            <th class="mp-th text-left" style="padding:10px 16px;inline-size:140px;">NIM</th>
 <th class="mp-th text-center"
-                                style="padding:10px 16px;width:120px;border-left:1px solid #DFE1E7;border-right:1px solid #DFE1E7;">KELOMPOK</th>
-<th class="mp-th text-center" style="padding:10px 16px;width:120px;">SHIFT</th>
+                                style="padding:10px 16px;inline-size:120px;border-inline-start:1px solid #DFE1E7;border-inline-end:1px solid #DFE1E7;">KELOMPOK</th>
+<th class="mp-th text-center" style="padding:10px 16px;inline-size:120px;">SHIFT</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($praktikanList as $idx => $dp)
-                            <tr class="mp-tr" style="border-bottom:1px solid #DFE1E7;">
+                            <tr class="mp-tr" style="border-block-end:1px solid #DFE1E7;">
                                 <td style="padding:12px 20px;color:#808897;font-size:12px;">
                                     {{ ($praktikanList instanceof \Illuminate\Pagination\LengthAwarePaginator ? $praktikanList->firstItem() : 1) + $idx }}
                                 </td>
@@ -105,7 +105,7 @@
                                 {{-- KELOMPOK COLUMN with Dynamic Rowspan --}}
                                 @if($kelompokRowspan[$idx] > 0)
                                     <td rowspan="{{ $kelompokRowspan[$idx] }}"
-                                        style="padding:16px;text-align:center;vertical-align:middle;border-left:1px solid #DFE1E7;border-right:1px solid #DFE1E7;background:#FFF;font-size:18px;font-weight:700;color:#0D0D12;">
+                                        style="padding:16px;text-align:center;vertical-align:middle;border-inline-start:1px solid #DFE1E7;border-inline-end:1px solid #DFE1E7;background:#FFF;font-size:18px;font-weight:700;color:#0D0D12;">
                                         @if($dp->kelompok)
                                             {{ $dp->kelompok }}
                                         @else
@@ -117,7 +117,7 @@
                                 {{-- SHIFT COLUMN with Dynamic Rowspan --}}
                                 @if($shiftRowspan[$idx] > 0)
                                     <td rowspan="{{ $shiftRowspan[$idx] }}"
-                                        style="padding:16px;text-align:center;vertical-align:middle;border-right:1px solid #DFE1E7;background:#FFF;font-size:18px;font-weight:700;color:#0D0D12;">
+                                        style="padding:16px;text-align:center;vertical-align:middle;border-inline-end:1px solid #DFE1E7;background:#FFF;font-size:18px;font-weight:700;color:#0D0D12;">
                                         @if($dp->shift)
                                             {{ $dp->shift }}
                                         @else

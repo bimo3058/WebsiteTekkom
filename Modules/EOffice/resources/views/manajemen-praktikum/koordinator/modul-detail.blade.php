@@ -1,9 +1,9 @@
-<x-eoffice::manajemen-praktikum.layout pageTitle="Detail Modul" :breadcrumbPraktikum="$modul->praktikum">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-lms-page mp-module-detail-page" pageTitle="Detail Modul" :breadcrumbPraktikum="$modul->praktikum">
 
 {{-- Page Header --}}
 <div class="mp-page-header">
     <div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-block-end:4px;">
             <h1 class="mp-page-title">{{ $modul->nama }}</h1>
             <span class="mp-badge" style="background:#D0D6E9;color:#5D6DA2;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:5px;"><span class="dot" style="background:#5D6DA2;"></span>Koordinator</span>
         </div>
@@ -51,7 +51,7 @@
 <div class="grid grid-cols-1 lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)] gap-3.5 flex-1 min-h-0">
     <div class="flex flex-col gap-3.5 min-w-0">
         {{-- Asisten Praktikum Modul --}}
-        <div class="mp-card flex-shrink-0">
+        <div class="mp-card shrink-0">
             <div class="mp-card-header">
                 <span class="mp-card-title">Asisten Praktikum Modul</span>
                 <div class="right">
@@ -59,8 +59,8 @@
                 </div>
             </div>
             @forelse($modul->modulAsprak as $ma)
-            <div style="padding:10px 20px;border-bottom:1px solid #DFE1E7;">
-                <div class="flex items-center gap-[10px]">
+            <div style="padding:10px 20px;border-block-end:1px solid #DFE1E7;">
+                <div class="flex items-center gap-2.5">
                     <div class="mp-av green">{{ strtoupper(substr($ma->asprak?->user?->name ?? 'A', 0, 2)) }}</div>
                     <div class="min-w-0">
                         <div style="font-size:13px;font-weight:600;color:#0D0D12;">{{ $ma->asprak?->user?->name ?? '-' }}</div>
@@ -79,7 +79,7 @@
 
     <div class="flex flex-col gap-3.5 min-w-0">
         {{-- Materi Modul --}}
-        <div class="mp-card flex-shrink-0">
+        <div class="mp-card shrink-0">
             <div class="mp-card-header">
                 <span class="mp-card-title">Materi Modul</span>
                 <div class="right">
@@ -87,9 +87,9 @@
                 </div>
             </div>
             @forelse($modul->materi as $materi)
-            <div style="padding:12px 20px;border-bottom:1px solid #DFE1E7;">
+            <div style="padding:12px 20px;border-block-end:1px solid #DFE1E7;">
                 <div style="font-weight:600;font-size:13px;color:#0D0D12;">{{ $materi->judul }}</div>
-                <div style="font-size:12px;color:#666D80;margin-top:3px;">{{ $materi->deskripsi }}</div>
+                <div style="font-size:12px;color:#666D80;margin-block-start:3px;">{{ $materi->deskripsi }}</div>
             </div>
             @empty
             <div style="padding:48px;text-align:center;">
@@ -100,7 +100,7 @@
         </div>
 
         {{-- Tugas Modul --}}
-        <div class="mp-card flex-shrink-0">
+        <div class="mp-card shrink-0">
             <div class="mp-card-header">
                 <span class="mp-card-title">Tugas Modul</span>
                 <div class="right">
@@ -108,10 +108,10 @@
                 </div>
             </div>
             @forelse($modul->tugas as $tugas)
-            <div class="flex justify-between gap-3" style="padding:12px 20px;border-bottom:1px solid #DFE1E7;">
+            <div class="flex justify-between gap-3" style="padding:12px 20px;border-block-end:1px solid #DFE1E7;">
                 <div>
                     <div style="font-weight:600;font-size:13px;color:#0D0D12;">{{ $tugas->judul }}</div>
-                    <div style="font-size:12px;color:#666D80;margin-top:3px;">{{ $tugas->deadline?->format('d M Y H:i') ?? 'Tanpa tenggat' }}</div>
+                    <div style="font-size:12px;color:#666D80;margin-block-start:3px;">{{ $tugas->deadline?->format('d M Y H:i') ?? 'Tanpa tenggat' }}</div>
                 </div>
                 <span class="mp-badge neutral sm" style="white-space:nowrap;align-self:center;">{{ $tugas->pengumpulan->count() }} pengumpulan</span>
             </div>

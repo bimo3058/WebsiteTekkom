@@ -3,33 +3,27 @@
 namespace Modules\EOffice\Http\Controllers\ManajemenPraktikum\Asprak;
 
 use Illuminate\Routing\Controller;
+use Illuminate\Http\Request;
 use Modules\EOffice\Models\AsistenPraktikum;
 use Modules\EOffice\Models\Praktikum;
+
+use Modules\EOffice\Services\ManajemenPraktikum\PracticumListQuery;
 
 class PraktikumController extends Controller
 {
     /**
      * Menampilkan daftar praktikum yang diampu sebagai asisten.
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
 
-        // Get all Asprak roles for this user that correspond to a active/existing Praktikum
-        $allAsprak = AsistenPraktikum::with(['praktikum.dosens', 'praktikum.modul', 'praktikum.asistenPraktikum'])
-            ->where('user_id', $user->id)
-            ->where('role', 'asprak')
-            ->whereNull('deleted_at')
-            ->whereHas('praktikum')
-            ->get();
-
-        // Map them just to the Praktikum models but keep the relationship count
-        $praktikums = $allAsprak->map(function ($asprak) {
-            $p = $asprak->praktikum;
-            // Load some counts if needed by view
-            $p->loadCount(['daftarPraktikan', 'modul', 'asprakPraktikum']);
-            return $p;
-        })->sortByDesc('status')->sortByDesc('created_at')->values();
+        $query = Praktikum::with(['dosens', 'modul', 'asistenPraktikum'])
+            ->whereHas('asprakPraktikum', fn ($q) => $q->where('user_id', $user->id)->where('role', 'asprak')->whereNull('deleted_at'))
+            ->withCount(['daftarPraktikan', 'modul', 'asprakPraktikum']);
+        $praktikums = PracticumListQuery::apply($query, $request)
+            ->orderByDesc('created_at')->orderBy('id')
+            ->paginate(PracticumListQuery::perPage($request))->withQueryString();
 
         $currentYear = now()->year;
         $currentSemester = now()->month <= 6 ? 'Genap' : 'Ganjil';

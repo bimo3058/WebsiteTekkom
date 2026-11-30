@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Dashboard Koordinator">
+<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" contentClass="mp-koor-dashboard-page" pageTitle="Dashboard Koordinator">
     @php
         /** @var \Modules\EOffice\Models\Praktikum|null $praktikum */
         /** @var \Illuminate\Database\Eloquent\Collection|\Modules\EOffice\Models\Pengumuman[] $pengumumanTerbaru */
@@ -11,16 +11,16 @@
 
     {{-- Page Header --}}
     <x-slot name="header">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+        <div class="mp-koor-dashboard-header" style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
             <div>
-                <div style="display:flex; align-items:center; gap:8px; margin-bottom:3px;">
+                <div style="display:flex; align-items:center; gap:8px; margin-block-end:3px;">
                     <h1 style="font-size:22px; font-weight:700; color:var(--c-fg, #0D0D12); letter-spacing:-0.02em; line-height:1.2; margin:0;">Dashboard Koordinator</h1>
                     <span class="mp-badge sm" style="background:#E0E7FF;color:#293C79"><span class="dot"></span>Koordinator</span>
                 </div>
                 <p style="font-size:12px; color:var(--c-fg-muted, #666D80); margin:0;">
                     Halo, <span style="color:var(--c-fg, #0D0D12); font-weight:600;">{{ $firstName }}</span>
-                    <span style="margin-left:4px; color:var(--c-fg-placeholder, #A4ABB8);">·</span>
-                    <span style="margin-left:4px; color:var(--c-fg-muted, #666D80);">{{ now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }} · {{ $semesterLabel }}</span>
+                    <span style="margin-inline-start:4px; color:var(--c-fg-placeholder, #A4ABB8);">·</span>
+                    <span style="margin-inline-start:4px; color:var(--c-fg-muted, #666D80);">{{ now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }} · {{ $semesterLabel }}</span>
                 </p>
             </div>
             <div>
@@ -47,8 +47,8 @@
     </x-slot>
 
     @if(!isset($praktikum) || !$praktikum)
-        <div class="mp-alert warning flex-shrink-0">
-            <div style="font-size:13px;font-weight:600;margin-bottom:4px;">Anda belum ditunjuk sebagai koordinator praktikum
+        <div class="mp-alert warning shrink-0">
+            <div style="font-size:13px;font-weight:600;margin-block-end:4px;">Anda belum ditunjuk sebagai koordinator praktikum
                 manapun.</div>
             <div style="font-size:12px;">Hubungi dosen pengampu untuk mendapatkan penugasan.</div>
         </div>
@@ -58,7 +58,7 @@
         <div class="mp-stats-grid cols-4">
             
             <div class="mp-stat" style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                     <div class="mp-stat-icon yellow">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -73,7 +73,7 @@
             </div>
 
             <div class="mp-stat" style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                     <div class="mp-stat-icon green">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -88,7 +88,7 @@
             </div>
 
             <div class="mp-stat" style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                     <div class="mp-stat-icon green">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -102,7 +102,7 @@
             </div>
 
             <div class="mp-stat" style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                     <div class="mp-stat-icon navy">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -121,38 +121,39 @@
         {{-- ═══════════════════════════════════════════════
         MIDDLE ROW: Pendaftaran Asisten
         ═══════════════════════════════════════════════ --}}
-        <div style="display:flex; flex-direction:column; gap:16px; margin-top:24px; flex:1; min-height:0;">
+        <div style="display:flex; flex-direction:column; gap:16px; margin-block-start:24px; flex:1; min-block-size:0;">
 
             {{-- Panel Pendaftaran Asisten --}}
             <div
-                style="background:#fff; border:1px solid var(--c-border, #DFE1E7); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04); display:flex; flex-direction:column; height:100%;">
+                style="background:#fff; border:1px solid var(--c-border, #DFE1E7); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04); display:flex; flex-direction:column; block-size:100%;">
                 <div
-                    style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--c-border, #DFE1E7); flex-shrink:0;">
+                    style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-block-end:1px solid var(--c-border, #DFE1E7); flex-shrink:0;">
                     <div style="font-size:15px; font-weight:700; color:var(--c-fg, #0D0D12);">Pendaftaran Asisten Praktikum
                     </div>
                     @if($pendingAsprak > 0)
                         <span class="mp-badge warning sm">{{ $pendingAsprak }} perlu review</span>
                     @endif
                 </div>
-                <div
-                    style="display:grid; grid-template-columns:2fr 100px 150px 100px; gap:16px; padding:12px 20px; border-bottom:1px solid var(--c-border, #DFE1E7); background:#FAFAFA; flex-shrink:0; align-items:center;">
+                <div class="mp-koor-applicants-scroll">
+                <div class="mp-koor-applicants-columns"
+                    style="display:grid; grid-template-columns:2fr 100px 150px 100px; gap:16px; padding:12px 20px; border-block-end:1px solid var(--c-border, #DFE1E7); background:#FAFAFA; flex-shrink:0; align-items:center;">
                     <div style="font-size:12px; font-weight:600; color:var(--c-fg-sec, #666D80);">Nama Mahasiswa</div>
                     <div style="font-size:12px; font-weight:600; color:var(--c-fg-sec, #666D80); text-align:center;">IPK</div>
                     <div style="font-size:12px; font-weight:600; color:var(--c-fg-sec, #666D80);">Berkas</div>
-                    <div style="font-size:12px; font-weight:600; color:var(--c-fg-sec, #666D80); text-align:right;">Status
+                    <div style="font-size:12px; font-weight:600; color:var(--c-fg-sec, #666D80); text-align:end;">Status
                     </div>
                 </div>
-                <div style="flex:1; overflow-y:auto; min-height:0;">
+                <div class="mp-koor-applicants-rows" style="flex:1; overflow-y:auto; min-block-size:0;">
                     @forelse($pendaftarAsprakList ?? [] as $pend)
                         <div
-                            style="display:grid; grid-template-columns:2fr 100px 150px 100px; gap:16px; padding:14px 20px; border-bottom:1px solid var(--c-border, #DFE1E7); align-items:center;">
+                            style="display:grid; grid-template-columns:2fr 100px 150px 100px; gap:16px; padding:14px 20px; border-block-end:1px solid var(--c-border, #DFE1E7); align-items:center;">
                             <div>
                                 <div style="font-size:13px; font-weight:600; color:var(--c-fg, #0D0D12);">
                                     {{ $pend->user?->name ?? 'Mahasiswa' }}</div>
-                                <div style="font-size:12px; color:var(--c-fg-muted, #808897); margin-top: 2px;">
+                                <div style="font-size:12px; color:var(--c-fg-muted, #808897); margin-block-start: 2px;">
                                     {{ $pend->user?->student_number ?? '-' }}</div>
                             </div>
-                            <div style="text-align:center; font-weight:600; color: {{ ($pend->ipk ?? 0) >= 3.0 ? '#40C4AA' : '#DF1C41' }}; font-size:13px;">
+                            <div class="{{ ($pend->ipk ?? 0) >= 3.0 ? 'text-[#40C4AA]' : 'text-[#DF1C41]' }}" style="text-align:center;font-weight:600;font-size:13px;">
                                 {{ number_format($pend->ipk ?? 0, 2) }}
                             </div>
                             <div>
@@ -163,23 +164,24 @@
                                     <span style="font-size:11px;color:#808897;">—</span>
                                 @endif
                             </div>
-                            <div style="text-align:right;">
+                            <div style="text-align:end;">
                                 <span class="mp-badge warning sm">Pending</span>
                             </div>
                         </div>
                     @empty
                         <div
-                            style="padding:40px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; height:100%;">
+                            style="padding:40px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; block-size:100%;">
                             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#A4ABB8" stroke-width="1.5"
                                 stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z" />
                                 <path d="M14 3v5h5M16 13H8M16 17H8M10 9H8" />
                             </svg>
                             <span
-                                style="font-size:13px; font-weight:500; color:var(--c-fg-muted, #808897); max-width:280px; line-height:1.5;">Tidak
+                                style="font-size:13px; font-weight:500; color:var(--c-fg-muted, #808897); max-inline-size:280px; line-height:1.5;">Tidak
                                 ada pendaftaran asisten yang perlu ditinjau.</span>
                         </div>
                     @endforelse
+                </div>
                 </div>
             </div>
 

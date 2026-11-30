@@ -3,7 +3,7 @@
         <span><strong style="font-size:14px">Tugas Akhir</strong><span>Tipe Tugas Akhir: {{ ['individu'=>'Individu','kelompok'=>'Kelompok','kelompok_besar'=>'Kelompok besar'][$ta?->tipe] ?? 'Belum ditentukan' }}</span>@if($ta)<span>{{ $ta->created_at->translatedFormat('d M Y, H:i') }}@if($ta->updated_at->gt($ta->created_at)) <em>(Diedit {{ $ta->updated_at->translatedFormat('d M Y, H:i') }})</em>@endif</span>@endif</span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" style="transition:transform .2s" :style="expanded ? 'transform:rotate(180deg)' : ''"><path d="m6 9 6 6 6-6"/></svg>
     </button>
-    <x-eoffice::manajemen-praktikum.ui.grade-accordion state="expanded"><div style="border-top:1px solid #DFE1E7">
+    <x-eoffice::manajemen-praktikum.ui.grade-accordion state="expanded"><div style="border-block-start:1px solid #DFE1E7">
         <form method="POST" action="{{ route($base.'save',$routeArgs) }}" enctype="multipart/form-data" class="ta-form ta-editor" x-data="{{ json_encode($editor + ['tipe'=>old('tipe',$ta?->tipe ?? ''), 'confirmedStages'=>old('konfirmasi_hapus_tahap',[]), 'weightsLocked'=>$taWeightsLocked]) }}">
             @csrf<input type="hidden" name="version" value="{{ $ta?->version ?? 0 }}">
 
@@ -34,29 +34,29 @@
                 <div><button type="button" class="mp-btn primary md ta-add-button" @click="tahap.push({_key:Date.now().toString(36)+Math.random().toString(36),nama:'',ketentuan:'',deadline:'',pengumpulan:true,dibuka_pada:'',parameter:[{nama:''}],lampiran:[],revisi_aktif:false,revisi_metode:'rata_rata',revisi_deadline:'',revisi_bobot_awal:50})">Tambah Tahap</button></div>
                 <style>
                     .mp-app .ta-editor .ta-weight-table{table-layout:fixed;border-collapse:separate;border-spacing:0}
-                    .mp-app .ta-editor .ta-weight-table th{padding:12px 16px!important;white-space:nowrap;border-bottom:1px solid var(--c-border);border-right:1px solid var(--c-border)}
-                    .mp-app .ta-editor .ta-weight-table td{padding:14px 16px!important;font-size:13px;border-bottom:1px solid var(--c-border);border-right:1px solid var(--c-border);vertical-align:middle}
-                    .mp-app .ta-editor .ta-weight-table .mp-tr{border-bottom:0}
-                    .mp-app .ta-editor .ta-weight-table tr>:last-child{border-right:0}
-                    .mp-app .ta-editor .ta-weight-table tbody:last-of-type tr:last-child td,.mp-app .ta-editor .ta-weight-table tbody:last-of-type .ta-weight-stage{border-bottom:0}
+                    .mp-app .ta-editor .ta-weight-table th{padding:12px 16px!important;white-space:nowrap;border-block-end:1px solid var(--c-border);border-inline-end:1px solid var(--c-border)}
+                    .mp-app .ta-editor .ta-weight-table td{padding:14px 16px!important;font-size:13px;border-block-end:1px solid var(--c-border);border-inline-end:1px solid var(--c-border);vertical-align:middle}
+                    .mp-app .ta-editor .ta-weight-table .mp-tr{border-block-end:0}
+                    .mp-app .ta-editor .ta-weight-table tr>:last-child{border-inline-end:0}
+                    .mp-app .ta-editor .ta-weight-table tbody:last-of-type tr:last-child td,.mp-app .ta-editor .ta-weight-table tbody:last-of-type .ta-weight-stage{border-block-end:0}
                     .mp-app .ta-editor .ta-weight-table .ta-weight-number{text-align:center;font-size:12px;font-weight:700;color:var(--c-fg-muted)}
                     .mp-app .ta-editor .ta-weight-table .ta-weight-stage{text-align:center;font-size:13px;font-weight:600;color:var(--c-fg);white-space:normal;overflow-wrap:anywhere}
-                    .mp-app .ta-editor .ta-weight-table .ta-weight-input{width:48px;min-width:48px;min-height:32px;height:32px;padding:4px;font-size:13px;text-align:center;border:1px solid var(--c-border);border-radius:8px}
-                    .mp-app .ta-editor .ta-weight-table .ta-weight-name{height:36px;min-height:36px;padding:8px 12px;font-size:13px;font-weight:600;border-radius:8px}
+                    .mp-app .ta-editor .ta-weight-table .ta-weight-input{inline-size:48px;min-inline-size:48px;min-block-size:32px;block-size:32px;padding:4px;font-size:13px;text-align:center;border:1px solid var(--c-border);border-radius:8px}
+                    .mp-app .ta-editor .ta-weight-table .ta-weight-name{block-size:36px;min-block-size:36px;padding:8px 12px;font-size:13px;font-weight:600;border-radius:8px}
                     .mp-app .ta-editor .ta-weight-table .ta-weight-name[readonly]{padding:0;border:0;background:transparent;box-shadow:none;color:var(--c-fg)}
                     .mp-app .ta-editor .ta-weight-group{display:flex;align-items:center;justify-content:center;gap:8px}
                     .mp-app .ta-editor .ta-weight-group>span{font-size:12px;line-height:20px;color:var(--c-fg-muted)}
-                    .mp-app .ta-editor .ta-weight-heading{display:inline-block;width:48px;flex-shrink:0;text-align:center}
-                    .mp-app .ta-editor .ta-weight-table-wrap{overflow-x:auto;border:1px solid var(--c-border);border-radius:8px;margin-top:16px}
+                    .mp-app .ta-editor .ta-weight-heading{display:inline-block;inline-size:48px;flex-shrink:0;text-align:center}
+                    .mp-app .ta-editor .ta-weight-table-wrap{overflow-x:auto;border:1px solid var(--c-border);border-radius:8px;margin-block-start:16px}
                     .mp-app .ta-editor .ta-weight-total,.mp-app .ta-editor .ta-weight-total strong{font-size:12px!important;font-weight:700!important;line-height:20px!important}
-                    .mp-app .ta-editor>.ta-body{padding-bottom:0}
+                    .mp-app .ta-editor>.ta-body{padding-block-end:0}
                     .mp-app .ta-editor .ta-weight-summary{padding:16px 0;display:flex;flex-direction:column;gap:12px}
                 </style>
                 <section class="ta-weight-section">
                     <div class="ta-divider ta-editor-section-heading"><h3 class="mp-card-title">Bobot Penilaian</h3><p class="ta-muted">Total bobot seluruh kolom tugas akhir harus 100%. Pengaturan ini juga tersedia di Absensi &amp; Nilai.</p></div>
                     <div class="ta-weight-table-wrap">
-                        <table class="mp-table ta-weight-table" style="width:100%;min-width:560px">
-                            <thead><tr><th class="mp-th" style="width:80px;text-align:center">NO</th><th class="mp-th" style="width:20%;text-align:center">TAHAP</th><th class="mp-th">NAMA KOLOM PENILAIAN</th><th class="mp-th" style="width:120px;text-align:center"><span class="ta-weight-group"><span class="ta-weight-heading">BOBOT</span><span style="visibility:hidden" aria-hidden="true">%</span></span></th></tr></thead>
+                        <table class="mp-table ta-weight-table" style="inline-size:100%;min-inline-size:560px">
+                            <thead><tr><th class="mp-th" style="inline-size:80px;text-align:center">NO</th><th class="mp-th" style="inline-size:20%;text-align:center">TAHAP</th><th class="mp-th">NAMA KOLOM PENILAIAN</th><th class="mp-th" style="inline-size:120px;text-align:center"><span class="ta-weight-group"><span class="ta-weight-heading">BOBOT</span><span style="visibility:hidden" aria-hidden="true">%</span></span></th></tr></thead>
                             <template x-for="(stage,stageIndex) in tahap" :key="stage._key || stage.id">
                                 <tbody>
                                     <template x-for="(parameter,parameterIndex) in stage.parameter" :key="parameter.id || parameter._key || parameterIndex">
@@ -83,7 +83,7 @@
 
     @if($ta)
     <template x-teleport="body"><div x-show="deleteOpen" x-cloak @keydown.escape.window="deleteOpen=false" @click.self="deleteOpen=false" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px">
-        <form method="POST" action="{{ route($base.'destroy',$routeArgs) }}" style="width:480px;max-width:100%;border-radius:14px;background:white;overflow:hidden">@csrf @method('DELETE')<input type="hidden" name="version" value="{{ $ta->version }}"><div style="padding:20px 22px;font-size:16px;font-weight:700;border-bottom:1px solid #DFE1E7">Hapus Tugas Akhir?</div><p style="padding:20px 22px;font-size:13px;color:#666D80">Ketentuan dan pengaturan tugas akhir akan dihapus. Tugas akhir yang sudah memiliki pengumpulan, nilai, atau absensi tidak dapat dihapus.</p><div style="padding:16px 22px;border-top:1px solid #DFE1E7;background:#FAFBFC;display:flex;gap:10px;justify-content:flex-end"><button type="button" class="mp-btn secondary md" @click="deleteOpen=false">Batal</button><button type="submit" class="mp-btn error md">Hapus</button></div></form>
+        <form role="dialog" aria-modal="true" aria-label="Hapus Tugas Akhir" tabindex="-1" class="mp-lms-dialog" method="POST" action="{{ route($base.'destroy',$routeArgs) }}" style="inline-size:480px;max-inline-size:100%;border-radius:14px;background:white;overflow:hidden">@csrf @method('DELETE')<input type="hidden" name="version" value="{{ $ta->version }}"><div style="padding:20px 22px;font-size:16px;font-weight:700;border-block-end:1px solid #DFE1E7">Hapus Tugas Akhir?</div><p style="padding:20px 22px;font-size:13px;color:#666D80">Ketentuan dan pengaturan tugas akhir akan dihapus. Tugas akhir yang sudah memiliki pengumpulan, nilai, atau absensi tidak dapat dihapus.</p><div style="padding:16px 22px;border-block-start:1px solid #DFE1E7;background:#FAFBFC;display:flex;gap:10px;justify-content:flex-end"><button type="button" class="mp-btn secondary md" @click="deleteOpen=false">Batal</button><button type="submit" class="mp-btn error md">Hapus</button></div></form>
     </div></template>
     @endif
 </section>
@@ -97,7 +97,7 @@
                 const size=()=>{ const width=element.getBoundingClientRect().width; if(!width || width===lastWidth) return; lastWidth=width;
                     const probe=document.createElement('textarea'); const style=getComputedStyle(element);
                     const minHeight=parseFloat(style.minHeight) || 42;
-                    Object.assign(probe.style,{position:'fixed',visibility:'hidden',height:'auto',width:width+'px',font:style.font,lineHeight:style.lineHeight,padding:style.padding,boxSizing:'border-box',overflowY:'scroll'});
+                    Object.assign(probe.style,{position:'fixed',visibility:'hidden',blockSize:'auto',inlineSize:width+'px',font:style.font,lineHeight:style.lineHeight,padding:style.padding,boxSizing:'border-box',overflowY:'scroll'});
                     probe.value='Contoh ketentuan tugas akhir. '.repeat(200).slice(0,5010);
                     document.body.appendChild(probe);const maxHeight=Math.max(minHeight,probe.scrollHeight+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth));probe.remove();
                     element.style.minHeight=minHeight+'px';
@@ -208,38 +208,38 @@ onReady: function (selectedDates, dateStr, instance) {
 <style>
     /* Styling Flatpickr untuk mengikuti tema desain */
     .flatpickr-calendar {
-        width: 340px !important;
-        padding-right: 12px !important;
+        inline-size: 340px !important;
+        padding-inline-end: 12px !important;
         box-shadow: 0 8px 24px rgba(11, 38, 110, 0.12) !important;
         border: 1px solid #DFE1E7 !important;
         border-radius: 12px !important;
         font-family: inherit !important;
-        padding-left: 8px !important;
-        padding-bottom: 8px !important;
+        padding-inline-start: 8px !important;
+        padding-block-end: 8px !important;
     }
 
     .flatpickr-days {
-        width: 320px !important;
+        inline-size: 320px !important;
     }
 
     .dayContainer {
-        width: 320px !important;
-        min-width: 320px !important;
-        max-width: 320px !important;
+        inline-size: 320px !important;
+        min-inline-size: 320px !important;
+        max-inline-size: 320px !important;
     }
 
     .flatpickr-calendar.hasTime .flatpickr-time {
-        border-top: 1px solid #DFE1E7 !important;
-        margin-top: 8px;
+        border-block-start: 1px solid #DFE1E7 !important;
+        margin-block-start: 8px;
     }
 
     .flatpickr-months {
-        margin-bottom: 8px !important;
+        margin-block-end: 8px !important;
     }
 
     .flatpickr-current-month {
         font-size: 14px !important;
-        padding-top: 0px !important;
+        padding-block-start: 0px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -253,7 +253,7 @@ onReady: function (selectedDates, dateStr, instance) {
         font-size: 14px !important;
         font-weight: 600 !important;
         color: #353849 !important;
-        padding-top: 0px !important;
+        padding-block-start: 0px !important;
         cursor: pointer;
     }
 
@@ -268,8 +268,8 @@ onReady: function (selectedDates, dateStr, instance) {
         border-radius: 12px;
         box-shadow: 0 8px 24px rgba(11, 38, 110, 0.12);
         z-index: 99999;
-        width: 140px;
-        max-height: 220px;
+        inline-size: 140px;
+        max-block-size: 220px;
         overflow-y: auto;
         padding: 6px;
         font-family: inherit;
@@ -281,7 +281,7 @@ onReady: function (selectedDates, dateStr, instance) {
     }
 
     .custom-month-dropdown::-webkit-scrollbar {
-        width: 6px;
+        inline-size: 6px;
     }
 
     .custom-month-dropdown::-webkit-scrollbar-track {
@@ -330,9 +330,9 @@ onReady: function (selectedDates, dateStr, instance) {
 
 
     .flatpickr-current-month .numInputWrapper {
-        width: 65px !important;
+        inline-size: 65px !important;
         border-radius: 6px !important;
-        margin-left: 4px;
+        margin-inline-start: 4px;
     }
 
     .flatpickr-current-month input.cur-year {
@@ -342,7 +342,7 @@ onReady: function (selectedDates, dateStr, instance) {
         padding: 6px 8px !important;
         border: 1px solid transparent !important;
         border-radius: 6px !important;
-        height: 32px !important;
+        block-size: 32px !important;
         box-sizing: border-box !important;
         background: transparent !important;
         transition: all 0.2s;
@@ -357,23 +357,23 @@ onReady: function (selectedDates, dateStr, instance) {
     .flatpickr-current-month .numInputWrapper span.arrowUp,
     .flatpickr-current-month .numInputWrapper span.arrowDown {
         border: none !important;
-        border-left: 1px solid transparent !important;
-        right: 1px;
+        border-inline-start: 1px solid transparent !important;
+        inset-inline-end: 1px;
     }
 
     .flatpickr-current-month .numInputWrapper:hover span.arrowUp,
     .flatpickr-current-month .numInputWrapper:hover span.arrowDown {
-        border-left: 1px solid #DFE1E7 !important;
+        border-inline-start: 1px solid #DFE1E7 !important;
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowUp {
-        border-top-right-radius: 5px;
-        top: 1px;
+        border-start-end-radius: 5px;
+        inset-block-start: 1px;
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowDown {
-        border-bottom-right-radius: 5px;
-        bottom: 1px;
+        border-end-end-radius: 5px;
+        inset-block-end: 1px;
     }
 
     .flatpickr-current-month .numInputWrapper span:hover {
@@ -382,21 +382,21 @@ onReady: function (selectedDates, dateStr, instance) {
 
     /* Color of the arrow triangles */
     .flatpickr-current-month .numInputWrapper span.arrowUp:after {
-        border-bottom-color: #666D80 !important;
-        top: 35% !important;
+        border-block-end-color: #666D80 !important;
+        inset-block-start: 35% !important;
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowDown:after {
-        border-top-color: #666D80 !important;
-        top: 40% !important;
+        border-block-start-color: #666D80 !important;
+        inset-block-start: 40% !important;
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowUp:hover:after {
-        border-bottom-color: #0B266E !important;
+        border-block-end-color: #0B266E !important;
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowDown:hover:after {
-        border-top-color: #0B266E !important;
+        border-block-start-color: #0B266E !important;
     }
 
 
@@ -404,8 +404,8 @@ onReady: function (selectedDates, dateStr, instance) {
         border-radius: 8px !important;
         font-size: 13px !important;
         color: #353849 !important;
-        max-width: 42px !important;
-        height: 40px !important;
+        max-inline-size: 42px !important;
+        block-size: 40px !important;
         line-height: 40px !important;
     }
 

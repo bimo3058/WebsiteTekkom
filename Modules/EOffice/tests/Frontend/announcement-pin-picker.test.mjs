@@ -18,7 +18,7 @@ function setup(){
 }
 
 test('pin expiry uses the registration picker with ISO submission and readable display',()=>{
-    const {window,document}=setup();const picker=window.mpCreatePinExpiryPicker({});
+    const {window,document}=setup();const picker=window.mpCreatePinExpiryPicker({matches:()=>false});
     assert.equal(picker.options.dateFormat,'Y-m-d\\TH:i');
     assert.equal(picker.options.altFormat,'d/m/Y H:i');
     assert.equal(picker.options.time_24hr,true);
@@ -30,14 +30,14 @@ test('pin expiry uses the registration picker with ISO submission and readable d
 });
 
 test('reopening the modal reuses the picker and updates its minimum time',()=>{
-    const {window,calls}=setup();const input={};
+    const {window,calls}=setup();const input={matches:()=>false};
     const first=window.mpCreatePinExpiryPicker(input);const second=window.mpCreatePinExpiryPicker(input);
     assert.equal(first,second);assert.equal(calls.length,1);assert.equal(first.updates.length,2);
     assert.equal(first.updates[1][0],'minDate');assert.ok(first.updates[1][1] instanceof Date);
 });
 
 test('registration fields retain their existing format and lazy modal fields are excluded',()=>{
-    const {window,document,listeners}=setup();const input={};let selector='';
+    const {window,document,listeners}=setup();const input={matches:()=>false};let selector='';
     document.querySelectorAll=value=>{selector=value;return [input];};
     listeners.DOMContentLoaded();
     assert.equal(selector,'.flatpickr-input:not([data-mp-picker-lazy])');
