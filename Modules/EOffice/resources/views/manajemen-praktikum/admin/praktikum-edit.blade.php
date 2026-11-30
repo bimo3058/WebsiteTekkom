@@ -1,4 +1,5 @@
 @php
+    $periodLocked = app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumDeletionPolicy::class)->hasUsage($praktikum);
     /** @var \Modules\EOffice\Models\Praktikum $praktikum */
     /** @var \Illuminate\Database\Eloquent\Collection|\Modules\EOffice\Models\MatkulPraktikum[] $matkulList */
     /** @var \Illuminate\Support\Collection|object[] $dosenList */
@@ -25,10 +26,10 @@
 
     {{-- Flash messages --}}
     @if(session('success'))
-        <div class="mp-alert success flex-shrink-0">{{ session('success') }}</div>
+        <div class="mp-alert success shrink-0">{{ session('success') }}</div>
     @endif
     @if($errors->any())
-        <div class="mp-alert warning flex-shrink-0">
+        <div class="mp-alert warning shrink-0">
             <strong>Ada kesalahan:</strong>
             <ul style="margin:4px 0 0 16px;">
                 @foreach($errors->all() as $e)<li style="font-size:12px;">{{ $e }}</li>@endforeach
@@ -42,9 +43,9 @@
 
         {{-- Card header --}}
         <div
-            style="padding:14px 20px;border-bottom:1px solid #DFE1E7;background:#FAFAFA;display:flex;align-items:center;gap:10px;">
+            style="padding:14px 20px;border-block-end:1px solid #DFE1E7;background:#FAFAFA;display:flex;align-items:center;gap:10px;">
             <div
-                style="width:34px;height:34px;border-radius:9px;background:rgba(11,38,110,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                style="inline-size:34px;block-size:34px;border-radius:9px;background:rgba(11,38,110,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B266E" stroke-width="1.8"
                     stroke-linecap="round">
                     <path
@@ -68,9 +69,9 @@
             @if($errors->any())
                 <div
                     style="margin:20px 20px 0; padding:12px 14px; background:#FFF5F5; border:1px solid #FCA5A5; border-radius:9px;">
-                    <div style="color:#EF4444; font-size:12px; font-weight:700; margin-bottom:4px;">Gagal memperbarui data:
+                    <div style="color:#EF4444; font-size:12px; font-weight:700; margin-block-end:4px;">Gagal memperbarui data:
                     </div>
-                    <ul style="margin:0; padding-left:20px; color:#EF4444; font-size:11px;">
+                    <ul style="margin:0; padding-inline-start:20px; color:#EF4444; font-size:11px;">
                         @foreach($errors->all() as $err)
                             <li>{{ $err }}</li>
                         @endforeach
@@ -82,19 +83,19 @@
 
                 {{-- Nama Praktikum --}}
                 <div style="grid-column:1/-1;">
-                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:5px;">
+                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:5px;">
                         Nama Praktikum <span style="color:#EF4444;">*</span>
                     </label>
                     <input type="text" name="nama" required value="{{ old('nama', $praktikum->nama) }}"
-                        placeholder="Contoh: Praktikum Sistem Basis Data" class="mp-input" style="width:100%;">
+                        placeholder="Contoh: Praktikum Sistem Basis Data" class="mp-input" style="inline-size:100%;">
                 </div>
 
                 {{-- Mata Kuliah --}}
                 <div style="grid-column:1/-1;">
-                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:5px;">
+                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:5px;">
                         Mata Kuliah Praktikum <span style="color:#EF4444;">*</span>
                     </label>
-                    <select name="matkul_id" required class="mp-input mp-select" style="width:100%;">
+                    <select name="matkul_id" required class="mp-input mp-select" style="inline-size:100%;">
                         <option value="">— Pilih Mata Kuliah —</option>
                         @foreach(($matkulList ?? collect())->groupBy('semester') as $sem => $items)
                             <optgroup label="Semester {{ $sem }}">
@@ -110,20 +111,24 @@
 
                 {{-- Tahun Ajaran --}}
                 <div>
-                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:5px;">
+                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:5px;">
                         Tahun Ajaran <span style="color:#EF4444;">*</span>
                     </label>
-                    <input type="text" name="tahun_ajaran" required
-                        value="{{ old('tahun_ajaran', $praktikum->tahun_ajaran) }}" placeholder="2025/2026"
-                        class="mp-input" style="width:100%;">
+                    <input type="text" name="tahun_ajaran" required @readonly($periodLocked)
+                        value="{{ $periodLocked ? $praktikum->tahun_ajaran : old('tahun_ajaran', $praktikum->tahun_ajaran) }}" placeholder="2025/2026"
+                        class="mp-input" style="inline-size:100%;">
                 </div>
 
                 {{-- Semester --}}
                 <div>
-                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:5px;">
+                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:5px;">
                         Semester <span style="color:#EF4444;">*</span>
                     </label>
-                    <select name="semester" required class="mp-input mp-select" style="width:100%;">
+                    @if($periodLocked)
+                        <input type="hidden" name="semester" value="{{ $praktikum->semester }}">
+                        <p style="font-size:12px;color:#666D80">Periode terkunci karena praktikum sudah digunakan.</p>
+                    @endif
+                    <select name="semester" required @disabled($periodLocked) class="mp-input mp-select" style="inline-size:100%;">
                         <option value="Ganjil" {{ old('semester', $praktikum->semester) === 'Ganjil' ? 'selected' : '' }}>
                             Ganjil</option>
                         <option value="Genap" {{ old('semester', $praktikum->semester) === 'Genap' ? 'selected' : '' }}>
@@ -138,14 +143,14 @@
                         $dosenIds = [''];
                 @endphp
                 <div style="grid-column:1/-1;" x-data="{ dosens: {{ json_encode($dosenIds) }} }">
-                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:5px;">
+                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:5px;">
                         Dosen Pengampu <span style="color:#EF4444;">*</span>
                     </label>
 
                     <template x-for="(dosen, index) in dosens" :key="index">
-                        <div style="display:flex;gap:8px;margin-bottom:8px;">
+                        <div style="display:flex;gap:8px;margin-block-end:8px;">
                             <select :name="'dosen_ids[' + index + ']'" x-model="dosens[index]" required
-                                class="mp-input mp-select" style="width:100%;">
+                                class="mp-input mp-select" style="inline-size:100%;">
                                 <option value="">— Pilih Dosen —</option>
                                 @foreach($dosenList ?? [] as $d)
                                     <option value="{{ $d->id }}">{{ $d->name }}</option>
@@ -157,10 +162,10 @@
                     </template>
 
                     <button type="button" x-show="dosens.length < 3" @click="dosens.push('')"
-                        class="mp-btn secondary sm" style="width:100%;border:1px dashed #A4ABB8;margin-top:4px;">+
+                        class="mp-btn secondary sm" style="inline-size:100%;border:1px dashed #A4ABB8;margin-block-start:4px;">+
                         Tambah Dosen Pengampu</button>
                     <div
-                        style="font-size:11px;color:#A4ABB8;margin-top:4px;display:flex;justify-content:space-between;">
+                        style="font-size:11px;color:#A4ABB8;margin-block-start:4px;display:flex;justify-content:space-between;">
                         <span>Hanya user dengan role dosen yang tersedia.</span>
                         <span>Maks. 3 Dosen</span>
                     </div>
@@ -168,10 +173,10 @@
 
                 {{-- Status --}}
                 <div>
-                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:5px;">
+                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:5px;">
                         Status <span style="color:#EF4444;">*</span>
                     </label>
-                    <select name="status" required class="mp-input mp-select" style="width:100%;">
+                    <select name="status" required class="mp-input mp-select" style="inline-size:100%;">
                         <option value="aktif" {{ old('status', $praktikum->status) === 'aktif' ? 'selected' : '' }}>Aktif
                         </option>
                         <option value="nonaktif" {{ old('status', $praktikum->status) === 'nonaktif' ? 'selected' : '' }}>
@@ -183,7 +188,7 @@
 
             {{-- Footer actions --}}
             <div
-                style="padding:14px 20px;border-top:1px solid #DFE1E7;background:#FAFAFA;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                style="padding:14px 20px;border-block-start:1px solid #DFE1E7;background:#FAFAFA;display:flex;align-items:center;justify-content:space-between;gap:10px;">
                 <a href="{{ route('eoffice.manprak.admin.praktikum.detail', $praktikum->id) }}"
                     class="mp-btn secondary md" style="text-decoration:none;">
                     Batal
@@ -203,13 +208,13 @@
 
     {{-- Zona Bahaya --}}
     <div
-        style="background:#fff;border:1px solid #FADAE1;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04);flex-shrink:0;margin-top:4px;">
-        <div style="padding:14px 20px;border-bottom:1px solid #FADAE1;background:#FFF5F6;">
+        style="background:#fff;border:1px solid #FADAE1;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04);flex-shrink:0;margin-block-start:4px;">
+        <div style="padding:14px 20px;border-block-end:1px solid #FADAE1;background:#FFF5F6;">
             <div style="font-size:13px;font-weight:700;color:#DF1C41;">Zona Bahaya</div>
         </div>
         <div style="padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;">
             <div>
-                <div style="font-size:13px;font-weight:600;color:#0D0D12;margin-bottom:2px;">Hapus Praktikum</div>
+                <div style="font-size:13px;font-weight:600;color:#0D0D12;margin-block-end:2px;">Hapus Praktikum</div>
                 <div style="font-size:12px;color:#666D80;">Data praktikum (praktikan, modul, dan nilai) akan tetap
                     tersimpan dalam sistem sebagai arsip tetapi tidak akan muncul lagi di halaman Dosen dan Mahasiswa.
                 </div>

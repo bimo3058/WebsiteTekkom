@@ -14,6 +14,11 @@ class PracticumLifecycle
     {
         return DB::transaction(function () use ($id, $attributes, $lecturers, $confirmed, $expectedStatus) {
             $practicum = Praktikum::lockForUpdate()->findOrFail($id);
+            $periodChanged = (array_key_exists('tahun_ajaran', $attributes) && $attributes['tahun_ajaran'] !== $practicum->tahun_ajaran)
+                || (array_key_exists('semester', $attributes) && strcasecmp($attributes['semester'], $practicum->semester) !== 0);
+            if ($periodChanged && app(PracticumDeletionPolicy::class)->hasUsage($practicum)) {
+                throw ValidationException::withMessages(['tahun_ajaran' => 'Periode praktikum yang sudah digunakan tidak dapat diubah. Nama dan dosen pengampu tetap dapat diperbarui.']);
+            }
             $active = ($attributes['status'] ?? $practicum->status) === 'aktif';
             $changed = (bool)$practicum->is_active !== $active;
             if (($expectedStatus !== null && $expectedStatus !== $practicum->status) || ($changed && (!$confirmed || $expectedStatus === null))) {

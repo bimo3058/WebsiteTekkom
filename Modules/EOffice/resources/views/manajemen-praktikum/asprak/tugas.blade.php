@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" :pageTitle="($praktikum->nama ?? 'Praktikum') . ' / Tugas'">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-lms-page" :breadcrumbPraktikum="$praktikum ?? null" :pageTitle="($praktikum->nama ?? 'Praktikum') . ' / Tugas'">
 
     {{-- Asprak Header Banner --}}
     @if(isset($praktikum) && $praktikum)
@@ -8,7 +8,7 @@
     <style>
 </style>
 
-    <div style="display: flex; flex-direction: column; gap: 16px; padding-top: 4px;">
+    <div style="display: flex; flex-direction: column; gap: 16px; padding-block-start: 4px;">
         @forelse($modulList as $item)
             @php 
                 $modul = $item['modul'];
@@ -16,10 +16,10 @@
                 $isMine = $assignedModulIds->contains($modul->id);
             @endphp
 
-            <div x-data="{ modulOpen: false }"
-                style="background: #fff; border: 1px solid var(--c-border); border-radius: 8px; box-shadow:none; overflow: hidden; @if(!$isMine) opacity:0.8; @endif">
+            <div class="{{ $isMine ? '' : 'opacity-80' }}" x-data="{ modulOpen: false }"
+                style="background: #fff; border: 1px solid var(--c-border); border-radius: 8px; box-shadow:none; overflow: hidden;">
                 {{-- Card Header: Modul Info --}}
-                <div @click="modulOpen = !modulOpen" :style="{boxShadow:modulOpen ? 'inset 0 -1px 0 var(--c-border)' : 'none'}"
+                <div role="button" tabindex="0" :aria-expanded="modulOpen.toString()" @keydown.enter="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @keydown.space="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @click="modulOpen = !modulOpen" :style="{boxShadow:modulOpen ? 'inset 0 -1px 0 var(--c-border)' : 'none'}"
                     style="padding: 16px 24px; background: #fff; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s;"
                     onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
                     <div>
@@ -56,14 +56,14 @@
                                         $oldFiles = [$t->file_path];
                                 }
                             @endphp
-                            <div x-data="{ open: false, isEditing: false }" style="{{ $loop->last ? '' : 'border-bottom:1px solid var(--c-border);' }}">
+                            <div class="mp-task-summary {{ $loop->last ? '' : 'border-b border-[var(--c-border)]' }}" x-data="{ open: false, isEditing: false }">
 
                                 {{-- Accordion Header --}}
-                                <div style="padding: 14px 24px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #fff; transition: background 0.15s;"
+                                <div class="mp-task-summary-header" style="padding: 14px 24px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #fff; transition: background 0.15s;"
                                     onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
 
                                     {{-- Click Area Title --}}
-                                    <div @click="open = !open; isEditing = false;"
+                                    <div role="button" tabindex="0" :aria-expanded="open.toString()" @keydown.enter="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @keydown.space="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @click="open = !open; isEditing = false;"
                                         style="display: flex; align-items: center; gap: 12px; flex: 1;">
                                         <div style="font-size: 14px; font-weight: 600; color: #0D0D12;">{{ $label }}</div>
                                         @if($t)
@@ -75,22 +75,22 @@
                                         @endif
                                     </div>
 
-                                    <div style="display: flex; align-items: center; gap: 16px;">
+                                    <div class="mp-task-summary-details" style="display: flex; align-items: center; gap: 16px;">
                                         @if($t)
-                                            <div style="font-size: 12px; color: #666D80; display: flex; gap: 10px;">
+                                            <div class="mp-task-summary-deadlines {{ !$t->is_published ? 'mp-task-not-open' : '' }}" style="font-size: 12px; color: #666D80; display: flex; gap: 10px;">
                                                 @if($dlAC && $dlACC)
-                                                    <span style="color:{{ $lewat ? '#A4ABB8' : '#353849' }};">Tenggat AC:
+                                                    <span class="{{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat AC <x-eoffice::manajemen-praktikum.ui.deadline-info type="AC" />:
                                                         {{ $dlAC->format('d/m/Y, H:i') }}</span>
-                                                    <span style="color:{{ $lewat ? '#A4ABB8' : '#353849' }};">Tenggat ACC:
+                                                    <span class="{{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat ACC <x-eoffice::manajemen-praktikum.ui.deadline-info type="ACC" />:
                                                         {{ $dlACC->format('d/m/Y, H:i') }}</span>
                                                 @elseif($dlACC)
-                                                    <span style="color:{{ $lewat ? '#A4ABB8' : '#353849' }};">Tenggat AC: -</span>
-                                                    <span style="color:{{ $lewat ? '#A4ABB8' : '#353849' }};">Tenggat ACC:
+                                                    <span class="{{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat AC <x-eoffice::manajemen-praktikum.ui.deadline-info type="AC" />: -</span>
+                                                    <span class="{{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat ACC <x-eoffice::manajemen-praktikum.ui.deadline-info type="ACC" />:
                                                         {{ $dlACC->format('d/m/Y, H:i') }}</span>
                                                 @elseif($dlAC)
-                                                    <span style="color:{{ $lewat ? '#A4ABB8' : '#353849' }};">Tenggat AC:
+                                                    <span class="{{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat AC <x-eoffice::manajemen-praktikum.ui.deadline-info type="AC" />:
                                                         {{ $dlAC->format('d/m/Y, H:i') }}</span>
-                                                    <span style="color:{{ $lewat ? '#A4ABB8' : '#353849' }};">Tenggat ACC: -</span>
+                                                    <span class="{{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat ACC <x-eoffice::manajemen-praktikum.ui.deadline-info type="ACC" />: -</span>
                                                 @else
                                                     <span style="color:#A4ABB8;">Tanpa batas waktu</span>
                                                 @endif
@@ -100,9 +100,9 @@
                                         {{-- Pencil & Chevron --}}
                                         <div style="display: flex; align-items: center; gap: 8px;">
                                             @if($isMine)
-                                            <button type="button" @click.stop="open = true; isEditing = true;"
+                                            <button type="button" class="mp-lms-task-action" @click.stop="open = true; isEditing = true;"
                                                 title="{{ $t ? 'Edit Tugas' : 'Buat Tugas' }}"
-                                                style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: transparent; color: #293C79; border: none; outline:none; cursor:pointer; padding: 0; transition:opacity 0.2s;"
+                                                style="display: flex; align-items: center; justify-content: center; inline-size: 28px; block-size: 28px; background: transparent; color: #293C79; border: none; outline:none; cursor:pointer; padding: 0; transition:opacity 0.2s;"
                                                 onmouseover="this.style.opacity='0.7'"
                                                 onmouseout="this.style.opacity='1'">
                                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
@@ -112,8 +112,8 @@
                                                 </svg>
                                             </button>
                                             @endif
-                                            <div @click="open = !open; isEditing = false;"
-                                                style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: transparent; color: #666D80; cursor: pointer;">
+                                            <div role="button" tabindex="0" :aria-expanded="open.toString()" @keydown.enter="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @keydown.space="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @click="open = !open; isEditing = false;"
+                                                style="display: flex; align-items: center; justify-content: center; inline-size: 28px; block-size: 28px; border-radius: 6px; background: transparent; color: #666D80; cursor: pointer;">
                                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
                                                     stroke="#666D80" stroke-width="2" stroke-linecap="round"
                                                     stroke-linejoin="round"
@@ -130,15 +130,15 @@
 
                                     {{-- VIEW MODE --}}
                                     <div x-show="!isEditing"
-                                        style="border-top: 1px solid var(--c-border); padding: 20px 24px 16px; background: #FAFBFC;">
+                                        style="border-block-start: 1px solid var(--c-border); padding: 20px 24px 16px; background: #FAFBFC;">
                                         @if($t)
                                             @if($t->deskripsi)
-                                                <div style="font-size: 13px; color: #374151; margin-bottom: 20px; line-height: 1.6; white-space: pre-wrap; text-align: left; margin-left: 0;">{{ trim($t->deskripsi) }}</div>
+                                                <div style="font-size: 13px; color: #374151; margin-block-end: 20px; line-height: 1.6; white-space: pre-wrap; text-align:start; margin-inline-start: 0;">{{ trim($t->deskripsi) }}</div>
                                             @endif
 
-                                            <div
+                                            <div class="mp-task-attachment-layout"
                                                 style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
-                                                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                                                <div class="mp-task-attachment-grid" style="display: flex; gap: 16px; flex-wrap: wrap;">
                                                     @foreach($oldFiles as $idx => $f)
                                                         @php 
                                                             $pathStr = is_array($f) && isset($f['path']) ? $f['path'] : $f;
@@ -146,7 +146,7 @@
                                                         @endphp
                                                         <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($pathStr, 'eoffice', $baseName) }}"
                                                             target="_blank" title="{{ $baseName }}"
-                                                            style="display: flex; flex-direction: column; width: 140px; height: 140px; border: 1px solid #DFE1E7; border-radius: 8px; overflow: hidden; text-decoration: none; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
+                                                            style="display: flex; flex-direction: column; inline-size: 140px; block-size: 140px; border: 1px solid #DFE1E7; border-radius: 8px; overflow: hidden; text-decoration: none; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                                                             <div
                                                                 style="flex: 1; display: flex; align-items: center; justify-content: center; background: #F9FAFB;">
                                                                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none"
@@ -166,7 +166,7 @@
                                                     @endforeach
                                                 </div>
 
-                                                <div style="display: flex; gap: 8px;">
+                                                <div class="mp-task-submission-action" style="display: flex; gap: 8px;">
                                                     @if($isMine)
                                                         <a href="{{ route('eoffice.manprak.asprak.tugas.pengumpulan', $t->id) }}"
                                                             class="mp-btn primary sm" style="text-decoration: none; padding: 8px 16px;">
@@ -185,8 +185,8 @@
 
                                     {{-- EDIT / CREATE FORM MODE --}}
                                     <div x-show="isEditing"
-                                        style="border-top: 1px solid var(--c-border); padding: 24px; background: #fff;" x-cloak>
-                                        <form method="POST"
+                                        style="border-block-start: 1px solid var(--c-border); padding: 24px; background: #fff;" x-cloak>
+                                        <form class="mp-task-edit-form" method="POST"
                                             action="{{ $t ? route('eoffice.manprak.asprak.tugas.update', $t->id) : route('eoffice.manprak.asprak.tugas.store') }}"
                                             enctype="multipart/form-data"
                                             style="display:flex;flex-direction:column;gap:20px; margin:0;">
@@ -200,18 +200,18 @@
 
                                             <div>
                                                 <label
-                                                    style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:6px;">Modul
+                                                    style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:6px;">Modul
                                                     <span style="color:#DF1C41;">*</span></label>
                                                 <input type="text" class="mp-input" readonly
                                                     value="{{ $modul->nama }}"
-                                                    style="min-height:44px; background:#F9FAFB; cursor:not-allowed; color:#666D80; box-shadow:none;">
+                                                    style="min-block-size:44px; background:#F9FAFB; cursor:not-allowed; color:#666D80; box-shadow:none;">
                                             </div>
 
                                             <div>
                                                 <label
-                                                    style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:6px;">Deskripsi
+                                                    style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:6px;">Deskripsi
                                                     <span style="color:#A4ABB8;">(opsional)</span></label>
-                                                <textarea name="deskripsi" class="mp-input" rows="3" maxlength="1000" style="resize:vertical; min-height:80px; max-height:300px;"
+                                                <textarea name="deskripsi" class="mp-input" rows="3" maxlength="1000" style="resize:vertical; min-block-size:80px; max-block-size:300px;"
                                                     placeholder="Jelaskan detail tugas, instruksi pengerjaan, atau catatan...">{{ $t ? trim($t->deskripsi) : '' }}</textarea>
                                             </div>
 
@@ -246,7 +246,7 @@
                                                             }
                                                          }">
                                                 <label
-                                                    style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:6px;">Berkas
+                                                    style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:6px;">Berkas
                                                     Lampiran <span style="color:#A4ABB8;">(opsional)</span></label>
 
                                                 <input type="file" multiple x-ref="filePicker" accept="*/*"
@@ -255,7 +255,7 @@
                                                 <input type="hidden" name="is_published" value="1">
 
                                                 <button type="button" @click="$refs.filePicker.click()" title="Pilih berkas lampiran"
-                                                    style="width: 100%; border: 1px dashed var(--c-border); border-radius: 8px; padding: 14px; background: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; color: #293C79; cursor: pointer; transition: background 0.15s;"
+                                                    style="inline-size: 100%; border: 1px dashed var(--c-border); border-radius: 8px; padding: 14px; background: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; color: #293C79; cursor: pointer; transition: background 0.15s;"
                                                     onmouseover="this.style.background='#F6F8FA'"
                                                     onmouseout="this.style.background='#fff'">
                                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -268,18 +268,18 @@
                                                 </button>
 
                                                 <div
-                                                    style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+                                                    class="mp-attachment-limit-note" style="display:flex; justify-content:space-between; align-items:center; margin-block-start:8px;">
                                                     <span style="font-size:12px; color:#6B7280;">Batas akumulasi maksimal
                                                         lampiran adalah 3 file per tugas.</span>
                                                     <span style="font-size:12px; color:#6B7280;">Maks. 5MB per file</span>
                                                 </div>
 
-                                                <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;"
+                                                <div style="display: flex; flex-direction: column; gap: 6px; margin-block-start: 8px;"
                                                     x-show="filesArr.length > 0" x-cloak>
                                                     <template x-for="(f, idx) in filesArr" :key="idx">
                                                         <div
-                                                            style="display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid #DFE1E7; border-radius: 6px; background: #F9FAFB; margin-bottom: 5px; width: 100%;">
-                                                            <div style="display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: #111827; flex: 1; min-width: 0;">
+                                                            style="display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid #DFE1E7; border-radius: 6px; background: #F9FAFB; margin-block-end: 5px; inline-size: 100%;">
+                                                            <div style="display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: #111827; flex: 1; min-inline-size: 0;">
                                                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                                                                     stroke="#6B7280" stroke-width="2" stroke-linecap="round"
                                                                     stroke-linejoin="round" style="flex-shrink: 0;">
@@ -292,7 +292,7 @@
                                                                     style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;"></span>
                                                             </div>
                                                             <button type="button" @click="removeFile(idx)"
-                                                                style="background: none; border: none; cursor: pointer; color: #DF1C41; outline: none; padding: 0; display: flex; flex-shrink: 0; margin-left: 12px;"
+                                                                style="background: none; border: none; cursor: pointer; color: #DF1C41; outline: none; padding: 0; display: flex; flex-shrink: 0; margin-inline-start: 12px;"
                                                                 title="Batal Lampirkan">
                                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
                                                                     stroke="currentColor" stroke-width="2"
@@ -306,7 +306,7 @@
                                                 </div>
 
                                                 @if($t && count($oldFiles) > 0)
-                                                    <div style="margin-top: 8px;">
+                                                    <div style="margin-block-start: 8px;">
                                                         <input type="hidden" name="hapus_file" :value="JSON.stringify(deletedOldFileIndices)">
                                                         @foreach($oldFiles as $fIdx => $fOld)
                                                             @php 
@@ -314,10 +314,10 @@
                                                                 $baseName = is_array($fOld) && isset($fOld['original_name']) ? $fOld['original_name'] : pathinfo($pathStr, PATHINFO_BASENAME);
                                                             @endphp
                                                             {{-- Outer wrapper handles x-show (Alpine restores to 'block' which is fine as a wrapper) --}}
-                                                            <div x-show="!deletedOldFileIndices.includes({{ $fIdx }})" style="margin-bottom: 5px;">
+                                                            <div x-show="!deletedOldFileIndices.includes({{ $fIdx }})" style="margin-block-end: 5px;">
                                                                 {{-- Inner div is always flex, unaffected by Alpine x-show toggling --}}
-                                                                <div style="display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid #DFE1E7; border-radius: 6px; background: #F9FAFB; width: 100%;">
-                                                                    <div style="display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: #293C79; flex: 1; min-width: 0;">
+                                                                <div style="display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid #DFE1E7; border-radius: 6px; background: #F9FAFB; inline-size: 100%;">
+                                                                    <div style="display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: #293C79; flex: 1; min-inline-size: 0;">
                                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                                                                             stroke="#6B7280" stroke-width="2" stroke-linecap="round"
                                                                             stroke-linejoin="round" style="flex-shrink: 0;">
@@ -325,11 +325,11 @@
                                                                             <polyline points="13 2 13 9 20 9"></polyline>
                                                                         </svg>
                                                                         <a rel="noopener noreferrer" href="{{ \App\Services\SupabaseStorage::class ? app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($pathStr, 'eoffice', $baseName) : '#' }}" target="_blank"
-                                                                            style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; color: #293C79; flex: 1; min-width: 0;"
+                                                                            style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; color: #293C79; flex: 1; min-inline-size: 0;"
                                                                             title="{{ $baseName }}">{{ $baseName }}</a>
                                                                     </div>
                                                                     <button type="button" @click="deletedOldFileIndices.push({{ $fIdx }})"
-                                                                        style="background: none; border: none; cursor: pointer; color: #DF1C41; outline: none; padding: 0; display: flex; align-items: center; flex-shrink: 0; margin-left: 12px;"
+                                                                        style="background: none; border: none; cursor: pointer; color: #DF1C41; outline: none; padding: 0; display: flex; align-items: center; flex-shrink: 0; margin-inline-start: 12px;"
                                                                         title="Hapus berkas lama ini" class="mp-delete-button" aria-label="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
                                                                 </div>
                                                             </div>
@@ -339,19 +339,19 @@
                                             </div>
 
                                             {{-- Deadlines with Custom Flatpickr --}}
-                                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                                            <div class="mp-lms-deadlines" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
                                                 <div>
                                                     <label
-                                                        style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:6px;">Tenggat
+                                                        style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:6px;">Tenggat
                                                         AC <span style="color:#DF1C41;">*</span></label>
                                                     <div style="position:relative;">
                                                         <input type="text" name="deadline"
                                                             class="mp-input flatpickr-input-custom"
                                                             value="{{ $t && $t->deadline ? $t->deadline->format('Y-m-d H:i') : '' }}"
                                                             placeholder="mm/dd/yyyy --:--"
-                                                            style="min-height:44px; padding-right:36px; width: 100%;">
+                                                            style="min-block-size:44px; padding-inline-end:36px; inline-size: 100%;">
                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                                                            style="position:absolute; right:12px; top:50%; transform:translateY(-50%); pointer-events:none;"
+                                                            style="position:absolute; inset-inline-end:12px; inset-block-start:50%; transform:translateY(-50%); pointer-events:none;"
                                                             stroke="#6B7280" stroke-width="2" stroke-linecap="round"
                                                             stroke-linejoin="round">
                                                             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -363,16 +363,16 @@
                                                 </div>
                                                 <div>
                                                     <label
-                                                        style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:6px;">Tenggat
+                                                        style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:6px;">Tenggat
                                                         ACC <span style="color:#DF1C41;">*</span></label>
                                                     <div style="position:relative;">
                                                         <input type="text" name="deadline_acc"
                                                             class="mp-input flatpickr-input-custom"
                                                             value="{{ $t && $t->deadline_acc ? $t->deadline_acc->format('Y-m-d H:i') : '' }}"
                                                             placeholder="mm/dd/yyyy --:--"
-                                                            style="min-height:44px; padding-right:36px; width: 100%;">
+                                                            style="min-block-size:44px; padding-inline-end:36px; inline-size: 100%;">
                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                                                            style="position:absolute; right:12px; top:50%; transform:translateY(-50%); pointer-events:none;"
+                                                            style="position:absolute; inset-inline-end:12px; inset-block-start:50%; transform:translateY(-50%); pointer-events:none;"
                                                             stroke="#6B7280" stroke-width="2" stroke-linecap="round"
                                                             stroke-linejoin="round">
                                                             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -384,10 +384,10 @@
                                                 </div>
                                             </div>
 
-                                            <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+                                            <div style="display:flex;justify-content:flex-end;margin-block-start:8px;">
                                                 <button type="submit"
-                                                    class="font-bold rounded-[8px] transition-colors duration-200 bg-[#0B266E] text-white hover:bg-[#081e59] focus:outline-none"
-                                                    style="height: 40px; font-size: 13px; padding: 0 16px;">
+                                                    class="font-bold rounded-lg transition-colors duration-200 bg-[#0B266E] text-white hover:bg-[#081e59] focus:outline-none"
+                                                    style="block-size: 40px; font-size: 13px; padding: 0 16px;">
                                                     {{ $t ? 'Simpan' : 'Buat Tugas' }}
                                                 </button>
                                             </div>
@@ -406,7 +406,7 @@
                 style="padding: 48px; text-align: center; border: 1px solid var(--c-border); border-radius: 8px; background: #fff;">
                 <x-eoffice::manajemen-praktikum.ui.empty-icon name="task" />
                 <div style="font-size: 14px; font-weight: 600; color: #111827;">Belum Ada Modul & Tugas</div>
-                <div style="font-size: 13px; color: #6B7280; margin-top: 4px;">Anda belum di-assign modul manapun.</div>
+                <div style="font-size: 13px; color: #6B7280; margin-block-start: 4px;">Anda belum di-assign modul manapun.</div>
             </div>
         @endforelse
     </div>
@@ -418,38 +418,38 @@
 <style>
     /* Styling Flatpickr untuk mengikuti tema desain */
     .flatpickr-calendar {
-        width: 340px !important;
-        padding-right: 12px !important;
+        inline-size: 340px !important;
+        padding-inline-end: 12px !important;
         box-shadow: 0 8px 24px rgba(11, 38, 110, 0.12) !important;
         border: 1px solid #DFE1E7 !important;
         border-radius: 12px !important;
         font-family: inherit !important;
-        padding-left: 8px !important;
-        padding-bottom: 8px !important;
+        padding-inline-start: 8px !important;
+        padding-block-end: 8px !important;
     }
 
     .flatpickr-calendar.hasTime .flatpickr-time {
-        border-top: 1px solid #DFE1E7 !important;
-        margin-top: 8px;
+        border-block-start: 1px solid #DFE1E7 !important;
+        margin-block-start: 8px;
     }
 
     .flatpickr-days {
-        width: 320px !important;
+        inline-size: 320px !important;
     }
 
     .dayContainer {
-        width: 320px !important;
-        min-width: 320px !important;
-        max-width: 320px !important;
+        inline-size: 320px !important;
+        min-inline-size: 320px !important;
+        max-inline-size: 320px !important;
     }
 
     .flatpickr-months {
-        margin-bottom: 8px !important;
+        margin-block-end: 8px !important;
     }
 
     .flatpickr-current-month {
         font-size: 14px !important;
-        padding-top: 0px !important;
+        padding-block-start: 0px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -463,7 +463,7 @@
         font-size: 14px !important;
         font-weight: 600 !important;
         color: #353849 !important;
-        padding-top: 0px !important;
+        padding-block-start: 0px !important;
         cursor: pointer;
     }
 
@@ -478,8 +478,8 @@
         border-radius: 12px;
         box-shadow: 0 8px 24px rgba(11, 38, 110, 0.12);
         z-index: 99999;
-        width: 140px;
-        max-height: 220px;
+        inline-size: 140px;
+        max-block-size: 220px;
         overflow-y: auto;
         padding: 6px;
         font-family: inherit;
@@ -491,7 +491,7 @@
     }
 
     .custom-month-dropdown::-webkit-scrollbar {
-        width: 6px;
+        inline-size: 6px;
     }
 
     .custom-month-dropdown::-webkit-scrollbar-track {
@@ -539,9 +539,9 @@
     }
 
     .flatpickr-current-month .numInputWrapper {
-        width: 65px !important;
+        inline-size: 65px !important;
         border-radius: 6px !important;
-        margin-left: 4px;
+        margin-inline-start: 4px;
     }
 
     .flatpickr-current-month input.cur-year {
@@ -551,7 +551,7 @@
         padding: 6px 8px !important;
         border: 1px solid transparent !important;
         border-radius: 6px !important;
-        height: 32px !important;
+        block-size: 32px !important;
         box-sizing: border-box !important;
         background: transparent !important;
         transition: all 0.2s;
@@ -565,23 +565,23 @@
     .flatpickr-current-month .numInputWrapper span.arrowUp,
     .flatpickr-current-month .numInputWrapper span.arrowDown {
         border: none !important;
-        border-left: 1px solid transparent !important;
-        right: 1px;
+        border-inline-start: 1px solid transparent !important;
+        inset-inline-end: 1px;
     }
 
     .flatpickr-current-month .numInputWrapper:hover span.arrowUp,
     .flatpickr-current-month .numInputWrapper:hover span.arrowDown {
-        border-left: 1px solid #DFE1E7 !important;
+        border-inline-start: 1px solid #DFE1E7 !important;
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowUp {
-        border-top-right-radius: 5px;
-        top: 1px;
+        border-start-end-radius: 5px;
+        inset-block-start: 1px;
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowDown {
-        border-bottom-right-radius: 5px;
-        bottom: 1px;
+        border-end-end-radius: 5px;
+        inset-block-end: 1px;
     }
 
     .flatpickr-current-month .numInputWrapper span:hover {
@@ -589,29 +589,29 @@
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowUp:after {
-        border-bottom-color: #666D80 !important;
-        top: 35% !important;
+        border-block-end-color: #666D80 !important;
+        inset-block-start: 35% !important;
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowDown:after {
-        border-top-color: #666D80 !important;
-        top: 40% !important;
+        border-block-start-color: #666D80 !important;
+        inset-block-start: 40% !important;
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowUp:hover:after {
-        border-bottom-color: #0B266E !important;
+        border-block-end-color: #0B266E !important;
     }
 
     .flatpickr-current-month .numInputWrapper span.arrowDown:hover:after {
-        border-top-color: #0B266E !important;
+        border-block-start-color: #0B266E !important;
     }
 
     .flatpickr-day {
         border-radius: 8px !important;
         font-size: 13px !important;
         color: #353849 !important;
-        max-width: 42px !important;
-        height: 40px !important;
+        max-inline-size: 42px !important;
+        block-size: 40px !important;
         line-height: 40px !important;
     }
 
@@ -657,13 +657,18 @@
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
     function initializeCustomFlatpickr(selector) {
-        flatpickr(selector, {
+        if (typeof flatpickr !== 'function') return;
+        document.querySelectorAll(selector).forEach(input => {
+        if (input._flatpickr || input.classList.contains('flatpickr-mobile')) return;
+        flatpickr(input, {
+            disableMobile: true,
             enableTime: true,
             dateFormat: "Y-m-d H:i",
             time_24hr: true,
             allowInput: true,
             monthSelectorType: "static",
             onReady: function (selectedDates, dateStr, instance) {
+                instance.calendarContainer.classList.add('mp-lms-calendar');
                 const monthDropdown = document.createElement('div');
                 monthDropdown.className = 'custom-month-dropdown';
                 const monthsStr = instance.l10n.months.longhand;
@@ -729,6 +734,7 @@
                 });
             }
         });
+        });
     }
 
     document.addEventListener('alpine:init', () => {
@@ -737,4 +743,17 @@
     setTimeout(() => {
         initializeCustomFlatpickr('.flatpickr-input-custom');
     }, 500);
+    // Inputs may be revealed or inserted by Alpine after the initial page setup.
+    document.addEventListener('click', event => {
+        const input = event.target.closest('input.flatpickr-input-custom');
+        if (!input || input.classList.contains('flatpickr-mobile')) return;
+        initializeCustomFlatpickr('.flatpickr-input-custom');
+        input._flatpickr?.open();
+    });
+    document.addEventListener('focusin', event => {
+        if (event.target.matches('input.flatpickr-input-custom')) {
+            initializeCustomFlatpickr('.flatpickr-input-custom');
+            event.target._flatpickr?.open();
+        }
+    });
 </script>

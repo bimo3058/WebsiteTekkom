@@ -45,7 +45,6 @@ class RegistrationReviewController extends Controller
     {
         [$model, $label, $documents] = $this->definition($request, $type);
         $registration = $model::with(['user.student', 'praktikum', 'direviewOleh'])->findOrFail($id);
-        if ($request->routeIs('eoffice.manprak.cerc.*')) abort_unless($registration->praktikum?->is_active,404);
         if ($type === 'asprak') {
             unset($documents['cv_path']);
         }
@@ -62,12 +61,17 @@ class RegistrationReviewController extends Controller
             ->where('subject_type', 'PendaftaranKoordinator')->where('subject_id', (string) $id)
             ->where('action', 'OVERRIDE_APPROVAL')->latest('created_at')->first() : null;
 
+        $decisionAudit = $type !== 'praktikan' ? EoAuditLog::with('user')
+            ->where('subject_type', class_basename($model))->where('subject_id', (string) $id)
+            ->whereIn('action', ['APPROVE', 'REJECT'])->latest('created_at')->latest('id')->first() : null;
+
         return view('eoffice::manajemen-praktikum.admin.pendaftaran-detail', compact(
             'registration',
             'type',
             'label',
             'documents',
             'overrideAudit',
+            'decisionAudit',
             'additionalDocumentRequired'
         ));
     }
@@ -77,7 +81,6 @@ class RegistrationReviewController extends Controller
         [$model, , $documents] = $this->definition($request, $type);
         abort_unless(isset($documents[$document]), 404);
         $registration = $model::findOrFail($id);
-        if ($request->routeIs('eoffice.manprak.cerc.*')) abort_unless($registration->praktikum?->is_active,404);
         $path = $registration->getAttribute($document);
         abort_unless(is_string($path) && $path !== '' && ! preg_match('~(^/|\\\\|://|(?:^|/)\.\.(?:/|$))~', $path), 404);
         $file = $storage->download($path, 'eoffice');

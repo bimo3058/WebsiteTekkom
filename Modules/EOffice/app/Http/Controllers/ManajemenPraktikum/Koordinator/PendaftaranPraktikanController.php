@@ -61,7 +61,7 @@ class PendaftaranPraktikanController extends Controller
             $query->where('status', $status);
         }
         if ($search = $request->input('search')) {
-            $query->whereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%"));
+            $query->whereHas('user', fn ($q) => $q->whereLike('name', "%{$search}%"));
         }
 
         $pendaftaran = $query->paginate(max(1, min(100, request()->integer('per_page', 15))))->withQueryString();

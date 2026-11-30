@@ -15,7 +15,8 @@
         body.dataset.mobileShell = '';
         if (!menu.id) menu.id = 'mobile-module-menu';
         button.setAttribute('aria-controls', menu.id);
-        let opened = false, returnFocus = button, snapshots = [];
+        let opened = false, returnFocus = button;
+        const backgroundStates = new Map();
         const originalInert = menu.inert;
         const originalRole = menu.getAttribute('role');
         const originalTabindex = menu.getAttribute('tabindex');

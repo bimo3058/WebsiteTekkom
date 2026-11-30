@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Pendaftaran Praktikan">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-enrollment-page" :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Pendaftaran Praktikan">
     <div class="mp-page-header">
         <div><h1 class="mp-page-title">Pendaftaran Praktikan</h1><p class="mp-page-sub">Pantau pendaftaran, verifikasi koordinator, dan dokumen IRS mahasiswa.</p></div>
         <a class="mp-btn secondary md" href="{{ route('eoffice.manprak.admin.daftar-praktikan.index') }}"><x-eoffice::manajemen-praktikum.ui.icon name="book" /> Praktikan terdaftar</a>
@@ -6,12 +6,12 @@
     @include('eoffice::manajemen-praktikum.admin.partials.registration-tabs', ['activeRegistrationTab' => 'praktikan'])
     <section class="mp-card">
         <form method="GET" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap;padding:18px;">
-            <div style="flex:1;min-width:180px;">
-                <label for="registration-search" style="display:block;font-size:12px;margin-bottom:6px;">Nama mahasiswa</label>
+            <div style="flex:1;min-inline-size:180px;">
+                <label for="registration-search" style="display:block;font-size:12px;margin-block-end:6px;">Nama mahasiswa</label>
                 <input class="mp-input" id="registration-search" type="search" name="search" value="{{ request('search') }}" placeholder="Cari mahasiswa…" maxlength="100">
             </div>
             <div>
-                <label for="registration-status" style="display:block;font-size:12px;margin-bottom:6px;">Status verifikasi</label>
+                <label for="registration-status" style="display:block;font-size:12px;margin-block-end:6px;">Status verifikasi</label>
                 <select class="mp-input mp-select" name="status" id="registration-status">
                     @foreach(['' => 'Semua status', 'pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'] as $value => $text)
                         <option value="{{ $value }}" @selected(request('status', '') === $value)>{{ $text }}</option>

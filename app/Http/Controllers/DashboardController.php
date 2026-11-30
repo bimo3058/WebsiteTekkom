@@ -114,6 +114,7 @@ class DashboardController extends Controller
             ->get();
 
         foreach ($periodeAktif as $periode) {
+            if (!$periode->isSedangBuka()) continue;
             $jenisLabel = match ($periode->jenis) {
                 'koor' => 'Koordinator',
                 'asprak' => 'Asisten Praktikum',
@@ -143,6 +144,7 @@ class DashboardController extends Controller
 
         // 2. Pengumuman praktikum yang published (maks 2 terbaru untuk total 5)
         $pengumumanPraktikum = Pengumuman::query()
+            ->with('periode')
             ->where('is_published', true)
             ->where(fn ($q) => $q->whereNull('tipe_sistem')->orWhere('tipe_sistem', 'buka'))
             ->orderByDesc('created_at')
@@ -150,6 +152,7 @@ class DashboardController extends Controller
             ->get();
 
         foreach ($pengumumanPraktikum as $peng) {
+            if ($peng->tipe_sistem === 'buka' && !$peng->periode?->isSedangBuka()) continue;
             $url = null;
             if ($isMahasiswa) {
                 if ($peng->tipe_sistem === 'buka') {
@@ -172,6 +175,14 @@ class DashboardController extends Controller
         }
 
         // Sort eoffice: pinned dulu, lalu by timestamp terbaru, maks 5
+        foreach (app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class)->announcements(auth()->id()) as $result) {
+            $eofficeItems->push([
+                'module' => 'eoffice', 'date' => $result->created_at?->diffForHumans() ?? '',
+                'title' => $result->judul, 'body' => $result->konten,
+                'pinned' => true, '_ts' => $result->created_at?->timestamp ?? 0,
+                'url' => $result->url, 'badge' => 'eoffice',
+            ]);
+        }
         $eofficeItems = $eofficeItems
             ->sortByDesc(fn ($i) => [$i['pinned'] ? 1 : 0, $i['_ts'] ?? 0])
             ->take(5)

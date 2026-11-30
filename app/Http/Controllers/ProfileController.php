@@ -27,7 +27,7 @@ class ProfileController extends Controller
         $validated = $request->validated();
 
         $canEditName = $user->hasRole('superadmin')
-            || $user->hasAnyRole(['admin_banksoal', 'admin_capstone', 'admin_eoffice', 'admin_kemahasiswaan']);
+            || $user->hasAnyRole(['admin_banksoal', 'admin_capstone', 'admin_eoffice', 'admin_praktikum', 'admin_kemahasiswaan']);
 
         // Susun nomor WA lengkap (kode negara + nomor lokal)
         $phoneCode = $validated['phone_code'] ?? '+62';

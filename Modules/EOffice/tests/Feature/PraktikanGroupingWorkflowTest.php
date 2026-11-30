@@ -26,6 +26,7 @@ class PraktikanGroupingWorkflowTest extends TestCase
             'session.driver' => 'array',
         ]);
         DB::setDefaultConnection('grouping_test');
+        $this->createBookingGuardTables();
 
         Schema::create('users', function (Blueprint $table) {
             $table->id();
@@ -87,6 +88,99 @@ class PraktikanGroupingWorkflowTest extends TestCase
         ]);
 
         $this->actingAs(User::findOrFail(1));
+    }
+
+    private function createBookingGuardTables(): void
+    {
+        Schema::create('eo_prak_booking_meetings', function (Blueprint $table) {
+            $table->id(); $table->uuid('praktikum_id'); $table->unsignedBigInteger('booking_id')->nullable(); $table->string('state');
+        });
+        Schema::create('eo_mr_peminjamans', function (Blueprint $table) {
+            $table->id(); $table->string('status');
+        });
+    }
+
+    public function test_booking_allows_membership_and_group_count_changes_but_rejects_shift_changes(): void
+    {
+        DB::table('eo_prak_daftar_praktikan')->where('praktikum_id', self::PRAKTIKUM_ID)->update(['kelompok' => '1', 'shift' => '1']);
+        DB::table('eo_mr_peminjamans')->insert(['id' => 1, 'status' => 'disetujui']);
+        DB::table('eo_prak_booking_meetings')->insert(['praktikum_id' => self::PRAKTIKUM_ID, 'booking_id' => 1, 'state' => 'approved']);
+        $controller = new DashboardController($this->createMock(KoorPraktikumService::class), new PraktikanGroupingService);
+        $controller->updatePlotSettings(Request::create('/settings', 'POST', [
+            'praktikum_id' => self::PRAKTIKUM_ID, 'jumlah_kelompok' => 2, 'jumlah_shift' => 1, 'method' => 'urutan_sistem',
+        ]));
+        $controller->applyPlot(Request::create('/apply', 'POST', ['praktikum_id' => self::PRAKTIKUM_ID]));
+        $this->assertSame(['1', '2'], DB::table('eo_prak_daftar_praktikan')->orderBy('user_id')->pluck('kelompok')->all());
+        $this->assertSame(['1', '1'], DB::table('eo_prak_daftar_praktikan')->orderBy('user_id')->pluck('shift')->all());
+        try {
+            $controller->updatePlotSettings(Request::create('/settings', 'POST', [
+                'praktikum_id' => self::PRAKTIKUM_ID, 'jumlah_kelompok' => 2, 'jumlah_shift' => 2, 'method' => 'urutan_sistem',
+            ]));
+            $this->fail('Active booking must block shift changes.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('pembagian', $exception->errors());
+        }
+        DB::table('eo_mr_peminjamans')->where('id', 1)->update(['status' => 'dibatalkan']);
+        $controller->updatePlotSettings(Request::create('/settings', 'POST', [
+            'praktikum_id' => self::PRAKTIKUM_ID, 'jumlah_kelompok' => 2, 'jumlah_shift' => 2, 'method' => 'urutan_sistem',
+        ]));
+        $controller->applyPlot(Request::create('/apply', 'POST', ['praktikum_id' => self::PRAKTIKUM_ID]));
+        $this->assertSame(['1', '2'], DB::table('eo_prak_daftar_praktikan')->orderBy('user_id')->pluck('shift')->all());
+    }
+
+    public function test_stale_draft_and_reset_cannot_bypass_pending_booking(): void
+    {
+        $ids = DB::table('eo_prak_daftar_praktikan')->orderBy('user_id')->pluck('id');
+        DB::table('eo_prak_daftar_praktikan')->update(['kelompok' => '1', 'shift' => '1']);
+        $draft = (new PraktikanGroupingService)->automatic($ids, 2, 2, 'urutan_sistem');
+        Praktikum::findOrFail(self::PRAKTIKUM_ID)->update(['draft_pembagian' => $draft]);
+        DB::table('eo_mr_peminjamans')->insert(['id' => 1, 'status' => 'menunggu']);
+        DB::table('eo_prak_booking_meetings')->insert(['praktikum_id' => self::PRAKTIKUM_ID, 'booking_id' => 1, 'state' => 'draft']);
+        $controller = new DashboardController($this->createMock(KoorPraktikumService::class), new PraktikanGroupingService);
+        foreach (['applyPlot', 'resetPlot'] as $method) {
+            try {
+                $controller->$method(Request::create('/grouping', 'POST', ['praktikum_id' => self::PRAKTIKUM_ID]));
+                $this->fail('Booking must block '.$method);
+            } catch (\Illuminate\Validation\ValidationException $exception) {
+                $this->assertArrayHasKey('pembagian', $exception->errors());
+            }
+            $this->assertSame(['1', '1'], DB::table('eo_prak_daftar_praktikan')->orderBy('user_id')->pluck('shift')->all());
+            $this->assertNotNull(Praktikum::findOrFail(self::PRAKTIKUM_ID)->draft_pembagian);
+        }
+    }
+
+    public function test_members_can_move_between_existing_shifts_without_cancelling_booking(): void
+    {
+        $ids = DB::table('eo_prak_daftar_praktikan')->orderBy('user_id')->pluck('id');
+        foreach ($ids as $index => $id) {
+            DB::table('eo_prak_daftar_praktikan')->where('id', $id)->update(['kelompok' => (string) ($index + 1), 'shift' => (string) ($index + 1)]);
+        }
+        $draft = (new PraktikanGroupingService)->automatic($ids->reverse()->values(), 2, 2, 'urutan_sistem');
+        Praktikum::findOrFail(self::PRAKTIKUM_ID)->update(['draft_pembagian' => $draft]);
+        DB::table('eo_mr_peminjamans')->insert(['id' => 1, 'status' => 'disetujui']);
+        DB::table('eo_prak_booking_meetings')->insert(['praktikum_id' => self::PRAKTIKUM_ID, 'booking_id' => 1, 'state' => 'approved']);
+        $controller = new DashboardController($this->createMock(KoorPraktikumService::class), new PraktikanGroupingService);
+        $controller->applyPlot(Request::create('/apply', 'POST', ['praktikum_id' => self::PRAKTIKUM_ID]));
+        $this->assertSame(['2', '1'], DB::table('eo_prak_daftar_praktikan')->orderBy('user_id')->pluck('shift')->all());
+        $this->assertSame('disetujui', DB::table('eo_mr_peminjamans')->value('status'));
+    }
+
+    public function test_cancelling_only_one_booking_does_not_unlock_shift_structure(): void
+    {
+        DB::table('eo_mr_peminjamans')->insert([
+            ['id' => 1, 'status' => 'dibatalkan'], ['id' => 2, 'status' => 'disetujui'],
+        ]);
+        DB::table('eo_prak_booking_meetings')->insert([
+            ['praktikum_id' => self::PRAKTIKUM_ID, 'booking_id' => 1, 'state' => 'cancelled'],
+            ['praktikum_id' => self::PRAKTIKUM_ID, 'booking_id' => 2, 'state' => 'approved'],
+        ]);
+        $guard = new \Modules\EOffice\Services\ManajemenPraktikum\PracticumBookingStructureGuard;
+        $this->assertTrue($guard->hasActiveBookings(self::PRAKTIKUM_ID));
+        DB::table('eo_mr_peminjamans')->where('id', 2)->update(['status' => 'ditolak']);
+        $this->assertFalse($guard->hasActiveBookings(self::PRAKTIKUM_ID));
+        // A pending legacy meeting with a missing booking must fail closed.
+        DB::table('eo_prak_booking_meetings')->insert(['praktikum_id' => self::PRAKTIKUM_ID, 'booking_id' => null, 'state' => 'pending']);
+        $this->assertTrue($guard->hasActiveBookings(self::PRAKTIKUM_ID));
     }
 
     public function test_automatic_grouping_stays_as_draft_until_applied(): void
@@ -182,6 +276,27 @@ class PraktikanGroupingWorkflowTest extends TestCase
         $this->assertNotEmpty(token_get_all(app('blade.compiler')->compileString($source),TOKEN_PARSE));
         $confirmation=file_get_contents(base_path('Modules/EOffice/resources/views/components/manajemen-praktikum/ui/schedule-confirmation.blade.php'));
         $this->assertStringContainsString('confirmed=true;$nextTick(()=>$refs.actionForm.requestSubmit())',$confirmation);
+    }
+
+    public function test_reimport_keeps_unfinished_report_until_explicit_completion(): void
+    {
+        $key='participant_import_reports.'.self::PRAKTIKUM_ID;
+        $oldIssue=['row'=>2,'nim'=>'001','reason'=>'Belum terdaftar'];
+        session()->put($key,['token'=>'old-report','added'=>1,'duplicate'=>0,'issues'=>[$oldIssue]]);
+        $this->mock(\Modules\EOffice\Services\PraktikanImportService::class)->shouldReceive('import')->twice()
+            ->andReturn(['added'=>1,'duplicate'=>0,'issues'=>[]],
+                ['added'=>0,'duplicate'=>1,'issues'=>[['row'=>3,'nim'=>'002','reason'=>'Belum terdaftar']]]);
+        $controller=app(\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\DaftarPraktikanController::class);
+        foreach([1,2] as $attempt) {
+            $request=Request::create('/participants','POST',['praktikum_id'=>self::PRAKTIKUM_ID],[],[
+                'file'=>\Illuminate\Http\UploadedFile::fake()->createWithContent('peserta.csv',"NIM,Nama\n001,Contoh\n"),
+            ]);
+            $request->setLaravelSession(app('session.store'));
+            $controller->store($request);
+            $this->assertContains($oldIssue,session($key.'.issues'));
+            $this->assertCount($attempt,session($key.'.issues'));
+        }
+        $this->assertNotSame('old-report',session($key.'.token'));
     }
 
     public function test_import_completion_requires_confirmation_without_removing_report(): void

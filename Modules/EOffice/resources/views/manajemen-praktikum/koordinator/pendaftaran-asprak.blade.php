@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null"
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-enrollment-page mp-registration-page" :breadcrumbPraktikum="$praktikum ?? null"
     pageTitle="{{ $praktikum ? $praktikum->nama : 'Belum Ada Praktikum' }} / Seleksi Asisten">
 
     @if($praktikum)
@@ -7,34 +7,42 @@
 
     {{-- ── BUKA PERIODE BARU ────────────────────────────────────────────────────── --}}
     @if(session('success'))
-        <div class="mp-alert success flex-shrink-0" style="margin-bottom:16px;">{{ session('success') }}</div>
+        <div class="mp-alert success shrink-0" style="margin-block-end:16px;">{{ session('success') }}</div>
     @endif
     @if(session('error'))
-        <div class="mp-alert error flex-shrink-0" style="margin-bottom:16px;">{{ session('error') }}</div>
+        <div class="mp-alert error shrink-0" style="margin-block-end:16px;">{{ session('error') }}</div>
     @endif
 
-    <div class="mp-card flex-shrink-0 ">
+    @php
+        $periodeAktif = $periodeTabel;
+        $persyaratanDikunci = $periodeAktif && app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationWindowEditor::class)->hasApplicants($periodeAktif);
+    @endphp
+    <div class="mp-card shrink-0 ">
         <div class="mp-card-header">
-            <span class="mp-card-title">Form Pendaftaran Asisten</span>
+            <div class="mp-registration-heading" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-inline-size:0;">
+                <span class="mp-card-title">Form Pendaftaran Asisten</span>
+                <span class="mp-badge {{ $periodeAktif?->isSedangBuka() ? 'success' : 'error' }} sm" style="font-size:10px;padding:2px 6px;">{{ $periodeAktif?->isSedangBuka() ? 'Pendaftaran Dibuka' : 'Pendaftaran Ditutup' }}</span>
+            </div>
         </div>
 
-        <form action="{{ route('eoffice.manprak.koordinator.periode-pendaftaran.store') }}" method="POST" class="p-6">
+        <form action="{{ route('eoffice.manprak.koordinator.periode-pendaftaran.store') }}" method="POST" class="p-6" x-data="{ editing: @js(!$periodeAktif) }"
+            x-init="const initDates = () => $nextTick(() => window.mpInitRegistrationDates?.($el)); $watch('editing', value => { if (value) initDates(); }); if (editing) initDates();">
             @csrf
+            @if($errors->any())<div class="mp-alert error" role="alert">{{ $errors->first() }}</div>@endif
+            @if($periodeAktif)
+                <input type="hidden" name="periode_id" value="{{ $periodeAktif->id }}">
+            @endif
             <input type="hidden" name="praktikum_id" value="{{ $praktikum->id ?? '' }}">
+            <fieldset :disabled="!editing" style="min-inline-size:0;border:0;padding:0;margin:0;">
 
             <div class="flex flex-col gap-4">
-                <div>
-                    <label class="block text-[12px] font-semibold text-[#353849] mb-1">Judul</label>
-                    <input type="text" name="nama" class="mp-input w-full"
-                        placeholder="Contoh: Seleksi Asisten Praktikum Genap 2025"
-                        value="{{ old('nama', $periodeAktif->nama ?? '') }}">
-                </div>
+                <input type="hidden" name="nama" value="{{ old('nama', $periodeAktif->nama ?? '') }}">
 
                 <div>
                     <label class="block text-[12px] font-semibold text-[#353849] mb-1">Deskripsi</label>
                     <textarea name="deskripsi" class="mp-input w-full" rows="3" maxlength="500"
                         placeholder="Tuliskan deskripsi atau link soal tes..."
-                        style="resize: vertical; min-height: 80px; max-height: 200px;">{{ old('deskripsi', $periodeAktif->deskripsi ?? '') }}</textarea>
+                        style="resize: vertical; min-block-size: 80px; max-block-size: 200px;">{{ old('deskripsi', $periodeAktif->deskripsi ?? '') }}</textarea>
                     <p class="text-[11px] text-[#666D80] mt-1">Maksimal 500 karakter.</p>
                 </div>
 
@@ -43,15 +51,15 @@
                 <div>
                     <label class="block text-[12px] font-semibold text-[#353849] mb-1">Dibuka Pada</label>
                     <div class="relative">
-                        <input type="text" name="dibuka_pada"
-                            class="flatpickr-input mp-input w-full bg-white border border-[#DFE1E7] rounded-[8px] px-3 py-2 text-[13px] text-[#0D0D12]"
+                        <input type="text" name="dibuka_pada" @disabled($persyaratanDikunci)
+                            class="flatpickr-input mp-input w-full bg-white border border-[#DFE1E7] rounded-lg px-3 py-2 text-[13px] text-[#0D0D12]"
                             placeholder="Pilih tanggal dan waktu..."
                             value="{{ old('dibuka_pada', isset($periodeAktif) && $periodeAktif->dibuka_pada ? \Carbon\Carbon::parse($periodeAktif->dibuka_pada)->format('Y-m-d H:i') : '') }}"
-                            style="padding-right: 32px; cursor: pointer;">
+                            style="padding-inline-end: 32px; cursor: pointer;">
                         <svg class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" width="16"
                             height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
+                            <rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 11h18"></path>
                         </svg>
                     </div>
                     <p class="text-[11px] text-[#666D80] mt-1">Kosongkan untuk langsung dibuka saat ini.</p>
@@ -62,14 +70,14 @@
                             class="text-red-500">*</span></label>
                     <div class="relative">
                         <input type="text" name="ditutup_pada"
-                            class="flatpickr-input mp-input w-full bg-white border border-[#DFE1E7] rounded-[8px] px-3 py-2 text-[13px] text-[#0D0D12]"
+                            class="flatpickr-input mp-input w-full bg-white border border-[#DFE1E7] rounded-lg px-3 py-2 text-[13px] text-[#0D0D12]"
                             placeholder="Pilih tanggal dan waktu..."
                             value="{{ old('ditutup_pada', isset($periodeAktif) && $periodeAktif->ditutup_pada ? \Carbon\Carbon::parse($periodeAktif->ditutup_pada)->format('Y-m-d H:i') : '') }}"
-                            required style="padding-right: 32px; cursor: pointer;">
+                            required style="padding-inline-end: 32px; cursor: pointer;">
                         <svg class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" width="16"
                             height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 12 15 18 9"></polyline>
+                            <rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 11h18"></path>
                         </svg>
                     </div>
                     <p class="text-[11px] text-[#666D80] mt-1">Wajib diisi sebagai batas penutupan.</p>
@@ -109,10 +117,10 @@
                         </div>
                     </div>
 
-                    <div x-data="{
-                        berkasName: '{{ $periodeAktif->nama_berkas_tambahan ?? '' }}',
-                        berkasType: '{{ $periodeAktif->jenis_berkas_tambahan ?? '' }}',
-                        berkasDesc: '{{ $periodeAktif->keterangan_berkas_tambahan ?? '' }}',
+                    <fieldset @disabled($persyaratanDikunci) style="min-inline-size:0;border:0;padding:0;margin:0;"><div x-data="{
+                        berkasName: @js($periodeAktif->nama_berkas_tambahan ?? ''),
+                        berkasType: @js($periodeAktif->jenis_berkas_tambahan ?? ''),
+                        berkasDesc: @js($periodeAktif->keterangan_berkas_tambahan ?? ''),
                         removeBerkas() {
                             this.berkasName = '';
                             this.berkasType = '';
@@ -136,6 +144,7 @@
                                 <label class="block text-[11px] font-semibold text-[#353849] mb-1">Keanggotaan CERC</label>
                                 <input type="text" class="mp-input w-full text-[12px]" value="Upload File (.pdf)" disabled
                                     style="background: #F9FAFB; color: #808897; border-style: dashed;">
+                                <p style="margin:6px 0 0;font-size:12px;color:#808897;">Hasil pengumuman anggota CERC (lengkap dengan bidangnya)</p>
                             </div>
 
                             <div class="flex-1">
@@ -144,13 +153,13 @@
                                         class="block text-[11px] font-semibold text-transparent mb-1 select-none">&nbsp;</label>
                                     <button type="button"
                                         @click="$dispatch('open-berkas-modal', { name: berkasName, type: berkasType, desc: berkasDesc })"
-                                        class="h-[38px] w-full text-[#0B266E] text-[12px] font-semibold flex justify-center items-center gap-1.5 hover:underline bg-[#F6F8FA] px-4 rounded-[8px] border border-dashed border-[#DFE1E7]">
+                                        class="h-9.5 w-full text-[#0B266E] text-[12px] font-semibold flex justify-center items-center gap-1.5 hover:underline bg-[#F6F8FA] px-4 rounded-lg border border-dashed border-[#DFE1E7]">
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
                                             stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
                                             <line x1="12" y1="5" x2="12" y2="19" />
                                             <line x1="5" y1="12" x2="19" y2="12" />
                                         </svg>
-                                        Tambah Pengumpulan Berkas
+                                        <span class="mp-add-requirement-label">Tambah Pengumpulan Berkas</span><span class="mp-add-requirement-mobile">Tambah pengumpulan...</span>
                                     </button>
                                 </div>
 
@@ -163,9 +172,9 @@
                                     <div class="relative">
                                         <input type="text" class="mp-input w-full text-[12px]"
                                             :value="berkasType === 'pdf' ? 'Upload File (.pdf)' : 'Input Link'" disabled
-                                            style="background: #F9FAFB; color: #808897; border-style: dashed; padding-right: 36px;">
+                                            style="background: #F9FAFB; color: #808897; border-style: dashed; padding-inline-end: 36px;">
                                         <button type="button" @click="removeBerkas()"
-                                            class="mp-delete-button absolute right-1 top-1/2 -translate-y-1/2 text-[#DF1C41] hover:bg-[#FFF5F5] p-1.5 rounded-[6px] transition-colors"
+                                            class="mp-delete-button absolute right-1 top-1/2 -translate-y-1/2 text-[#DF1C41] hover:bg-[#FFF5F5] p-1.5 rounded-md transition-colors"
                                             title="Hapus Berkas" aria-label="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
                                     </div>
                                     <template x-if="berkasDesc">
@@ -176,20 +185,30 @@
                         </div>
 
 
-                    </div>
+                    </div></fieldset>
                 </div>
             </div>
 
-            <div class="flex gap-3 justify-end mt-6 pt-5 border-t border-[#DFE1E7]">
+            </fieldset>
+            <div class="flex gap-3 justify-end mt-6 pt-5 border-t border-[#DFE1E7]" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+                @if($periodeAktif && !$persyaratanDikunci)
+                    <button class="mp-btn error sm" type="submit" form="hapus-pendaftaran-asprak" style="margin-inline-end:auto" onclick="return confirm('Hapus pendaftaran kosong ini?')">Hapus Pendaftaran</button>
+                @endif
+                @if($periodeAktif)<button type="button" class="mp-btn secondary sm" x-show="!editing" @click="editing = true">Edit Pendaftaran</button>@endif
                 @if($periodeAktif && $periodeAktif->isSedangBuka())
                     <button type="submit" form="tutup-periode" class="mp-btn error sm"
                         onclick="return confirm('Tutup periode pendaftaran asisten praktikum sekarang?')"
-                        style="height:36px; padding:0 16px;">Tutup Periode Sekarang</button>
+                        style="block-size:36px; padding:0 16px;">Tutup Periode Sekarang</button>
                 @endif
-                <button type="submit" class="mp-btn primary sm"
-                    style="height:36px; padding:0 16px;">{{ $periodeAktif ? 'Update Pendaftaran' : 'Buka Periode Pendaftaran' }}</button>
+                <button type="submit" class="mp-btn primary sm" x-show="editing"
+                    style="block-size:36px; padding:0 16px;">{{ $periodeAktif ? 'Simpan Perubahan' : 'Buka Periode Pendaftaran' }}</button>
             </div>
         </form>
+        @if($periodeAktif && !$persyaratanDikunci)
+            <form id="hapus-pendaftaran-asprak" method="POST" action="{{ route('eoffice.manprak.koordinator.periode-pendaftaran.destroy', $periodeAktif->id) }}" style="display:none;">
+                @csrf @method('DELETE')
+            </form>
+        @endif
         @if($periodeAktif && $periodeAktif->isSedangBuka())
             <form id="tutup-periode" method="POST"
                 action="{{ route('eoffice.manprak.koordinator.periode-pendaftaran.tutup', $periodeAktif->id) }}"
@@ -200,28 +219,33 @@
     </div>
 
     {{-- CARD 3: PENDAFTAR ASPRAK (TABEL) --}}
-    <div class="mp-card flex-shrink-0">
+    <div class="mp-card shrink-0">
         <div class="mp-card-header"
-            style="display: flex; justify-content: space-between; align-items: center; padding-right: 20px;">
+            style="display: flex; justify-content: space-between; align-items: center; padding-inline-end: 20px;">
             <span class="mp-card-title">Daftar Calon Asisten</span>
             <span class="mp-badge navy sm" style="font-size: 11px;">{{ $pendaftaran->total() }} pendaftar</span>
         </div>
-        <div style="padding: 16px 20px; border-bottom: 1px solid #DFE1E7; background: #fff;">
-            <form method="GET" style="display: flex; gap: 12px; align-items: center; width: 100%;">
+        <div style="padding: 16px 20px; border-block-end: 1px solid #DFE1E7; background: #fff;">
+            <form method="GET" class="mp-enrollment-filters mp-selection-toolbar" style="display: flex; gap: 12px; align-items: center; inline-size: 100%;">
                 <input type="hidden" name="praktikum_id" value="{{ request('praktikum_id', $praktikum?->id) }}">
-                <div class="relative">
+                <div class="mp-selection-search-row">
+                <div class="relative mp-selection-search">
                     <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" viewBox="0 0 24 24"
                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                         <circle cx="11" cy="11" r="8" />
                         <line x1="21" y1="21" x2="16.65" y2="16.65" />
                     </svg>
-                    <input type="text" name="search" value="{{ request('search') }}"
+                    <input type="text" name="search" value="{{ request('search') }}" x-data="{}" @input.debounce.450ms="$el.form.requestSubmit()"
                         placeholder="Cari nama mahasiswa..." class="mp-input w-full"
-                        style="height:36px; font-size:13px; width:250px; padding-left: 36px; padding-right: 12px;">
+                        style="block-size:36px; font-size:13px; inline-size:250px; padding-inline-start: 36px; padding-inline-end: 12px;">
                 </div>
 
+                </div>
+                <div class="mp-selection-filter-row">
                 <x-eoffice::manajemen-praktikum.ui.select name="sort" :options="[
         ['value' => 'terbaru', 'label' => 'Terbaru'],
+        ['value' => 'ipk_tertinggi', 'label' => 'IPK Tertinggi'],
+        ['value' => 'ipk_terendah', 'label' => 'IPK Terendah'],
         ['value' => 'terlama', 'label' => 'Terlama'],
         ['value' => 'nama_asc', 'label' => 'Nama (A-Z)'],
         ['value' => 'nama_desc', 'label' => 'Nama (Z-A)']
@@ -236,38 +260,37 @@
     ]" :selected="request('status', '')"
                     placeholder="Semua Status" onChange="$event.target.form.submit()" minWidth="160px" />
 
-                <button type="submit" class="mp-btn primary sm" style="height:36px; padding:0 16px;">
-                    Filter
-                </button>
+                </div>
             </form>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full" style="font-size:13px;">
-                <thead style="background:#F9FAFB;border-bottom:1px solid #DFE1E7;">
+                <thead style="background:#F9FAFB;border-block-end:1px solid #DFE1E7;">
                     <tr>
-                        <th class="mp-th text-left" style="padding:10px 20px; width:40px;">No</th>
-                        <th class="mp-th text-left" style="padding:10px 16px; padding-left: 0;">NAMA MAHASISWA</th>
+                        <th class="mp-th text-left" style="padding:10px 20px; inline-size:40px;">No</th>
+                        <th class="mp-th text-left" style="padding:10px 16px; padding-inline-start: 0;">NAMA MAHASISWA</th>
                         <th class="mp-th text-left" style="padding:10px 16px;">NIM</th>
                         <th class="mp-th text-left" style="padding:10px 16px;">IPK</th>
+                        <th class="mp-th text-left" style="padding:10px 16px;">Submit</th>
                         <th class="mp-th text-left" style="padding:10px 16px;">TRANSKRIP NILAI</th>
+                        <th class="mp-th text-left" style="padding:10px 16px;">KEANGGOTAAN CERC</th>
                         @if(filled($periodeTabel?->nama_berkas_tambahan))
                             <th class="mp-th text-left" style="padding:10px 16px;">
                                 {{ strtoupper($periodeTabel->nama_berkas_tambahan) }}
                             </th>
                         @endif
-                        <th class="mp-th text-left" style="padding:10px 16px;">KEANGGOTAAN CERC</th>
                         <th class="mp-th text-left" style="padding:10px 16px;">Status</th>
                         <th class="mp-th text-left" style="padding:10px 16px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($pendaftaran as $p)
-                        <tr class="mp-tr" style="border-bottom:1px solid #DFE1E7;">
+                        <tr class="mp-tr" style="border-block-end:1px solid #DFE1E7;">
                             <td style="padding:12px 20px;color:#808897;font-size:12px;">
                                 {{ $loop->iteration }}
                             </td>
-                            <td style="padding:12px 16px; padding-left: 0;">
-                                <div class="flex items-center gap-[10px]">
+                            <td style="padding:12px 16px; padding-inline-start: 0;">
+                                <div class="flex items-center gap-2.5">
                                     <div class="mp-av yellow">{{ strtoupper(substr($p->user?->name ?? 'M', 0, 2)) }}</div>
                                     <div>
                                         <div style="font-weight:600;color:#0D0D12;">{{ $p->user?->name ?? '--' }}</div>
@@ -276,10 +299,7 @@
                                 </div>
                             </td>
                             @php
-                                $emailStr_c = $p->user?->email ?? '';
-                                $nim_c = explode('@', $emailStr_c)[0];
-                                if (empty($nim_c))
-                                    $nim_c = '—';
+                                $nim_c = $p->user?->student?->student_number ?: '—';
                             @endphp
                             <td style="padding:12px 16px; font-size:13px; color:#4B5563;">
                                 {{ $nim_c }}
@@ -290,6 +310,9 @@
                                 </div>
                             </td>
                             <td style="padding:12px 16px;">
+                                {{ $p->created_at?->format('d M Y, H:i') ?? '—' }}
+                            </td>
+                            <td style="padding:12px 16px;white-space:nowrap;">
                                 @if($p->transkrip_path)
                                     <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($p->transkrip_path, 'eoffice') }}"
                                         target="_blank" style="font-size:13px;font-weight:600;color:#0B266E;"
@@ -325,7 +348,7 @@
                                 @if($p->status_koor === 'disetujui')
                                     <div>
                                         <span class="mp-badge success sm"><span class="dot"></span>Disetujui</span>
-                                        <div style="font-size:11px;color:#666D80;margin-top:4px;">Menunggu Admin</div>
+                                        <div style="font-size:11px;color:#666D80;margin-block-start:4px;">Menunggu CERC</div>
                                     </div>
                                 @elseif($p->status_koor === 'ditolak' || $p->status === 'rejected')
                                     <span class="mp-badge error sm"><span class="dot"></span>Ditolak</span>
@@ -335,12 +358,11 @@
                             </td>
                             <td style="padding:12px 16px;">
                                 @if($p->status_koor === 'menunggu')
-                                    <div class="flex gap-2" x-data="{ catatan: '' }">
+                                    <div class="flex gap-2">
                                         <x-eoffice::manajemen-praktikum.ui.action-menu>
                                         <form method="POST"
                                             action="{{ route('eoffice.manprak.koor.pendaftaran-asprak.approve', $p->id) }}">
                                             @csrf
-                                            <input type="hidden" name="catatan_koor" value="">
                                             <button type="submit" class="mp-btn ghost sm">
                                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
                                                     stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -374,7 +396,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ filled($periodeTabel?->nama_berkas_tambahan) ? 9 : 8 }}" style="padding:48px;text-align:center;">
+                            <td colspan="{{ filled($periodeTabel?->nama_berkas_tambahan) ? 10 : 9 }}" style="padding:48px;text-align:center;">
                                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#A4ABB8"
                                     stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
                                     style="margin:0 auto 12px;display:block;">
@@ -393,8 +415,6 @@
             <x-eoffice::manajemen-praktikum.ui.pagination :paginator="$pendaftaran" :options="[5, 10, 20]" />
         @endif
     </div>
-
-</x-eoffice::manajemen-praktikum.layout>
 
 <x-eoffice::manajemen-praktikum.ui.datetime-picker-assets />
 
@@ -436,7 +456,6 @@
             addOption(qIndex) {
                 this.questions[qIndex].opsi.push({ text: '', is_correct: false });
             },
-        },
             removeOption(qIndex, optIndex) {
             this.questions[qIndex].opsi.splice(optIndex, 1);
         },
@@ -464,8 +483,8 @@
     },
     init() {
         this.$watch('show', value => {
-            if (value) { $store.modal.open(); }
-            else { $store.modal.close(); }
+            if (value) { this.$store.modal.open(); }
+            else { this.$store.modal.close(); }
         });
     }
 }" @open-berkas-modal.window="
@@ -477,15 +496,15 @@
 ">
     <template x-teleport="body">
         <div x-show="show" style="display:none;" x-cloak
-            class="fixed inset-0 z-[999999] flex items-center justify-center bg-black/50 transition-all duration-300 p-4">
-            <div class="bg-white rounded-[16px] shadow-2xl w-full max-w-lg mx-4 flex flex-col max-h-[90vh]"
+            class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 transition-all duration-300 p-4">
+        <div class="mp-registration-requirement-dialog bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 flex flex-col max-h-[90vh]"
                 @click.away="show = false" x-show="show" x-transition:enter="transition ease-out duration-300"
                 x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave="transition ease-in duration-200"
                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
-                <div class="px-6 py-4 border-b border-[#DFE1E7] flex-shrink-0">
+                <div class="px-6 py-4 border-b border-[#DFE1E7] shrink-0">
                     <div class="font-bold text-[16px] text-[#0D0D12]">Tambah Pengumpulan Berkas</div>
                 </div>
                 <div class="overflow-y-visible flex-1">
@@ -518,8 +537,8 @@
                                 </button>
 
                                 <div x-show="dropdownOpen" x-transition.opacity.duration.200ms
-                                    class="absolute z-20 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[12px] shadow-lg py-1.5"
-                                    style="display:none; top: 100%;">
+                                    class="absolute z-20 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-xl shadow-lg py-1.5"
+                                    style="display:none; inset-block-start: 100%;">
                                     <template x-for="option in options" :key="option.value">
                                         <button type="button" @click="tempType = option.value; dropdownOpen = false"
                                             class="w-full text-left px-4 py-2.5 text-[13px] font-medium transition-colors hover:bg-[#F8FAFC] flex justify-between items-center"
@@ -555,3 +574,4 @@
             </div>
     </template>
 </div>
+</x-eoffice::manajemen-praktikum.layout>

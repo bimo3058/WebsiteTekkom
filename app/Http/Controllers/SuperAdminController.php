@@ -1058,7 +1058,7 @@ class SuperAdminController extends Controller
     public function usersByCategory(Request $request, $category)
     {
         $categories = [
-            'Admins'    => ['superadmin', 'admin', 'admin_banksoal', 'admin_capstone', 'admin_eoffice', 'admin_kemahasiswaan'],
+            'Admins'    => ['superadmin', 'admin', 'admin_banksoal', 'admin_capstone', 'admin_eoffice', 'admin_praktikum', 'admin_kemahasiswaan'],
             'Unassigned' => [],
             'Dosen'     => ['dosen'],
             'GPM'       => ['gpm'], 
@@ -1129,7 +1129,7 @@ class SuperAdminController extends Controller
     {
         $roles = [
             'superadmin', 'admin', 'dosen', 'mahasiswa', 'gpm', 'alumni',
-            'admin_banksoal', 'admin_capstone', 'admin_eoffice', 'admin_kemahasiswaan',
+            'admin_banksoal', 'admin_capstone', 'admin_eoffice', 'admin_praktikum', 'admin_kemahasiswaan',
             'ketua_himpunan', 'wakil_ketua_himpunan', 'ketua_bidang', 'ketua_unit',
             'staff_himpunan', 'dpm', 'ketua_departemen', 'bendahara',
         ];

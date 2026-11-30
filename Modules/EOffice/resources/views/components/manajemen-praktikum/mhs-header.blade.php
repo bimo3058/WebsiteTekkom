@@ -45,7 +45,7 @@
 
     {{-- Banner / Cover Image Container --}}
     <div
-        style="position: relative; overflow: hidden; border-radius: 12px; border: 1px solid var(--c-border); height: 240px; margin-bottom: 4px; transform: translateZ(0);">
+        data-practicum-cover style="position: relative; overflow: hidden; border-radius: 12px; border: 1px solid var(--c-border); height: 240px; margin-bottom: 4px; transform: translateZ(0);">
 
         {{-- Cover Placeholder or Image --}}
         <div class="absolute inset-0 flex items-center justify-center bg-[#F3F4F6]" style="border-radius: inherit;">
@@ -75,7 +75,7 @@
 
         {{-- Title --}}
         <div class="absolute inset-0 flex flex-col justify-end pointer-events-none" style="padding: 14px 24px;">
-            <h1 class="font-[800] text-white m-0 tracking-[-0.5px] origin-bottom-left"
+            <h1 class="mp-cover-title font-[800] text-white m-0 tracking-[-0.5px] origin-bottom-left"
                 :style="`font-size: 28px; transform: translateY(${-Math.min(6, (st / 200) * 6)}px) scale(${Math.max(0.714, 1 - (st / 200) * 0.286)}); text-shadow: 0 ${Math.max(1, 2 - (st/200)*1)}px ${Math.max(4, 8 - (st/200)*4)}px rgba(0,0,0,0.6);`">
                 {{ $praktikum->nama ?? 'Praktikum' }}
             </h1>
@@ -87,7 +87,7 @@
     @endphp
 
     {{-- Tabs --}}
-    <div style="display: flex; gap: 8px; overflow-x: auto;" class="no-scrollbar">
+    <div data-practicum-tabs style="display: flex; gap: 8px; overflow-x: auto;" class="no-scrollbar">
         <a href="{{ route('eoffice.manprak.mahasiswa.pengumuman.index', ['praktikum_id' => $prakId]) }}"
             style="padding: 12px 24px; font-weight: {{ $isPengumuman ? '600' : '500' }}; font-size: 14px; color: {{ $isPengumuman ? '#293C79' : 'var(--c-fg-muted)' }}; text-decoration: none; {!! $isPengumuman ? 'border-bottom: 2px solid #293C79;' : '' !!}">Pengumuman</a>
         

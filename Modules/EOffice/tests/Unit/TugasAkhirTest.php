@@ -623,7 +623,7 @@ class TugasAkhirTest extends TestCase
         $html=view('eoffice::components.manajemen-praktikum.ui.ta-select',['options'=>['false'=>'Belum dibuka','true'=>'Dibuka']])->render();
         $this->assertStringContainsString('.ta-options .ta-option.selected{background:#EEF1F8',$html);
         $this->assertStringContainsString('border-radius:0;background:transparent',$html);
-        $this->assertStringContainsString('value = key ===',$html);
+        $this->assertStringContainsString("value = entry[0] === 'true' ? true : (entry[0] === 'false' ? false : entry[0])",$html);
         $this->assertStringContainsString('aria-pressed',$html);
         foreach(['ta-select','ta-upload','icon'] as $component){
             $compiled=app('blade.compiler')->compileString(file_get_contents(base_path('Modules/EOffice/resources/views/components/manajemen-praktikum/ui/'.$component.'.blade.php')));

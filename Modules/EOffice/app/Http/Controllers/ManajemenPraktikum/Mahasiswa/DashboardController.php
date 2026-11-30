@@ -78,7 +78,7 @@ class DashboardController extends Controller
             ->forStudentDashboard($user->id)
             ->get();
 
-        $pengumumanRekrutmen = Pengumuman::with('praktikum')
+        $pengumumanRekrutmen = Pengumuman::with(['praktikum', 'periode'])
             ->whereHas('praktikum', function ($q) {
                 $q->where('is_active', true);
             })
@@ -88,6 +88,9 @@ class DashboardController extends Controller
             ->get();
 
         // Status pendaftaran asprak/koor
+        $pengumumanRekrutmen = $pengumumanRekrutmen->filter(fn ($post) => $post->tipe_sistem !== 'buka' || $post->periode?->isSedangBuka())->toBase()->concat(
+            app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class)->announcements($user->id)
+        )->unique(fn ($post) => $post->tipe_sistem.':'.($post->periode_id ?? $post->id))->sortByDesc('created_at')->values();
         $statusAsprak = PendaftaranAsprak::where('user_id', $user->id)
             ->orderByDesc('created_at')
             ->first();

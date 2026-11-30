@@ -1,7 +1,7 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null"
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-assessment-page" :breadcrumbPraktikum="$praktikum ?? null"
     pageTitle="{{ $praktikum ? $praktikum->nama : 'Belum Ada Praktikum' }} / Absensi & Nilai">
 @if(!$praktikum)
-        <div class="mp-alert warning flex-shrink-0" style="margin-top:24px;">Anda belum memiliki praktikum aktif.</div>
+        <div class="mp-alert warning shrink-0" style="margin-block-start:24px;">Anda belum memiliki praktikum aktif.</div>
     @else
 
         <style>
@@ -10,8 +10,8 @@
                 background-color: #fff;
                 margin: 0;
                 display: inline-block;
-                width: 16px;
-                height: 16px;
+                inline-size: 16px;
+                block-size: 16px;
                 border: 1.5px solid #A4ABB8;
                 border-radius: 50%;
                 position: relative;
@@ -25,11 +25,11 @@
             .mp-custom-radio:checked::after {
                 content: "";
                 position: absolute;
-                top: 50%;
-                left: 50%;
+                inset-block-start: 50%;
+                inset-inline-start: 50%;
                 transform: translate(-50%, -50%);
-                width: 8px;
-                height: 8px;
+                inline-size: 8px;
+                block-size: 8px;
                 border-radius: 50%;
                 background-color: #293C79;
             }
@@ -100,7 +100,7 @@
 
             .attendance-option {
                 padding: 6px 8px;
-                height: 34px;
+                block-size: 34px;
                 box-sizing: border-box;
                 border: 1px solid transparent;
                 border-radius: 7px;
@@ -117,7 +117,7 @@
             .attendance-option > span {
                 display: inline-flex;
                 align-items: center;
-                min-height: 16px;
+                min-block-size: 16px;
                 line-height: 16px;
             }
 
@@ -130,14 +130,14 @@
         </style>
         <x-eoffice::manajemen-praktikum.ui.assessment-styles />
 
-        <div x-data="absensiManager()" data-absensi-manager style="row-gap:0!important">
+        <div x-data="absensiManager()" data-absensi-manager data-task-fields="{{ json_encode(array_keys($praktikum->moduleTaskTypes())) }}" style="row-gap:0!important">
             <x-eoffice::manajemen-praktikum.asprak-header :praktikum="$praktikum" activeTab="absensi">
                 @include('eoffice::manajemen-praktikum.asprak.absensi-toolbar')
             </x-eoffice::manajemen-praktikum.asprak-header>
 
             {{-- Outer card wraps filter row + all accordions --}}
             <div
-                style="background:#fff; border:1px solid #DFE1E7; border-top:0;border-radius:0 0 12px 12px; box-shadow:0 1px 3px rgba(0,0,0,0.04); margin-bottom:24px; overflow:hidden;">
+                style="background:#fff; border:1px solid #DFE1E7; border-block-start:0;border-radius:0 0 12px 12px; box-shadow:0 1px 3px rgba(0,0,0,0.04); margin-block-end:24px; overflow:hidden;">
 
                 {{-- Module Accordions --}}
                 @forelse($modulDiampu as $modul)
@@ -442,13 +442,13 @@ assessmentOptions() {
                                                                                                     }
                                                                                                 }"
                         @mouseup.window="finishBulkSelection()"
-                        style="border-bottom:1px solid #DFE1E7;">
+                        style="border-block-end:1px solid #DFE1E7;">
                         <div style="padding:16px 20px; cursor:pointer; display:flex; justify-content:space-between; align-items:center;"
-                            @click="expanded = !expanded" onmouseover="this.style.background='#F9FAFB'"
+                            role="button" tabindex="0" :aria-expanded="expanded" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()" @click="expanded = !expanded" onmouseover="this.style.background='#F9FAFB'"
                             onmouseout="this.style.background='transparent'">
                             <div>
                                 <div style="font-size:15px; font-weight:700; color:#0D0D12;">{{ $modul->nama }}</div>
-                                <div style="font-size:13px; color:#666D80; margin-top:3px;">Asisten:
+                                <div style="font-size:13px; color:#666D80; margin-block-start:3px;">Asisten:
                                     {{ $modul->asprak->pluck('user.name')->join(', ') ?: '-' }}
                                 </div>
                             </div>
@@ -461,49 +461,49 @@ assessmentOptions() {
 
                         <x-eoffice::manajemen-praktikum.ui.grade-accordion state="expanded" :separator="true">
                             <div style="overflow-x:auto;">
-                                <table class="mp-table" style="min-width:1100px; border-collapse: collapse;">
+                                <table class="mp-table" style="min-inline-size:1100px; border-collapse: collapse;">
                                     <thead>
                                         <tr style="background:#F9FAFB;">
-                                            <th class="mp-th text-left" style="padding:12px 16px;width:50px;">NO</th>
-                                            <th class="mp-th text-left" style="padding:12px 16px;width:280px;">NAMA MAHASISWA
+                                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:50px;">NO</th>
+                                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:280px;">NAMA MAHASISWA
                                             </th>
-                                            <th class="mp-th text-left" style="padding:12px 16px;width:120px;">NIM</th>
+                                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:120px;">NIM</th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:100px;">KELOMPOK
+                                                style="padding:12px 16px;inline-size:100px;">KELOMPOK
                                             </th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:100px;">SHIFT</th>
-                                            <th class="mp-th text-center" style="padding:12px 16px;width:240px;text-align:center;">KEHADIRAN</th>
+                                                style="padding:12px 16px;inline-size:100px;">SHIFT</th>
+                                            <th class="mp-th text-center" style="padding:12px 16px;inline-size:240px;text-align:center;">KEHADIRAN</th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:95px;border-left:1px solid #DFE1E7;background:#EEF2FF;color:#4338CA;text-align: center;">
+                                                style="padding:12px 16px;inline-size:95px;border-inline-start:1px solid #DFE1E7;background:#EEF2FF;color:#4338CA;text-align: center;">
                                                 TUGAS PENDAHULUAN<br><span
                                                     style="font-size:11px;font-weight:600;">{{ $praktikum->bobot_tp ?? 10 }}%</span>
                                             </th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:95px;background:#F0FDF4;color:#15803D;text-align: center;">
+                                                style="padding:12px 16px;inline-size:95px;background:#F0FDF4;color:#15803D;text-align: center;">
                                                 PRAKTIKUM<br><span
                                                     style="font-size:11px;font-weight:600;">{{ $praktikum->bobot_praktikum ?? 30 }}%</span>
                                             </th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:95px;background:#FEFCE8;color:#A16207;text-align: center;">
+                                                style="padding:12px 16px;inline-size:95px;background:#FEFCE8;color:#A16207;text-align: center;">
                                                 {{ mb_strtoupper($praktikum->laporanLabel()) }}<br><span
                                                     style="font-size:11px;font-weight:600;">{{ $praktikum->bobot_laporan ?? 30 }}%</span>
                                             </th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:95px;border-right:1px solid #DFE1E7;background:#FFF7ED;color:#C2410C;text-align: center;">
+                                                style="padding:12px 16px;inline-size:95px;border-inline-end:1px solid #DFE1E7;background:#FFF7ED;color:#C2410C;text-align: center;">
                                                 RESPONSI<br><span
                                                     style="font-size:11px;font-weight:600;">{{ $praktikum->bobot_responsi ?? 30 }}%</span>
                                             </th>
                                             @include('eoffice::manajemen-praktikum.partials.module-extra-headers', ['extraMode'=>'asprak'])
                                             <th class="mp-th text-left" style="padding:12px 16px;">KETERANGAN</th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:80px;border-left:1px solid #DFE1E7;">RATA-RATA
+                                                style="padding:12px 16px;inline-size:80px;border-inline-start:1px solid #DFE1E7;">RATA-RATA
                                             </th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <template x-for="(r, index) in paginatedRows" :key="modulId + '-' + r.dp_id">
-                                            <tr class="mp-tr" style="border-bottom:1px solid #DFE1E7;">
+                                            <tr class="mp-tr" style="border-block-end:1px solid #DFE1E7;">
 
                                                 <td style="padding:12px 16px; font-size:13px; color:#353849;font-weight:700;text-align:center;">
                                                     <span x-text="(page - 1) * perPage + index + 1"></span>
@@ -513,17 +513,17 @@ assessmentOptions() {
                                                     <div style="display:flex; align-items:center; gap:12px;">
                                                         <template x-if="r.avatar">
                                                             <img :src="r.avatar" alt=""
-                                                                style="width:32px;height:32px;object-fit:cover;border-radius:50%;flex-shrink:0;">
+                                                                style="inline-size:32px;block-size:32px;object-fit:cover;border-radius:50%;flex-shrink:0;">
                                                         </template>
                                                         <template x-if="!r.avatar">
                                                             <div class="mp-av sky"
-                                                                style="width:32px;height:32px;font-size:13px;display:flex;align-items:center;justify-content:center;border-radius:50%;flex-shrink:0;font-weight:700;"
+                                                                style="inline-size:32px;block-size:32px;font-size:13px;display:flex;align-items:center;justify-content:center;border-radius:50%;flex-shrink:0;font-weight:700;"
                                                                 x-text="r.avatar_initials"></div>
                                                         </template>
                                                         <div>
                                                             <div style="font-size:13px; font-weight:600; color:#0D0D12; text-transform:capitalize;"
                                                                 x-text="r.name"></div>
-                                                            <div style="font-size:12px; color:#666D80; margin-top:2px;"
+                                                            <div style="font-size:12px; color:#666D80; margin-block-start:2px;"
                                                                 x-text="r.email"></div>
                                                         </div>
                                                     </div>
@@ -605,25 +605,25 @@ assessmentOptions() {
                                                 <td class="mp-grade-history-cell col-tugas mp-bulk-grade-cell" :class="{ 'is-selected': isCellSelected(r, 'tugas_pendahuluan') }"
                                                     @mousedown="startBulkSelection(r, 'tugas_pendahuluan')"
                                                     @mouseenter="updateBulkSelection(r, 'tugas_pendahuluan')"
-                                                    style="position:relative;padding-right:32px!important;padding:12px 16px; border-left:1px solid #DFE1E7; text-align:center; background:#EEF2FF; transition: background 0.2s;">
+                                                    style="position:relative;padding-inline-end:32px!important;padding:12px 16px; border-inline-start:1px solid #DFE1E7; text-align:center; background:#EEF2FF; transition: background 0.2s;">
                                                     <x-eoffice::manajemen-praktikum.ui.grade-score-input :integer="true" model="r.tugas_pendahuluan" label="Nilai tugas pendahuluan" :disabled="!$praktikum->is_active" />
                                                 <x-eoffice::manajemen-praktikum.ui.module-score-history :module-id="$modul->id" client-student="r.dp_id" score-key="tugas_pendahuluan" score-label="Tugas Pendahuluan" /></td>
                                                 <td class="mp-grade-history-cell col-prak mp-bulk-grade-cell" :class="{ 'is-selected': isCellSelected(r, 'tugas_pengganti') }"
                                                     @mousedown="startBulkSelection(r, 'tugas_pengganti')"
                                                     @mouseenter="updateBulkSelection(r, 'tugas_pengganti')"
-                                                    style="position:relative;padding-right:32px!important;padding:12px 16px; text-align:center; background:#F0FDF4; transition: background 0.2s;">
+                                                    style="position:relative;padding-inline-end:32px!important;padding:12px 16px; text-align:center; background:#F0FDF4; transition: background 0.2s;">
                                                     <x-eoffice::manajemen-praktikum.ui.grade-score-input :integer="true" model="r.tugas_pengganti" label="Nilai tugas pengganti" :disabled="!$praktikum->is_active" />
                                                 <x-eoffice::manajemen-praktikum.ui.module-score-history :module-id="$modul->id" client-student="r.dp_id" score-key="tugas_pengganti" score-label="Praktikum" /></td>
                                                 <td class="mp-grade-history-cell col-lap mp-bulk-grade-cell" :class="{ 'is-selected': isCellSelected(r, 'laporan') }"
                                                     @mousedown="startBulkSelection(r, 'laporan')"
                                                     @mouseenter="updateBulkSelection(r, 'laporan')"
-                                                    style="position:relative;padding-right:32px!important;padding:12px 16px; text-align:center; background:#FEFCE8; transition: background 0.2s;">
+                                                    style="position:relative;padding-inline-end:32px!important;padding:12px 16px; text-align:center; background:#FEFCE8; transition: background 0.2s;">
                                                     <x-eoffice::manajemen-praktikum.ui.grade-score-input :integer="true" model="r.laporan" label="Nilai laporan" :disabled="!$praktikum->is_active" />
                                                 <x-eoffice::manajemen-praktikum.ui.module-score-history :module-id="$modul->id" client-student="r.dp_id" score-key="laporan" :score-label="$praktikum->laporanLabel()" /></td>
                                                 <td class="mp-grade-history-cell col-resp mp-bulk-grade-cell" :class="{ 'is-selected': isCellSelected(r, 'responsi') }"
                                                     @mousedown="startBulkSelection(r, 'responsi')"
                                                     @mouseenter="updateBulkSelection(r, 'responsi')"
-                                                    style="position:relative;padding-right:32px!important;padding:12px 16px; border-right:1px solid #DFE1E7; text-align:center; background:#FFF7ED; transition: background 0.2s;">
+                                                    style="position:relative;padding-inline-end:32px!important;padding:12px 16px; border-inline-end:1px solid #DFE1E7; text-align:center; background:#FFF7ED; transition: background 0.2s;">
                                                     <x-eoffice::manajemen-praktikum.ui.grade-score-input :integer="true" model="r.responsi" label="Nilai responsi" :disabled="!$praktikum->is_active" />
                                                 <x-eoffice::manajemen-praktikum.ui.module-score-history :module-id="$modul->id" client-student="r.dp_id" score-key="responsi" score-label="Responsi" /></td>
 
@@ -631,11 +631,11 @@ assessmentOptions() {
                                                 <td style="padding:12px 16px;">
                                                     <input type="text" x-model="r.keterangan" @input="markDirty()"
                                                         placeholder="Opsional..."
-                                                        style="width:100px; padding:6px 8px; border:1px solid #DFE1E7; border-radius:6px; font-size:13px; background:#fff;">
+                                                        style="inline-size:100px; padding:6px 8px; border:1px solid #DFE1E7; border-radius:6px; font-size:13px; background:#fff;">
                                                 </td>
 
                                                 <td class="group-hover:bg-gray-50 transition-all"
-                                                    style="padding:12px 16px;text-align:center;color:#0D0D12;font-size:13px;font-weight:600;border-left:1px solid #DFE1E7;"
+                                                    style="padding:12px 16px;text-align:center;color:#0D0D12;font-size:13px;font-weight:600;border-inline-start:1px solid #DFE1E7;"
                                                     x-data="{
                                                                                                 get rataRata() {
                                                                                                     let b_tp = {{ $praktikum->bobot_tp ?? 10 }};
@@ -680,12 +680,12 @@ sum += Object.entries(extraWeights).reduce((sum,[key,w])=>sum+Number(r[key]||0)*
                                     x-transition:leave-start="opacity-100"
                                     x-transition:leave-end="opacity-0"
                                     style="position:fixed; inset:0; z-index:1000; display:block; background:rgba(15,23,42,0.55);">
-                                    <div
-                                        style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:calc(100% - 40px); max-width:480px; background:#fff; border:1px solid #DFE1E7; border-radius:14px; box-shadow:0 20px 50px rgba(15,23,42,0.22); overflow:visible;">
-                                        <div style="padding:20px 22px; border-bottom:1px solid #DFE1E7; display:flex; justify-content:space-between; align-items:flex-start; gap:16px;">
+                                    <div class="mp-assessment-dialog" role="dialog" aria-modal="true" aria-label="Isi Nilai Terpilih"
+                                        style="position:absolute; inset-block-start:50%; inset-inline-start:50%; transform:translate(-50%, -50%); inline-size:calc(100% - 40px); max-inline-size:480px; background:#fff; border:1px solid #DFE1E7; border-radius:14px; box-shadow:0 20px 50px rgba(15,23,42,0.22); overflow:visible;">
+                                        <div style="padding:20px 22px; border-block-end:1px solid #DFE1E7; display:flex; justify-content:space-between; align-items:flex-start; gap:16px;">
                                             <div>
                                                 <div style="font-size:18px; font-weight:700; color:#0D0D12;">Isi Nilai Terpilih</div>
-                                                <div style="font-size:13px; color:#666D80; margin-top:4px;">
+                                                <div style="font-size:13px; color:#666D80; margin-block-start:4px;">
                                                     Atur kolom penilaian, nomor mahasiswa, dan nilai yang akan diterapkan.
                                                 </div>
                                             </div>
@@ -693,7 +693,7 @@ sum += Object.entries(extraWeights).reduce((sum,[key,w])=>sum+Number(r[key]||0)*
                                         <form @submit.prevent="applyBulkValue()">
                                             <div style="padding:22px; display:flex; flex-direction:column; gap:18px;">
                                                 <div>
-                                                    <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-bottom:8px;">Kolom Penilaian <span style="color:#E11D48;">*</span></label>
+                                                    <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-block-end:8px;">Kolom Penilaian <span style="color:#E11D48;">*</span></label>
                                                     <div style="display:flex; flex-direction:column; gap:8px;">
                                                         <template x-for="(field, fieldIndex) in bulkGradeFields" :key="fieldIndex">
                                                             <div x-data="{ assessmentOpen: false }" style="position:relative; display:flex; align-items:flex-start; gap:10px;">
@@ -732,7 +732,7 @@ sum += Object.entries(extraWeights).reduce((sum,[key,w])=>sum+Number(r[key]||0)*
                                                                     </div>
                                                                 </div>
                                                                 <button type="button" @click="removeAssessmentField(fieldIndex)" aria-label="Hapus kolom penilaian"
-                                                                    style="appearance:none; width:46px; height:46px; flex:0 0 46px; display:flex; align-items:center; justify-content:center; border:1px solid #FECDD3; border-radius:9px; background:#FFF1F2; color:#E11D48; cursor:pointer;" class="mp-delete-button" title="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
+                                                                    style="appearance:none; inline-size:46px; block-size:46px; flex:0 0 46px; display:flex; align-items:center; justify-content:center; border:1px solid #FECDD3; border-radius:9px; background:#FFF1F2; color:#E11D48; cursor:pointer;" class="mp-delete-button" title="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
                                                             </div>
                                                         </template>
                                                     </div>
@@ -745,24 +745,24 @@ sum += Object.entries(extraWeights).reduce((sum,[key,w])=>sum+Number(r[key]||0)*
                                                             <span>Tambah Kolom Penilaian</span>
                                                         </div>
                                                     </template>
-                                                    <div style="margin-top:6px; text-align:right; font-size:12px; color:#666D80;">Maksimal {{ count($praktikum->moduleWeights()) }} kolom penilaian</div>
-                                                    <div x-show="bulkGradeFields.length === 0" style="margin-top:7px; font-size:12px; color:#BE123C;">Tambahkan minimal satu kolom penilaian.</div>
+                                                    <div style="margin-block-start:6px; text-align:end; font-size:12px; color:#666D80;">Maksimal {{ count($praktikum->moduleWeights()) }} kolom penilaian</div>
+                                                    <div x-show="bulkGradeFields.length === 0" style="margin-block-start:7px; font-size:12px; color:#BE123C;">Tambahkan minimal satu kolom penilaian.</div>
                                                     </div>
 
                                                 <div>
-                                                    <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-bottom:8px;">No Dipilih <span style="color:#E11D48;">*</span></label>
+                                                    <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-block-end:8px;">No Dipilih <span style="color:#E11D48;">*</span></label>
                                                     <input type="text" x-model="bulkSelectedNumbers" @input="bulkSelectionError = ''"
                                                         required placeholder="Contoh: 1-10 atau 1-5, 8, 10-12"
-                                                        class="mp-input" style="width:100%; height:44px; font-size:13px;">
-                                                    <div style="font-size:12px; color:#666D80; margin-top:7px;">Gunakan tanda hubung untuk rentang dan koma untuk nomor terpisah.</div>
+                                                        class="mp-input" style="inline-size:100%; block-size:44px; font-size:13px;">
+                                                    <div style="font-size:12px; color:#666D80; margin-block-start:7px;">Gunakan tanda hubung untuk rentang dan koma untuk nomor terpisah.</div>
                                                 </div>
 
                                                 <div>
-                                                <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-bottom:8px;">Nilai <span style="color:#E11D48;">*</span></label>
+                                                <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-block-end:8px;">Nilai <span style="color:#E11D48;">*</span></label>
                                                 <input x-ref="bulkValueInput" type="number" x-model="bulkValue"
                                                     min="0" max="100" step="0.01" required placeholder="Masukkan nilai 0-100"
-                                                    class="mp-input" style="width:100%; height:44px; font-size:13px;">
-                                                <div style="font-size:12px; color:#666D80; margin-top:7px;">Gunakan angka antara 0 sampai 100.</div>
+                                                    class="mp-input" style="inline-size:100%; block-size:44px; font-size:13px;">
+                                                <div style="font-size:12px; color:#666D80; margin-block-start:7px;">Gunakan angka antara 0 sampai 100.</div>
                                                 </div>
 
                                                 <div x-show="bulkSelectionError" x-text="bulkSelectionError"
@@ -770,9 +770,9 @@ sum += Object.entries(extraWeights).reduce((sum,[key,w])=>sum+Number(r[key]||0)*
                                             </div>
                                             <div class="mp-modal-footer" style="border-radius:0 0 14px 14px;">
                                                 <button type="button" class="mp-btn secondary" @click="cancelBulkInput()"
-                                                    style="height:38px; padding:0 16px; border:1px solid #DFE1E7; border-radius:8px; background:#fff; color:#353849; font-size:13px; font-weight:600;">Batal</button>
+                                                    style="block-size:38px; padding:0 16px; border:1px solid #DFE1E7; border-radius:8px; background:#fff; color:#353849; font-size:13px; font-weight:600;">Batal</button>
                                                 <button type="submit" class="mp-btn"
-                                                    style="height:38px; padding:0 16px; border:1px solid #0B266E; border-radius:8px; background:#0B266E; color:#fff; font-size:13px; font-weight:600;">Terapkan Nilai</button>
+                                                    style="block-size:38px; padding:0 16px; border:1px solid #0B266E; border-radius:8px; background:#0B266E; color:#fff; font-size:13px; font-weight:600;">Terapkan Nilai</button>
                                             </div>
                                         </form>
                                     </div>
@@ -785,7 +785,7 @@ sum += Object.entries(extraWeights).reduce((sum,[key,w])=>sum+Number(r[key]||0)*
                     <div style="padding:48px 24px; text-align:center;">
                         <x-eoffice::manajemen-praktikum.ui.empty-icon name="medal" />
                         <div style="font-size:14px; font-weight:500; color:#353849;">Belum ada modul.</div>
-                        <div style="font-size:13px; color:#666D80; margin-top:4px;">Anda belum di-assign modul apapun.</div>
+                        <div style="font-size:13px; color:#666D80; margin-block-start:4px;">Anda belum di-assign modul apapun.</div>
                     </div>
                 @endforelse
                 <x-eoffice::manajemen-praktikum.ui.tugas-akhir-card :praktikum="$praktikum" :students="$daftarPraktikan" role="asprak" section="nilai" />
@@ -819,7 +819,7 @@ sum += Object.entries(extraWeights).reduce((sum,[key,w])=>sum+Number(r[key]||0)*
                             this.isSaving=true;
                             try {
                                 const jobs=[];
-                                const fields=@js(array_keys($praktikum->moduleTaskTypes()));
+                                const fields=JSON.parse(this.$el.dataset.taskFields);
                                 for(const [id,getRows] of Object.entries(this.modulesDataRetrievers)){
                                     const rows=getRows();if(this.snapshot(rows)===this.moduleInitial[id])continue;
                                     const baseline=JSON.parse(this.moduleInitial[id]);

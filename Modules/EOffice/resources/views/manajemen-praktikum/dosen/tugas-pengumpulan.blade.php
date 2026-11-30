@@ -8,12 +8,12 @@
     $jenisLabel = $tugas->jenisLabel();
     $praktikum = $tugas->modul?->praktikum;
 @endphp
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? $tugas->modul?->praktikum ?? null" :pageTitle="($praktikum?->nama ?? 'Praktikum') . ' / ' . $jenisLabel . ' / Pengumpulan Tugas'">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-assessment-page mp-lms-page mp-lecturer-submissions-page" :breadcrumbPraktikum="$praktikum ?? $tugas->modul?->praktikum ?? null" :pageTitle="($praktikum?->nama ?? 'Praktikum') . ' / ' . $jenisLabel . ' / Pengumpulan Tugas'">
 
     {{-- Header --}}
-    <div class="mp-page-header">
+    <div class="mp-page-header mp-lecturer-submissions-header">
         <div>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-block-end:4px;">
                 <h1 class="mp-page-title">{{ $tugas->judul }}</h1>
             </div>
             <p class="mp-page-sub">{{ $tugas->modul?->nama }} &ndash; {{ $praktikum?->nama }}</p>
@@ -25,7 +25,7 @@
     </div>
 
     {{-- Info Section (Stat Cards) --}}
-    <div class="mp-stats-grid cols-4" style="margin-bottom:24px;">
+    <div class="mp-stats-grid cols-4" style="margin-block-end:24px;">
         @php
             $totalMhs = method_exists($praktikans, 'total') ? $praktikans->total() : $praktikans->count();
 
@@ -38,7 +38,7 @@
         {{-- 1. Sudah Dikumpul --}}
         <div class="mp-stat"
             style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon green">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -57,7 +57,7 @@
         {{-- 2. Menunggu Penilaian --}}
         <div class="mp-stat"
             style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon yellow">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -76,7 +76,7 @@
         {{-- 3. Sudah Dinilai --}}
         <div class="mp-stat"
             style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon sky">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -98,7 +98,7 @@
         {{-- 4. Belum Mengumpulkan --}}
         <div class="mp-stat"
             style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon"
                     style="background:var(--c-bg-subtle, #F3F4F6); color:var(--c-fg-muted, #666D80);">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -175,26 +175,26 @@
                 }
             @endphp
 
-            <div style="overflow-x:auto;">
+            <div class="mp-remaining-table-scroll" style="overflow-x:auto;">
                 <table class="mp-table"
-                    style="width:100%;border-collapse:collapse;min-width:1250px;font-size:13px;text-align:left;">
+                    style="inline-size:100%;border-collapse:collapse;min-inline-size:1250px;font-size:13px;text-align:start;">
                     <thead>
-                        <tr style="background:#F9FAFB;border-bottom:1px solid #DFE1E7;">
-                            <th class="mp-th text-left" style="padding:14px 16px;width:40px;">NO.</th>
-                            <th class="mp-th text-left" style="padding:14px 16px;width:200px;">Mahasiswa</th>
-                            <th class="mp-th text-left" style="padding:14px 16px;width:120px;">NIM</th>
+                        <tr style="background:#F9FAFB;border-block-end:1px solid #DFE1E7;">
+                            <th class="mp-th text-left" style="padding:14px 16px;inline-size:40px;">NO.</th>
+                            <th class="mp-th text-left" style="padding:14px 16px;inline-size:200px;">Mahasiswa</th>
+                            <th class="mp-th text-left" style="padding:14px 16px;inline-size:120px;">NIM</th>
                             <th class="mp-th text-center"
-                                style="padding:14px 16px;width:100px;border-left:1px solid #DFE1E7;border-right:1px solid #DFE1E7;">
+                                style="padding:14px 16px;inline-size:100px;border-inline-start:1px solid #DFE1E7;border-inline-end:1px solid #DFE1E7;">
                                 Kelompok</th>
                             <th class="mp-th text-center"
-                                style="padding:14px 16px;width:100px;border-right:1px solid #DFE1E7;">Shift</th>
-                            <th class="mp-th text-left" style="padding:14px 16px;width:150px;">Dokumen</th>
-                            <th class="mp-th text-left" style="padding:14px 16px;width:140px;">Waktu Submit</th>
-                            <th class="mp-th text-left" style="padding:14px 16px;width:110px;">Nilai</th>
-                            <th class="mp-th text-left" style="padding:14px 16px;width:90px;">Status</th>
-                            <th class="mp-th text-left" style="padding:14px 16px;width:90px;">Kirim Revisi</th>
-                            <th class="mp-th text-left" style="padding:14px 16px;width:150px;">Dokumen Revisi</th>
-                            <th class="mp-th text-left" style="padding:14px 16px;width:140px;">Waktu Submit Revisi</th>
+                                style="padding:14px 16px;inline-size:100px;border-inline-end:1px solid #DFE1E7;">Shift</th>
+                            <th class="mp-th text-left" style="padding:14px 16px;inline-size:150px;">Dokumen</th>
+                            <th class="mp-th text-left" style="padding:14px 16px;inline-size:140px;">Waktu Submit</th>
+                            <th class="mp-th text-left" style="padding:14px 16px;inline-size:110px;">Nilai</th>
+                            <th class="mp-th text-left" style="padding:14px 16px;inline-size:90px;">Status</th>
+                            <th class="mp-th text-left" style="padding:14px 16px;inline-size:90px;">Kirim Revisi</th>
+                            <th class="mp-th text-left" style="padding:14px 16px;inline-size:150px;">Dokumen Revisi</th>
+                            <th class="mp-th text-left" style="padding:14px 16px;inline-size:140px;">Waktu Submit Revisi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -211,17 +211,17 @@
                                 }
                                 $noUrut = method_exists($praktikans, 'currentPage') ? (($praktikans->currentPage() - 1) * $praktikans->perPage()) + $idx + 1 : $idx + 1;
                             @endphp
-                            <tr style="border-bottom:1px solid #EEF0F5;transition:background .1s;"
+                            <tr style="border-block-end:1px solid #EEF0F5;transition:background .1s;"
                                 onmouseover="this.style.background='#FAFBFC'" onmouseout="this.style.background=''">
                                 <td style="padding:14px 16px;vertical-align:middle;color:#808897;font-size:12px;">{{ $noUrut }}
                                 </td>
 
                                 {{-- Mahasiswa --}}
                                 <td style="padding:14px 16px;vertical-align:middle;">
-                                    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                                        <div class="mp-av yellow" style="width:34px;height:34px;flex-shrink:0;">
+                                    <div style="display:flex;align-items:center;gap:10px;min-inline-size:0;">
+                                        <div class="mp-av yellow" style="inline-size:34px;block-size:34px;flex-shrink:0;">
                                             {{ strtoupper(substr($pr->user?->name ?? 'M', 0, 2)) }}</div>
-                                        <div style="min-width:0;">
+                                        <div style="min-inline-size:0;">
                                             <div style="font-size:13px;font-weight:600;color:#0D0D12;">
                                                 {!! $pr->user?->name ?? '&ndash;' !!}</div>
                                             <div style="font-size:11px;color:#666D80;">{{ $pr->user?->email }}</div>
@@ -239,7 +239,7 @@
                                 {{-- KELOMPOK COLUMN with Dynamic Rowspan --}}
                                 @if($kelompokRowspan[$idx] > 0)
                                     <td rowspan="{{ $kelompokRowspan[$idx] }}"
-                                        style="padding:16px;text-align:center;vertical-align:middle;border-left:1px solid #DFE1E7;border-right:1px solid #DFE1E7;background:#FFF;font-size:18px;font-weight:700;color:#0D0D12;">
+                                        style="padding:16px;text-align:center;vertical-align:middle;border-inline-start:1px solid #DFE1E7;border-inline-end:1px solid #DFE1E7;background:#FFF;font-size:18px;font-weight:700;color:#0D0D12;">
                                         @if($pr->kelompok)
                                             {{ $pr->kelompok }}
                                         @else
@@ -251,7 +251,7 @@
                                 {{-- SHIFT COLUMN with Dynamic Rowspan --}}
                                 @if($shiftRowspan[$idx] > 0)
                                     <td rowspan="{{ $shiftRowspan[$idx] }}"
-                                        style="padding:16px;text-align:center;vertical-align:middle;border-right:1px solid #DFE1E7;background:#FFF;font-size:18px;font-weight:700;color:#0D0D12;">
+                                        style="padding:16px;text-align:center;vertical-align:middle;border-inline-end:1px solid #DFE1E7;background:#FFF;font-size:18px;font-weight:700;color:#0D0D12;">
                                         @if($pr->shift)
                                             {{ $pr->shift }}
                                         @else
@@ -271,14 +271,14 @@
                                                 @endphp
                                                 <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($fPath, 'eoffice', $fName) }}"
                                                     target="_blank"
-                                                    style="display:flex; align-items:center; padding:6px 10px; border:1px solid #DFE1E7; border-radius:6px; background:#fff; text-decoration:none; transition:border-color 0.2s; margin-bottom:4px;"
+                                                    style="display:flex; align-items:center; padding:6px 10px; border:1px solid #DFE1E7; border-radius:6px; background:#fff; text-decoration:none; transition:border-color 0.2s; margin-block-end:4px;"
                                                     onmouseover="this.style.borderColor='#0B266E'" onmouseout="this.style.borderColor='#DFE1E7'"
                                                     title="{{ $fName }}">
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-right:8px;">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-inline-end:8px;">
                                                         <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
                                                         <polyline points="13 2 13 9 20 9"></polyline>
                                                     </svg>
-                                                    <span style="font-size:11px; font-weight:500; color:#353849; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: 120px;">{{ $fName }}</span>
+                                                    <span style="font-size:11px; font-weight:500; color:#353849; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-inline-size: 120px;">{{ $fName }}</span>
                                                 </a>
                                             @endforeach
                                             
@@ -340,7 +340,7 @@
                                 {{-- Kirim Revisi (READ ONLY - Dosen hanya melihat info revisi) --}}
                                 <td style="padding:14px 16px;vertical-align:middle;">
                                     @if($p && ($p->file_revisi_asprak || $p->catatan_revisi))
-                                        <div style="padding:6px 8px;background:#FEF2F2;border:1px solid #FEE2E2;border-radius:6px;font-size:11px;width:100%;box-sizing:border-box;">
+                                        <div style="padding:6px 8px;background:#FEF2F2;border:1px solid #FEE2E2;border-radius:6px;font-size:11px;inline-size:100%;box-sizing:border-box;">
                                             @if($p->file_revisi_asprak)
                                                 @php 
                                                     $revFiles = json_decode($p->file_revisi_asprak, true);
@@ -356,7 +356,7 @@
                                                     @if($rPath)
                                                         <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($rPath, 'eoffice', $rName) }}"
                                                             target="_blank"
-                                                            style="font-weight:600;color:#95122B;text-decoration:none;display:block;word-break:break-all;margin-bottom:4px;"
+                                                            style="font-weight:600;color:#95122B;text-decoration:none;display:block;word-break:break-all;margin-block-end:4px;"
                                                             title="{{ $rName }}">
                                                             &#128196; {{ Str::limit($rName, 12) }}
                                                         </a>
@@ -364,7 +364,7 @@
                                                 @endforeach
                                             @endif
                                             @if($p->catatan_revisi)
-                                                <div style="color:#7C1028;font-style:italic;margin-top:2px;word-break:break-word;"
+                                                <div style="color:#7C1028;font-style:italic;margin-block-start:2px;word-break:break-word;"
                                                     title="{{ $p->catatan_revisi }}">&#128172;: {{ Str::limit($p->catatan_revisi, 25) }}
                                                 </div>
                                             @endif
@@ -385,14 +385,14 @@
                                                 @endphp
                                                 <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($fPath, 'eoffice', $fName) }}"
                                                     target="_blank"
-                                                    style="display:flex; align-items:center; padding:6px 10px; border:1px solid #DFE1E7; border-radius:6px; background:#fff; text-decoration:none; transition:border-color 0.2s; margin-bottom:4px;"
+                                                    style="display:flex; align-items:center; padding:6px 10px; border:1px solid #DFE1E7; border-radius:6px; background:#fff; text-decoration:none; transition:border-color 0.2s; margin-block-end:4px;"
                                                     onmouseover="this.style.borderColor='#0F6E56'" onmouseout="this.style.borderColor='#DFE1E7'"
                                                     title="{{ $fName }}">
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-right:8px;">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-inline-end:8px;">
                                                         <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
                                                         <polyline points="13 2 13 9 20 9"></polyline>
                                                     </svg>
-                                                    <span style="font-size:11px; font-weight:500; color:#353849; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: 120px;">{{ $fName }}</span>
+                                                    <span style="font-size:11px; font-weight:500; color:#353849; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-inline-size: 120px;">{{ $fName }}</span>
                                                 </a>
                                             @endforeach
                                             
@@ -430,7 +430,7 @@
             @endif
         </div>
     @else
-        <div class="mp-card" style="display:flex;align-items:center;justify-content:center;min-height:240px;padding:48px;">
+        <div class="mp-card" style="display:flex;align-items:center;justify-content:center;min-block-size:240px;padding:48px;">
             <div style="text-align:center;">
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#A4ABB8" stroke-width="1.5"
                     stroke-linecap="round" style="margin:0 auto 16px;display:block;opacity:0.6;">

@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StorePraktikumRequest extends FormRequest
 {
+    use Concerns\ValidatesPracticumName;
     public function authorize(): bool
     {
         return true;
@@ -14,17 +15,13 @@ class StorePraktikumRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'execution_period_id' => ['required','uuid',\Illuminate\Validation\Rule::exists('eo_prak_schedule_periods','id')->where(fn($query)=>$query->whereDate('ends_on','>=',today()))],
             'nama' => ['required', 'string', 'max:255'],
             'kode' => ['nullable', 'string', 'max:50'],
             'matkul_id' => [
                 'required',
                 'integer',
                 'exists:eo_prak_matkul_praktikum,id',
-                \Illuminate\Validation\Rule::unique('eo_prak_praktikum', 'matkul_id')->where(function ($query) {
-                    return $query->where('tahun_ajaran', $this->tahun_ajaran)
-                        ->where('semester', $this->semester ? ucfirst(strtolower($this->semester)) : null)
-                        ->whereNull('deleted_at');
-                }),
             ],
             'deskripsi' => ['nullable', 'string'],
             // dosen_ids & koor_id mengacu ke users.id yang bertipe bigint
@@ -43,15 +40,21 @@ class StorePraktikumRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        $this->merge(['status'=>'aktif']);
+        if (is_string($this->input('nama'))) $this->merge(['nama'=>$this->normalizePracticumName($this->input('nama'))]);
+        $period = is_string($this->input('execution_period_id')) && \Illuminate\Support\Str::isUuid($this->input('execution_period_id'))
+            ? \Modules\EOffice\Models\PracticumSchedulePeriod::find($this->input('execution_period_id')) : null;
+        $this->merge(['tahun_ajaran'=>$period?->tahun_ajaran,'semester'=>$period?->semester]);
         if ($this->has('semester')) {
-            $this->merge(['semester' => ucfirst(strtolower($this->semester))]);
+            $this->merge(['semester' => ucfirst(strtolower($this->semester ?? ''))]);
         }
     }
 
     public function messages(): array
     {
         return [
-            'matkul_id.unique' => 'Praktikum untuk Mata Kuliah ini sudah ada pada Tahun Ajaran dan Semester tersebut. Tidak boleh ada praktikum ganda.',
+            'execution_period_id.required' => 'Tetapkan dan pilih periode pelaksanaan terlebih dahulu.',
+            'execution_period_id.exists' => 'Pilih periode pelaksanaan yang belum berakhir.',
         ];
     }
 }
