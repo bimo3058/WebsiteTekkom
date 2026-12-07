@@ -87,7 +87,7 @@ class UserPeminjamanController extends Controller
             'tanggal_pinjam' => 'required|date',
             'jam_mulai' => 'required|date_format:H:i',
             'jam_selesai' => 'required|date_format:H:i|after:jam_mulai',
-            'file_berkas' => 'nullable|file|mimes:pdf|max:2048'
+            'file_berkas' => 'required|file|mimes:pdf|max:2048'
         ], [
             'ruangan_id.required' => 'Ruangan wajib dipilih.',
             'ruangan_id.exists' => 'Ruangan yang dipilih sedang dinonaktifkan atau tidak tersedia untuk peminjaman umum.',
@@ -154,12 +154,6 @@ class UserPeminjamanController extends Controller
                 ->withErrors(['Suspend' => 'Akun Anda sedang ditangguhkan dari layanan peminjaman ruangan. Alasan: ' . ($blacklist->alasan ?? 'Pelanggaran ketentuan')]);
         }
 
-        $filePath = null;
-        if ($request->hasFile('file_berkas')) {
-            // Upload ke Cloud Supabase
-            $filePath = app(\App\Services\SupabaseStorage::class)->upload($request->file('file_berkas'), 'eo_mr_berkas', 'eoffice');
-        }
-
         // Cek hari libur
         $isHoliday = TanggalLibur::where('tanggal', $request->tanggal_pinjam)->exists();
         if ($isHoliday) {
@@ -174,8 +168,8 @@ class UserPeminjamanController extends Controller
         }
 
         // Cek jam operasional
-        $jamBuka = Pengaturan::where('key', 'jam_buka')->value('value') ?? '08:00';
-        $jamTutup = Pengaturan::where('key', 'jam_tutup')->value('value') ?? '16:00';
+        $jamBuka = substr((string) (Pengaturan::where('key', 'jam_buka')->value('value') ?? '08:00'), 0, 5);
+        $jamTutup = substr((string) (Pengaturan::where('key', 'jam_tutup')->value('value') ?? '16:00'), 0, 5);
         if ($request->jam_mulai < $jamBuka || $request->jam_selesai > $jamTutup) {
             return redirect()->back()->withErrors("Jam peminjaman harus berada di dalam jam operasional ({$jamBuka} - {$jamTutup}).");
         }
@@ -196,8 +190,10 @@ class UserPeminjamanController extends Controller
                 ->withErrors(['Jam Terlewat' => 'Waktu mulai peminjaman tidak boleh menggunakan jam yang telah berlalu hari ini.']);
         }
 
+        $filePath = null;
+
         try {
-            DB::transaction(function () use ($request, $nomorTelepon, $filePath, $dayOfWeek) {
+            DB::transaction(function () use ($request, $nomorTelepon, &$filePath, $dayOfWeek) {
                 // 1. Pessimistic Lock: Gembok baris ruangan agar submit bersamaan di milidetik yang sama mengantre tertib
                 $ruangan = Ruangan::where('id', $request->ruangan_id)->lockForUpdate()->first();
                 if (!$ruangan || !$ruangan->is_active) {
@@ -205,9 +201,19 @@ class UserPeminjamanController extends Controller
                 }
 
                 // 2. Pengecekan Bentrok Jadwal Peminjaman (Global Checks) di dalam transaksi terkunci
+                // Mengunci jika sudah disetujui, atau masih menunggu milik user sendiri (cegah double-submit) / agenda akademik
                 $isConflict = Peminjaman::where('ruangan_id', $request->ruangan_id)
                     ->where('tanggal_pinjam', $request->tanggal_pinjam)
-                    ->whereIn('status', ['menunggu', 'disetujui'])
+                    ->where(function ($statusQ) {
+                        $statusQ->where('status', 'disetujui')
+                            ->orWhere(function ($pendingQ) {
+                                $pendingQ->where('status', 'menunggu')
+                                    ->where(function ($subQ) {
+                                        $subQ->where('user_id', auth()->id())
+                                            ->orWhereNotNull('source');
+                                    });
+                            });
+                    })
                     ->where(function ($query) use ($request) {
                         $query->where('jam_mulai', '<', $request->jam_selesai)
                             ->where('jam_selesai', '>', $request->jam_mulai);
@@ -215,7 +221,7 @@ class UserPeminjamanController extends Controller
                     ->exists();
 
                 if ($isConflict) {
-                    throw new \Exception('Mohon maaf, Ruangan tersebut telah lebih dulu dipesan atau sedang dalam proses antrean (menunggu persetujuan) pada rentang jam tersebut.');
+                    throw new \Exception('Mohon maaf, Ruangan tersebut telah lebih dulu disetujui, sedang diajukan untuk agenda akademik, atau Anda sudah memiliki pengajuan menunggu pada rentang jam tersebut.');
                 }
 
                 // 3. Pengecekan Bentrok Jadwal Internal (Akademik, Kuliah, Rapat)
@@ -246,7 +252,12 @@ class UserPeminjamanController extends Controller
                     throw new \Exception('Mohon maaf, ruangan terblokir secara otomatis karena terbentrok dengan Agenda Internal Kampus (Kategori: ' . $isInternalConflict->kategori . ').');
                 }
 
-                // 4. Simpan Pengajuan Peminjaman
+                // 4. Upload ke Cloud Supabase setelah seluruh validasi & cek bentrok lolos
+                if ($request->hasFile('file_berkas')) {
+                    $filePath = app(\App\Services\SupabaseStorage::class)->upload($request->file('file_berkas'), 'eo_mr_berkas', 'eoffice');
+                }
+
+                // 5. Simpan Pengajuan Peminjaman
                 Peminjaman::create([
                     'user_id' => auth()->id(),
                     'ruangan_id' => $request->ruangan_id,
@@ -267,6 +278,14 @@ class UserPeminjamanController extends Controller
                 ->with('success', $feedbackMsg);
 
         } catch (\Exception $e) {
+            if ($filePath) {
+                try {
+                    app(\App\Services\SupabaseStorage::class)->delete($filePath, 'eoffice');
+                } catch (\Throwable $cleanupEx) {
+                    // Abaikan error cleanup agar pesan error utama tetap tampil ke user
+                }
+            }
+
             return redirect()->back()
                 ->withInput()
                 ->withErrors(['Bentrok' => $e->getMessage()]);
@@ -329,7 +348,7 @@ class UserPeminjamanController extends Controller
 
         $user = auth()->user();
         $nim = $user->student?->student_number ?? $user->lecturer?->employee_number ?? $user->external_id ?? '-';
-        
+
         // Ambil nomor kontak dari profil pengguna jika tersedia
         $phone = '';
         if (!empty($user->whatsapp)) {
@@ -474,17 +493,17 @@ class UserPeminjamanController extends Controller
         $isOwner = (int) $booking->user_id === (int) $user->id;
         $isAdmin = method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['superadmin', 'admin_eoffice']);
 
-        if (! $isOwner && ! $isAdmin) {
+        if (!$isOwner && !$isAdmin) {
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk melihat dokumen ini.');
         }
 
-        if (! $booking->berkas_pendukung) {
+        if (!$booking->berkas_pendukung) {
             abort(404, 'Berkas pendukung tidak ditemukan.');
         }
 
         $file = $storage->download($booking->berkas_pendukung, 'eoffice');
 
-        if (! $file || empty($file['content'])) {
+        if (!$file || empty($file['content'])) {
             abort(404, 'File tidak ditemukan di server penyimpanan.');
         }
 
@@ -498,9 +517,9 @@ class UserPeminjamanController extends Controller
         $mimeType = $file['mime_type'] ?? 'application/pdf';
 
         return response($file['content'], 200, [
-            'Content-Type'        => $mimeType,
+            'Content-Type' => $mimeType,
             'Content-Disposition' => "inline; filename=\"{$fileName}\"",
-            'Cache-Control'       => 'private, max-age=3600',
+            'Cache-Control' => 'private, max-age=3600',
         ]);
     }
 
@@ -581,7 +600,12 @@ class UserPeminjamanController extends Controller
                     $date = $now->format('Y-m-d');
                     $time = $now->format('H:i:s');
 
-                    $isPast = ($peminjaman->tanggal_pinjam < $date) || ($peminjaman->tanggal_pinjam == $date && $peminjaman->jam_selesai <= $time);
+                    $tglPinjam = $peminjaman->tanggal_pinjam instanceof \Carbon\CarbonInterface
+                        ? $peminjaman->tanggal_pinjam->format('Y-m-d')
+                        : substr((string) $peminjaman->tanggal_pinjam, 0, 10);
+                    $jamSelesai = $peminjaman->jam_selesai ? substr((string) $peminjaman->jam_selesai, 0, 8) : '23:59:59';
+
+                    $isPast = ($tglPinjam < $date) || ($tglPinjam === $date && $jamSelesai <= $time);
 
                     if ($isPast) {
                         $url = route('eoffice.peminjaman.user.riwayat');
