@@ -66,6 +66,8 @@
                                 { name: 'admin_banksoal', label: 'Admin Bank Soal' },
                                 { name: 'admin_capstone', label: 'Admin Capstone' },
                                 { name: 'admin_eoffice', label: 'Admin E-Office' },
+                                { name: 'admin_praktikum', label: 'Admin Praktikum' },
+                                { name: 'koordinator_cerc', label: 'Koordinator CERC' },
                                 { name: 'admin_kemahasiswaan', label: 'Admin Kemahasiswaan' },
                             ],
                             get currentLabel() { return this.roles.find(r => r.name === this.selected)?.label || 'Semua Role'; }

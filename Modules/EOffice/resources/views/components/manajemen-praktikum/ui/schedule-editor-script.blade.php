@@ -16,9 +16,17 @@ window.practicumScheduleEditor=function(config){return {
         try{const stored=sessionStorage.getItem(this.calendarPositionKey);if(!stored)return;sessionStorage.removeItem(this.calendarPositionKey);const position=JSON.parse(stored),grid=document.querySelector('.mp-calendar-scroll');if(grid){grid.scrollLeft=position.left;grid.scrollTop=position.top;if(grid.dataset)grid.dataset.positionRestored='true';}}catch{}
     },
     get visiblePlans(){return this.plans},
+    periodFor(plan){return this.periods.find(p=>String(p.year??'').trim()===String(plan?.year??'').trim()&&String(p.semester??'').trim().toLowerCase()===String(plan?.semester??'').trim().toLowerCase())},
+    get practicumReadiness(){return Object.fromEntries(this.catalog.map(p=>{
+        const shifts=p.shifts.filter(s=>String(s.shift??'').trim()!==''&&Number(s.participants)>0).length,modules=p.modules.length;
+        const ready=p.grouping_ready===true&&shifts>0&&modules>0&&!!this.periodFor(p);
+        const missing=[];if(!p.grouping_ready||!shifts)missing.push('Pembagian kelompok/shift belum final');if(!modules)missing.push('Modul belum tersedia');
+        if(!this.periodFor(p))missing.push('Periode '+p.semester+' '+p.year+' belum tersedia');
+        return [p.id,{ready,counts:shifts+' shift · '+modules+' modul',description:missing.join(' · ')}];
+    }))},
     get payload(){const overrides=JSON.parse(JSON.stringify(this.saved.overrides||{}));
         if(this.kind==='new')for(const row of this.rows){const original=this.originalRows.find(r=>r.id===row.id);if(!original)continue;const key=row.praktikum_id+'|'+row.module_id+'|'+row.shift;for(const field of ['date','room_id','starts_at','ends_at'])if(String(row[field]??'')!==String(original[field]??'')){overrides[key]||={};overrides[key][field]=row[field];}}
-        const selected=this.plans.filter(p=>p.selected),period=selected.length?this.periods.find(p=>p.year===selected[0].year&&p.semester===selected[0].semester):this.periods.find(p=>p.id===this.periodId);
+        const selected=this.plans.filter(p=>p.selected),period=selected.length?this.periodFor(selected[0]):this.periods.find(p=>p.id===this.periodId);
         return {period_id:period?.id||'',reason:this.reason,...(this.kind==='new'?{plans:selected.map(p=>({praktikum_id:p.id,week_start:p.week_start,modules:p.modules,slots:p.slots})),overrides,excluded_meetings:[...(this.saved.excluded_meetings||[])]}:{meetings:this.rows.map(r=>({id:r.id,date:r.date,room_id:r.room_id,starts_at:r.starts_at,ends_at:r.ends_at}))})};
     },get dirty(){return JSON.stringify(this.payload)!==this.original},
     get editingMeeting(){return this.rows.find(row=>row.id===this.editingMeetingId)},
@@ -59,10 +67,10 @@ window.practicumScheduleEditor=function(config){return {
             Object.assign(row,{starts_at:this.slotStart,ends_at:this.slotEnd});
             this.slotOpen=false;this.$nextTick(()=>this.$refs?.draftForm?.requestSubmit());return;
         }
-        const plan=this.slotPlan,shift=plan?.slots.find(s=>String(s.shift)===String(this.slotShift)),period=this.periods.find(p=>p.year===plan?.year&&p.semester===plan?.semester);
+        const plan=this.slotPlan,shift=plan?.slots.find(s=>String(s.shift)===String(this.slotShift)),period=this.periodFor(plan);
         if(!plan){this.slotError='Pilih nama praktikum yang masih aktif.';return;}
         if(!/^[1-9][0-9]*$/.test(String(this.slotShift)) || !shift){this.slotError='Isi angka shift yang sesuai pembagian praktikan pada praktikum ini.';return;}
-        if(!period){this.slotError='Pengaturan jadwal praktikum ini belum lengkap. Hubungi Admin Praktikum untuk melengkapi batas pelaksanaan semester.';return;}
+        if(!period){this.slotError='Periode '+plan.semester+' '+plan.year+' belum tersedia untuk '+plan.name+'. Hubungi Admin Praktikum untuk menetapkan periode pelaksanaan. Periode harus sesuai tahun ajaran dan semester praktikum; pengaturan yang sudah ada untuk periode lain tidak digunakan.';return;}
         if(this.calendarSlot.date<period.start||this.calendarSlot.date>period.end){this.slotError='Tanggal slot berada di luar periode pelaksanaan. Pilih minggu lain atau sesuaikan periode.';return;}
         if(!this.slotStart||!this.slotEnd||this.slotStart>=this.slotEnd){this.slotError='Jam selesai harus setelah jam mulai.';return;}
         if(this.calendarSlot.availableSlots){let cursor=this.slotStart;for(const slot of [...this.calendarSlot.availableSlots].sort((a,b)=>a.start.localeCompare(b.start))){if(slot.end<=cursor)continue;if(slot.start>cursor)break;cursor=slot.end;if(cursor>=this.slotEnd)break;}if(cursor<this.slotEnd){this.slotError='Rentang jam melewati jadwal terpakai atau waktu yang tidak tersedia. Pilih jam lain.';return;}}

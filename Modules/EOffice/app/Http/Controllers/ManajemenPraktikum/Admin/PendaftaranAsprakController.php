@@ -2,7 +2,6 @@
 
 namespace Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin;
 
-use App\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Schema;
@@ -13,16 +12,16 @@ class PendaftaranAsprakController extends Controller
 {
     public function index(Request $request)
     {
-        $query = PendaftaranAsprak::with(['user.student', 'praktikum' => fn($q) => $q->withTrashed()])
+        $query = PendaftaranAsprak::with(['user.student', 'praktikum'])
+            ->whereHas('praktikum', fn ($q) => $q->where('status', 'aktif')->where('is_active', true))
             ->orderByDesc('created_at');
 
-        if ($request->routeIs('eoffice.manprak.cerc.*')) $query->whereHas('praktikum',fn($q)=>$q->where('is_active',true));
         if ($status = $request->input('status')) {
             $query->where('status', $status);
         }
 
         if ($search = $request->input('search')) {
-            $query->whereHas('user', fn($q) => $q->whereRaw('LOWER(name) like ?', ['%' . strtolower($search) . '%']));
+            $query->whereHas('user', fn($q) => $q->whereLike('name', '%' . $search . '%'));
         }
         if ($praktikumId = $request->input('praktikum_id')) {
             $query->where('praktikum_id', $praktikumId);
@@ -45,62 +44,30 @@ class PendaftaranAsprakController extends Controller
 
         $praktikumList = \Modules\EOffice\Models\Praktikum::with('matkul')
             ->where('status', 'aktif')
+            ->where('is_active', true)
             ->orderByDesc('created_at')
             ->get();
+
+        $registrationWindows = $request->routeIs('eoffice.manprak.cerc.*') && Schema::hasTable('eo_prak_periode_pendaftaran')
+            ? PeriodePendaftaran::with(['praktikum', 'dibukaOleh'])->latestOpenedForActivePracticums('asprak')
+                ->latest('dibuka_pada')->paginate(10, ['*'], 'windows_page')->withQueryString()
+            : null;
 
         return view('eoffice::manajemen-praktikum.admin.pendaftaran-asprak', compact(
             'pendaftaran',
             'praktikumList',
+            'registrationWindows',
             'namaBerkasTambahan'
         ));
     }
 
     public function approve(Request $request, int $id)
     {
-        abort_unless($request->user()?->hasAnyRole(['superadmin','admin_praktikum']),403);
-        $pendaftaran = PendaftaranAsprak::findOrFail($id);
-
-        if ($pendaftaran->status !== 'pending') {
-            return back()->with('error', 'Pendaftaran ini sudah diproses.');
-        }
-        if ($pendaftaran->status_koor !== 'disetujui') {
-            return back()->with('error', 'Pendaftaran belum disetujui oleh Koordinator.');
-        }
-
-        $pendaftaran->update(['status' => 'approved']);
-
-        // Assign role asprak ke user
-        $user     = $pendaftaran->user;
-        $roleAsprak = Role::where('name', 'asprak')->where('module', 'eoffice')->first();
-
-        if ($user && $roleAsprak) {
-            $user->roles()->syncWithoutDetaching([$roleAsprak->id]);
-        }
-
-        // Tambahkan ke asprak_praktikum
-        \Modules\EOffice\Models\AsprakPraktikum::firstOrCreate([
-            'praktikum_id' => $pendaftaran->praktikum_id,
-            'user_id'      => $pendaftaran->user_id,
-            'role' => 'asprak',
-        ]);
-
-        return back()->with('success', "Pendaftaran asprak {$user?->name} berhasil diterima.");
+        abort(403, 'Keputusan akhir pendaftaran dikelola Koordinator CERC.');
     }
 
     public function reject(Request $request, int $id)
     {
-        abort_unless($request->user()?->hasAnyRole(['superadmin','admin_praktikum']),403);
-        $pendaftaran = PendaftaranAsprak::findOrFail($id);
-
-        if ($pendaftaran->status !== 'pending') {
-            return back()->with('error', 'Pendaftaran ini sudah diproses.');
-        }
-
-        $pendaftaran->update([
-            'status'           => 'rejected',
-            'alasan_penolakan' => $request->input('alasan_penolakan'),
-        ]);
-
-        return back()->with('success', "Pendaftaran asprak {$pendaftaran->user?->name} ditolak.");
+        abort(403, 'Keputusan akhir pendaftaran dikelola Koordinator CERC.');
     }
 }

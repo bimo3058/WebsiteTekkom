@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Daftar Dosen">
+<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" contentClass="mp-directory-page mp-admin-lecturer-directory" pageTitle="Daftar Dosen">
 
 {{-- ════════════════════════════════════════════
      PAGE HEADER
@@ -20,19 +20,19 @@
         <form id="filter-dosen-form" method="GET" action="{{ url()->current() }}#daftar-dosen" class="flex flex-wrap gap-3 items-center flex-1">
             
             {{-- Search --}}
-            <div class="relative flex-1 min-w-[200px] max-w-md">
+            <div class="relative flex-1 min-w-50 max-w-md">
                 <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
                 <input type="text" name="search" value="{{ request('search') }}"
                        placeholder="Cari nama / email / NIP..."
-                       class="w-full pl-9 pr-3 py-2 text-[13px] border border-[#DFE1E7] rounded-[8px] focus:outline-none focus:border-[#0B266E]"
+                       class="w-full pl-9 pr-3 py-2 text-[13px] border border-[#DFE1E7] rounded-lg focus:outline-none focus:border-[#0B266E]"
                        onchange="this.form.submit()">
             </div>
 
             @if(request()->filled('search'))
             <a href="{{ route('eoffice.manprak.admin.dosen.index') }}"
-               class="mp-btn secondary md px-4" style="height:35px;">Reset</a>
+               class="mp-btn secondary md px-4" style="block-size:35px;">Reset</a>
             @endif
         </form>
     </div>
@@ -61,8 +61,8 @@
             </div>
 
             {{-- Nama --}}
-            <div class="flex items-center gap-[10px] min-w-0 pr-3">
-                <div class="mp-av violet flex-shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0 pr-3">
+                <div class="mp-av violet shrink-0">
                     {{ strtoupper(substr($user?->name ?? 'D', 0, 2)) }}
                 </div>
                 <div class="min-w-0">

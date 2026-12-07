@@ -6,20 +6,24 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\EOffice\Models\Praktikum;
 
+use Modules\EOffice\Services\ManajemenPraktikum\PracticumListQuery;
+
 class PraktikumController extends Controller
 {
     /**
      * Menampilkan daftar semua praktikum yang diampu oleh Dosen.
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
 
-        $praktikums = Praktikum::with(['dosens', 'koordinator', 'modul', 'asistenPraktikum'])
+        $query = Praktikum::with(['dosens', 'koordinator', 'modul', 'asistenPraktikum'])
             ->whereHas('dosens', fn($q) => $q->where('users.id', $user->id))
             ->withCount(['daftarPraktikan', 'modul', 'asprakPraktikum'])
+;
+        $praktikums = PracticumListQuery::apply($query, $request, true)
             ->orderByDesc('created_at')
-            ->get();
+            ->orderBy('id')->paginate(PracticumListQuery::perPage($request))->withQueryString();
 
         $currentYear = now()->year;
         $currentSemester = now()->month <= 6 ? 'Genap' : 'Ganjil';
@@ -48,7 +52,9 @@ class PraktikumController extends Controller
         // Load pengumumans for this praktikum (hanya manual/non-sistem)
         $pengumumans = \Modules\EOffice\Models\Pengumuman::where('praktikum_id', $id)
             ->whereNull('tipe_sistem')
+            ->where('is_published', true)
             ->with(['user'])
+            ->pinnedFirst()
             ->orderByDesc('created_at')
             ->paginate(10);
 

@@ -74,6 +74,7 @@ class EofficeRoomIntegrationTest extends TestCase
             $t->text('alasan_penolakan')->nullable();
             $t->timestamp('waktu_approval')->nullable();
             $t->timestamps();
+            $t->softDeletes();
         });
         Schema::create('eo_mr_jadwal_internal', function (Blueprint $t) {
             $t->uuid('id')->primary();

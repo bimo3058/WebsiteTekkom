@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Mata Kuliah Praktikum">
+<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" contentClass="mp-course-directory-page" pageTitle="Mata Kuliah Praktikum">
 
 {{-- ════════════════════════════════════════════
      PAGE HEADER
@@ -16,17 +16,17 @@
 <div id="daftar-matkul" class="mp-card mt-2">
 
     {{-- Toolbar: Search + Filter + Button Tambah --}}
-    <div class="p-4 border-b border-[#DFE1E7] bg-white flex flex-wrap gap-3 items-center justify-between">
+    <div class="mp-course-toolbar p-4 border-b border-[#DFE1E7] bg-white flex flex-wrap gap-3 items-center justify-between">
         <form id="filter-matkul-form" method="GET" class="flex flex-wrap gap-3 items-center flex-1">
 
             {{-- Search --}}
-            <div class="relative flex-1 min-w-[200px]">
+            <div class="mp-course-search relative flex-1 min-w-50">
                 <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
                 <input type="text" name="search" value="{{ request('search') }}"
                        placeholder="Cari kode atau nama mata kuliah..."
-                       class="w-full pl-9 pr-3 py-2 text-[13px] border border-[#DFE1E7] rounded-[8px] focus:outline-none focus:border-[#0B266E]"
+                       class="w-full pl-9 pr-3 py-2 text-[13px] border border-[#DFE1E7] rounded-lg focus:outline-none focus:border-[#0B266E]"
                        onchange="this.form.submit()">
             </div>
 
@@ -48,14 +48,14 @@
 
             @if(request()->hasAny(['search','semester']))
             <a href="{{ route('eoffice.manprak.admin.matkul-praktikum.index') }}"
-               class="mp-btn secondary md px-4" style="height:35px;">Reset</a>
+               class="mp-btn secondary md px-4" style="block-size:35px;">Reset</a>
             @endif
         </form>
 
         {{-- Tambah Matkul Button --}}
-        <div class="flex-shrink-0 border-l border-[#DFE1E7] pl-4">
+        <div class="mp-course-actions shrink-0 border-l border-[#DFE1E7] pl-4">
             <button onclick="window.dispatchEvent(new CustomEvent('open-tambah-modal'))"
-                    class="mp-btn primary md" style="height:35px;">
+                    class="mp-btn primary md" style="block-size:35px;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Tambah Mata Kuliah
             </button>
@@ -121,7 +121,7 @@
             {{-- Aksi --}}
             <div class="flex items-center justify-center gap-1.5">
                 <x-eoffice::manajemen-praktikum.ui.action-menu>
-                <button onclick="openEdit({{ $mk->id }}, '{{ addslashes($mk->kode) }}', '{{ addslashes($mk->nama) }}', {{ $mk->sks }}, {{ $mk->semester ?? 'null' }})"
+                <button data-course="{{ json_encode([$mk->id, $mk->kode, $mk->nama, $mk->sks, $mk->semester]) }}" onclick="openEdit(...JSON.parse(this.dataset.course))"
                         class="flex items-center justify-center w-8 h-8 rounded-lg border border-[#DFE1E7] bg-white text-[#666D80] hover:bg-[#F6F8FA] hover:text-[#0B266E] transition-colors"
                         title="Edit Mata Kuliah">
                     <span>Edit Mata Kuliah</span>
@@ -131,11 +131,11 @@
                     </svg>
                 </button>
                 <form method="POST" action="{{ route('eoffice.manprak.admin.matkul-praktikum.destroy', $mk->id) }}"
-                      onsubmit="return confirm('Hapus mata kuliah {{ addslashes($mk->nama) }}?')" class="inline">
+                      onsubmit="return confirm('Hapus mata kuliah ini?')" class="inline">
                     @csrf @method('DELETE')
                     <button type="submit"
-                            class="mp-delete-button flex items-center justify-center w-8 h-8 rounded-lg border border-[#FADAE1] bg-[#FFF5F5] text-[#DF1C41] hover:bg-[#FEE2E2] transition-colors"
-                            title="Hapus Mata Kuliah" aria-label="Hapus Mata Kuliah"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
+                            class="destructive"
+                            title="Hapus Mata Kuliah" aria-label="Hapus Mata Kuliah"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /><span>Hapus Mata Kuliah</span></button>
                 </form>
                 </x-eoffice::manajemen-praktikum.ui.action-menu>
             </div>
@@ -160,7 +160,7 @@
      id="modal-tambah" 
      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 transition-all duration-300"
      x-show="open" style="display: none;" x-cloak>
-    <div class="bg-white rounded-[16px] w-full max-w-md mx-4 shadow-2xl overflow-visible" @click.away="open = false" x-show="open"
+    <div role="dialog" aria-modal="true" aria-label="Tambah Mata Kuliah" tabindex="-1" @keydown.escape.window="open = false" class="bg-white rounded-2xl w-full max-w-md mx-4 shadow-2xl overflow-visible" @click.away="open = false" x-show="open"
          x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
          x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
         <div class="px-6 py-4 border-b border-[#DFE1E7]">
@@ -189,10 +189,10 @@
                     <div x-data="{ dropdownOpen: false, selected: '' }" class="relative w-full text-left" @click.away="dropdownOpen = false">
                         <input type="hidden" name="semester" x-model="selected" required>
                         <button type="button" @click="dropdownOpen = !dropdownOpen"
-                                class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
+                                class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-lg"
                                 :class="dropdownOpen ? 'border-[#0B266E] bg-[#EEF1FA] text-[#0B266E]' : 'border-[#DFE1E7] bg-white text-[#353849] hover:bg-[#F6F8FA]'">
                             <span x-text="selected ? 'Semester ' + selected : '— Pilih Semester —'" class="truncate pr-2" :class="!selected ? 'text-[#94A3B8]' : ''"></span>
-                            <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0" 
+                            <svg class="w-4 h-4 transition-transform duration-200 shrink-0"
                                  :class="{'rotate-180': dropdownOpen, 'text-[#0B266E]': dropdownOpen, 'text-[#666D80]': !dropdownOpen}" 
                                  viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="6 9 12 15 18 9"></polyline>
@@ -205,13 +205,13 @@
                              x-transition:leave="transition ease-in duration-75"
                              x-transition:leave-start="opacity-100 scale-100"
                              x-transition:leave-end="opacity-0 scale-95"
-                             class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-[250px] overflow-y-auto">
+                             class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-62.5 overflow-y-auto">
                             @for($s = 1; $s <= 8; $s++)
-                                <label class="flex items-center justify-between px-3 py-2.5 rounded-[6px] cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
+                                <label class="flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
                                        :class="selected == '{{ $s }}' ? 'bg-[#F6F8FA] text-[#0B266E] font-medium' : 'text-[#353849] hover:bg-[#F6F8FA]'">
                                     <input type="radio" value="{{ $s }}" x-model="selected" @change="dropdownOpen = false" class="hidden">
                                     <span class="truncate">Semester {{ $s }}</span>
-                                    <svg x-show="selected == '{{ $s }}'" class="w-4 h-4 flex-shrink-0 text-[#0B266E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <svg x-show="selected == '{{ $s }}'" class="w-4 h-4 shrink-0 text-[#0B266E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                                         <polyline points="20 6 9 17 4 12"></polyline>
                                     </svg>
                                 </label>
@@ -237,7 +237,7 @@
      id="modal-edit" 
      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 transition-all duration-300"
      x-show="open" style="display: none;" x-cloak>
-    <div class="bg-white rounded-[16px] w-full max-w-md mx-4 shadow-2xl overflow-visible" @click.away="open = false" x-show="open"
+    <div role="dialog" aria-modal="true" aria-label="Edit Mata Kuliah" tabindex="-1" @keydown.escape.window="open = false" class="bg-white rounded-2xl w-full max-w-md mx-4 shadow-2xl overflow-visible" @click.away="open = false" x-show="open"
          x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
          x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
         <div class="px-6 py-4 border-b border-[#DFE1E7]">
@@ -266,10 +266,10 @@
                          class="relative w-full text-left" @click.away="dropdownOpen = false">
                         <input type="hidden" name="semester" x-model="selected" required>
                         <button type="button" @click="dropdownOpen = !dropdownOpen"
-                                class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
+                                class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-lg"
                                 :class="dropdownOpen ? 'border-[#0B266E] bg-[#EEF1FA] text-[#0B266E]' : 'border-[#DFE1E7] bg-white text-[#353849] hover:bg-[#F6F8FA]'">
                             <span x-text="selected ? 'Semester ' + selected : '— Pilih Semester —'" class="truncate pr-2" :class="!selected ? 'text-[#94A3B8]' : ''"></span>
-                            <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0" 
+                            <svg class="w-4 h-4 transition-transform duration-200 shrink-0"
                                  :class="{'rotate-180': dropdownOpen, 'text-[#0B266E]': dropdownOpen, 'text-[#666D80]': !dropdownOpen}" 
                                  viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="6 9 12 15 18 9"></polyline>
@@ -282,13 +282,13 @@
                              x-transition:leave="transition ease-in duration-75"
                              x-transition:leave-start="opacity-100 scale-100"
                              x-transition:leave-end="opacity-0 scale-95"
-                             class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-[250px] overflow-y-auto">
+                             class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-62.5 overflow-y-auto">
                             @for($s = 1; $s <= 8; $s++)
-                                <label class="flex items-center justify-between px-3 py-2.5 rounded-[6px] cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
+                                <label class="flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
                                        :class="selected == '{{ $s }}' ? 'bg-[#F6F8FA] text-[#0B266E] font-medium' : 'text-[#353849] hover:bg-[#F6F8FA]'">
                                     <input type="radio" value="{{ $s }}" x-model="selected" @change="dropdownOpen = false" class="hidden">
                                     <span class="truncate">Semester {{ $s }}</span>
-                                    <svg x-show="selected == '{{ $s }}'" class="w-4 h-4 flex-shrink-0 text-[#0B266E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <svg x-show="selected == '{{ $s }}'" class="w-4 h-4 shrink-0 text-[#0B266E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                                         <polyline points="20 6 9 17 4 12"></polyline>
                                     </svg>
                                 </label>

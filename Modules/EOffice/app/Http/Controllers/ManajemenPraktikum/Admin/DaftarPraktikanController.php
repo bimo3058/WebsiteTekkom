@@ -5,6 +5,7 @@ namespace Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Auth;
 use Modules\EOffice\Models\DaftarPraktikan;
 use Modules\EOffice\Models\Praktikum;
 
@@ -27,8 +28,8 @@ class DaftarPraktikanController extends Controller
             ->where('praktikum_id', $praktikumId);
 
         if ($search) {
-            $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%"));
+            $query->whereHas('user', fn($q) => $q->whereLike('name', "%{$search}%")
+                ->orWhereLike('email', "%{$search}%"));
         }
 
         $praktikans = $query->paginate(max(1, min(100, request()->integer('per_page', 20))))->withQueryString();
@@ -101,8 +102,15 @@ class DaftarPraktikanController extends Controller
             $result = app(\Modules\EOffice\Services\PraktikanImportService::class)->import($praktikum->id, $rows);
             $key='participant_import_reports.'.$praktikum->id;
             if (empty($result['issues'])) {
-                $request->session()->forget($key);
-                return back()->with('success','Semua praktikan sudah terdaftar');
+                return back()->with('success',$request->session()->has($key)
+                    ? 'Impor terbaru selesai tanpa masalah. Hasil pemeriksaan sebelumnya tetap tersedia sampai ditandai selesai.'
+                    : 'Semua praktikan sudah terdaftar');
+            }
+            $previous=$request->session()->get($key);
+            if (!empty($previous['issues'])) {
+                $result['added']+=(int)($previous['added']??0);
+                $result['duplicate']+=(int)($previous['duplicate']??0);
+                $result['issues']=collect(array_merge($previous['issues'],$result['issues']))->unique(fn($issue)=>json_encode($issue))->values()->all();
             }
             $result['token']=(string)\Illuminate\Support\Str::uuid();
             $request->session()->put($key,$result);
@@ -118,13 +126,62 @@ class DaftarPraktikanController extends Controller
      */
     public function destroy(string $id)
     {
-        DaftarPraktikan::findOrFail($id)->delete();
+        abort_unless(\Illuminate\Support\Str::isUuid($id),404);
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+                $candidate=DaftarPraktikan::findOrFail($id);
+                $practicum=Praktikum::lockForUpdate()->findOrFail($candidate->praktikum_id);
+                $participant=DaftarPraktikan::lockForUpdate()->findOrFail($id);
+                $participant->delete();
+                \App\Services\AuditLogger::log('eoffice','DELETE','Menghapus praktikan dari praktikum',$practicum,
+                    ['praktikan_id'=>$id],['praktikum_id'=>$practicum->id],Auth::id());
+            });
+        } catch (\Illuminate\Database\QueryException $exception) {
+            $this->handleDeleteConstraint($exception);
+        }
 
         return back()->with('success', 'Praktikan berhasil dihapus dari daftar.');
     }
 
+    public function destroyAll(Request $request, string $id)
+    {
+        /** @var User|null $actor */
+        $actor=Auth::user();
+        abort_unless($actor?->hasAnyRole(['admin_praktikum','superadmin']),403);
+        abort_unless(\Illuminate\Support\Str::isUuid($id),404);
+        $data=$request->validate(['confirmed'=>'required|accepted','expected_count'=>'required|integer|min:1']);
+        try {
+        $count=\Illuminate\Support\Facades\DB::transaction(function () use ($id,$data) {
+            $praktikum=Praktikum::lockForUpdate()->findOrFail($id);
+            $participants=DaftarPraktikan::where('praktikum_id',$id)->lockForUpdate()->get();
+            if($participants->count()!==(int)$data['expected_count']) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['praktikan'=>'Jumlah praktikan berubah. Muat ulang halaman sebelum menghapus.']);
+            }
+            foreach($participants as $participant)$participant->delete();
+            $praktikum->update(['draft_pembagian'=>null]);
+            \App\Services\AuditLogger::log('eoffice','DELETE','Hapus seluruh praktikan pada praktikum',$praktikum,
+                ['praktikan_ids'=>$participants->modelKeys()],['jumlah_dihapus'=>$participants->count()],Auth::id());
+            return $participants->count();
+        });
+        } catch (\Illuminate\Database\QueryException $exception) {
+            $this->handleDeleteConstraint($exception);
+        }
+        return back()->with('success',"Seluruh {$count} praktikan pada praktikum ini berhasil dihapus. Akun mahasiswa tidak dihapus.");
+    }
+
+    private function handleDeleteConstraint(\Illuminate\Database\QueryException $exception): never
+    {
+        if ((string)$exception->getCode()==='23503' || str_contains(strtolower($exception->getMessage()),'foreign key')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'praktikan'=>'Praktikan masih memiliki data akademik terkait yang melarang penghapusan. Tidak ada perubahan yang disimpan.',
+            ]);
+        }
+        throw $exception;
+    }
+
     public function completeImport(Request $request, string $id)
     {
+        abort_unless(\Illuminate\Support\Str::isUuid($id),404);
         Praktikum::findOrFail($id);
         $data=$request->validate(['report_token'=>'required|string','confirmed'=>'required|accepted'],[
             'confirmed.required'=>'Konfirmasikan penyelesaian hasil impor terlebih dahulu.',

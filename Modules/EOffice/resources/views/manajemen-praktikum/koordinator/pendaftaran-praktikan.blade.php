@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Seleksi Praktikan — IRS">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-enrollment-page" :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Seleksi Praktikan — IRS">
     @if(isset($praktikum) && $praktikum)
         <x-eoffice::manajemen-praktikum.koor-header :praktikum="$praktikum" />
     @endif
@@ -7,14 +7,14 @@
 {{-- Page Header --}}
 
 @if($periodeAktif)
-<div class="mp-alert success flex-shrink-0">
+<div class="mp-alert success shrink-0">
     <strong>Pendaftaran Praktikan Sedang Buka:</strong> {{ $periodeAktif->nama }}
     @if($periodeAktif->ditutup_pada)
     · Ditutup: {{ $periodeAktif->ditutup_pada->format('d M Y H:i') }}
     @endif
 </div>
 @else
-<div class="mp-alert warning flex-shrink-0">
+<div class="mp-alert warning shrink-0">
     <strong>Periode pendaftaran praktikan sedang tutup.</strong> Mahasiswa baru bisa mengirim IRS saat Admin membuka periode jenis Praktikan.
 </div>
 @endif
@@ -26,10 +26,10 @@
 </div>
 
 {{-- Filter --}}
-<div class="flex gap-2 flex-wrap flex-shrink-0">
+<div class="flex gap-2 flex-wrap shrink-0">
     <form method="GET" class="flex gap-2 flex-wrap">
         <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama..."
-               class="mp-input" style="width:180px;">
+               class="mp-input" style="inline-size:180px;">
         <x-eoffice::manajemen-praktikum.ui.select 
                 name="status"
                 :options="[
@@ -60,9 +60,9 @@
             </thead>
             <tbody>
                 @forelse($pendaftaran as $p)
-                <tr class="mp-tr" style="border-bottom:1px solid #DFE1E7;">
+                <tr class="mp-tr" style="border-block-end:1px solid #DFE1E7;">
                     <td style="padding:12px 16px;">
-                        <div class="flex items-center gap-[10px]">
+                        <div class="flex items-center gap-2.5">
                             <div class="mp-av yellow">{{ strtoupper(substr($p->user?->name ?? 'M', 0, 2)) }}</div>
                             <div>
                                 <div style="font-weight:600;color:#0D0D12;">{{ $p->user?->name ?? '—' }}</div>
@@ -84,7 +84,7 @@
                         <span class="mp-badge success sm"><span class="dot"></span>Disetujui</span>
                         @elseif($p->status === 'rejected')
                         <span class="mp-badge error sm"><span class="dot"></span>Ditolak</span>
-                        <div style="font-size:10px;color:#666D80;margin-top:4px;max-width:200px;">{{ \Illuminate\Support\Str::limit($p->alasan_penolakan ?? '', 80) }}</div>
+                        <div style="font-size:10px;color:#666D80;margin-block-start:4px;max-inline-size:200px;">{{ \Illuminate\Support\Str::limit($p->alasan_penolakan ?? '', 80) }}</div>
                         @else
                         <span class="mp-badge warning sm"><span class="dot"></span>Menunggu</span>
                         @endif

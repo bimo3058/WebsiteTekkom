@@ -16,6 +16,10 @@ class CercCoordinatorHistory extends EoAuditLog
         return $query->where(function ($query) {
             $query->where('action', 'CERC_ACTIVITY')->orWhere(function ($query) {
                 $query->where('action', 'UPDATE')->where('description', 'Pergantian Koordinator CERC');
+            })->orWhere(function ($query) {
+                $query->whereIn('action', ['APPROVE', 'REJECT'])
+                    ->where('description', 'Keputusan akhir pendaftaran oleh Koordinator CERC.')
+                    ->whereIn('subject_type', ['PendaftaranKoordinator', 'PendaftaranAsprak']);
             });
         });
     }

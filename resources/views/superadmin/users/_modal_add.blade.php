@@ -150,7 +150,7 @@
                     <div class="grid grid-cols-2 gap-4">
                         @php
                             $categories = [
-                                'Admin' => ['superadmin', 'admin_banksoal', 'admin_capstone', 'admin_eoffice', 'admin_kemahasiswaan'],
+                                'Admin' => ['superadmin', 'admin_banksoal', 'admin_capstone', 'admin_eoffice', 'admin_praktikum', 'admin_kemahasiswaan'],
                                 'Bank Soal' => ['gpm'],
                                 'Capstone' => ['admin_capstone'],
                                 'Kemahasiswaan' => ['pengurus_himpunan', 'ketua_himpunan', 'wakil_ketua_himpunan', 'ketua_bidang', 'ketua_unit', 'staff_himpunan', 'ketua_departemen', 'dpm', 'bendahara'],

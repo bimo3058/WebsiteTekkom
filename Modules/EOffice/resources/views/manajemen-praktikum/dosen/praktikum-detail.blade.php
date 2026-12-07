@@ -1,7 +1,7 @@
 @php
     $pageTitle = ($praktikum?->nama ?? 'Praktikum') . ' / Pengumuman';
 @endphp
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" :pageTitle="$pageTitle">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-reader-announcements-page" :breadcrumbPraktikum="$praktikum ?? null" :pageTitle="$pageTitle">
 
     @if(!$praktikum)
         <div class="mp-page-header">
@@ -9,14 +9,14 @@
                 <h1 class="mp-page-title">Pengumuman</h1>
             </div>
         </div>
-        <div class="mp-alert warning flex-shrink-0">Anda belum mengampu praktikum ini.</div>
+        <div class="mp-alert warning shrink-0">Anda belum mengampu praktikum ini.</div>
     @else
         <x-eoffice::manajemen-praktikum.dosen-header :praktikum="$praktikum" />
 
         @if($praktikum)
 
             {{-- Daftar Pengumuman --}}
-            <div style="display:flex; flex-direction:column; gap:16px;">
+            <div style="display:flex; flex-direction:column; gap:16px; min-inline-size:0; max-inline-size:100%;">
                 @forelse($pengumumans as $pg)
                     @php
                         $nameParts = explode(' ', $pg->user?->name ?? 'SY');
@@ -24,12 +24,12 @@
                         $avColors = ['sky', 'navy', 'green', 'yellow', 'violet'];
                         $avColor = $avColors[crc32($pg->user?->email ?? '') % count($avColors)];
                     @endphp
-                    <div style="border:1px solid #DFE1E7; background:#fff; border-radius:14px; padding:15px 24px; position:relative; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition:all 0.2s ease;"
+                    <div style="min-inline-size:0; max-inline-size:100%; overflow-wrap:anywhere; border:1px solid #DFE1E7; background:#fff; border-radius:14px; padding:15px 24px; position:relative; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition:all 0.2s ease;"
                         onmouseover="this.style.boxShadow='0 4px 14px rgba(17,24,39,0.05)';"
                         onmouseout="this.style.boxShadow='0 2px 4px rgba(0,0,0,0.02)';">
 
                         {{-- Pengarang --}}
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-block-end:10px;">
                             <div style="display:flex; align-items:center; gap:12px;">
                                 {{-- Avatar berwarna dengan inisial --}}
                                 <div class="mp-av lg {{ $avColor }}" style="flex-shrink:0;">
@@ -42,7 +42,7 @@
                                     <div style="font-size:12px; color:#6B7280;">
                                         {{ $pg->created_at?->format('d M Y, H:i') ?? '-' }}
                                         @if($pg->updated_at && $pg->updated_at->gt($pg->created_at))
-                                            <span style="font-style:italic; margin-left:4px;">(Diedit
+                                            <span style="font-style:italic; margin-inline-start:4px;">(Diedit
                                                 {{ $pg->updated_at->format('d M Y, H:i') }})</span>
                                         @endif
                                     </div>
@@ -54,13 +54,14 @@
                         <div style="margin:10px 0 0 0;">
                             <h3 style="font-size:15px; font-weight:700; color:#111827; margin:0 0 4px 0; line-height:1.4; padding:0;">
                                 {{ $pg->judul }}
+                                <x-eoffice::manajemen-praktikum.ui.announcement-pin-badge :announcement="$pg" />
                             </h3>
-                            <p style="font-size:13px; color:#374151; margin:0; padding:0; line-height:1.6; white-space:pre-line;">{{ $pg->konten }}</p>
+                            <p class="mp-announcement-copy" style="font-size:13px; color:#374151; margin:0; padding:0; line-height:1.6; white-space:pre-line; overflow-wrap:anywhere;">{{ $pg->konten }}</p>
                         </div>
 
                         {{-- Lampiran --}}
                         @if(!empty($pg->lampiran))
-                            <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:14px;">
+                            <div style="display:flex; gap:12px; flex-wrap:wrap; margin-block-start:14px;">
                                 @foreach($pg->lampiran as $lamp)
                                     @php
                                         $pfPath = isset($lamp['path']) ? $lamp['path'] : $lamp;
@@ -68,7 +69,7 @@
                                     @endphp
                                     <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($pfPath, 'eoffice', $pfName) }}"
                                         target="_blank" title="{{ $pfName }}"
-                                        style="display: flex; flex-direction: column; width: 140px; height: 140px; border: 1px solid #DFE1E7; border-radius: 8px; overflow: hidden; text-decoration: none; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition:transform 0.15s, box-shadow 0.15s;"
+                                        style="display: flex; flex-direction: column; inline-size: 140px; block-size: 140px; border: 1px solid #DFE1E7; border-radius: 8px; overflow: hidden; text-decoration: none; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition:transform 0.15s, box-shadow 0.15s;"
                                         onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.05)';"
                                         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none';">
                                         <div style="flex: 1; display: flex; align-items: center; justify-content: center; background: #F9FAFB;">
@@ -87,15 +88,15 @@
                         @endif
                     </div>
                 @empty
-                    <div class="mp-card flex-shrink-0" style="min-height:180px;display:flex;align-items:center;justify-content:center;">
+                    <div class="mp-card shrink-0" style="min-block-size:180px;display:flex;align-items:center;justify-content:center;">
                         <div style="padding:36px;text-align:center;">
-                            <div style="width:48px;height:48px;border-radius:12px;background:#F4F6F8;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                            <div style="inline-size:48px;block-size:48px;border-radius:12px;background:#F4F6F8;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A4ABB8" stroke-width="1.5"
                                     stroke-linecap="round">
                                     <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
                                 </svg>
                             </div>
-                            <div style="font-size:14px;font-weight:600;color:#0D0D12;margin-bottom:4px;">Belum Ada Pengumuman</div>
+                            <div style="font-size:14px;font-weight:600;color:#0D0D12;margin-block-end:4px;">Belum Ada Pengumuman</div>
                             <div style="font-size:12px;color:#666D80;">Belum ada pengumuman yang diterbitkan pada praktikum ini.</div>
                         </div>
                     </div>
@@ -104,11 +105,11 @@
 
             {{-- Pagination --}}
             @if($pengumumans instanceof \Illuminate\Pagination\LengthAwarePaginator && $pengumumans->hasPages())
-                <div class="flex-shrink-0" style="padding:8px 0;">{{ $pengumumans->links() }}</div>
+                <div class="shrink-0" style="padding:8px 0;"><x-eoffice::manajemen-praktikum.ui.announcement-pagination :paginator="$pengumumans" /></div>
             @endif
 
         @else
-            <div class="mp-alert info flex-shrink-0">Silakan pilih praktikum terlebih dahulu untuk melihat pengumuman.</div>
+            <div class="mp-alert info shrink-0">Silakan pilih praktikum terlebih dahulu untuk melihat pengumuman.</div>
         @endif
 
     @endif

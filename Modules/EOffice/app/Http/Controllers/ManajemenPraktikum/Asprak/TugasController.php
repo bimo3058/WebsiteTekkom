@@ -285,7 +285,7 @@ class TugasController extends Controller
         $search=mb_strtolower(trim((string)request('search','')));
         $totalPraktikan=DaftarPraktikan::where('praktikum_id',$tugas->modul?->praktikum_id)->count();
         $praktikans = DaftarPraktikan::where('praktikum_id', $tugas->modul?->praktikum_id)
-            ->when($search!=='',fn($q)=>$q->whereHas('user',fn($user)=>$user->where(fn($match)=>$match->whereRaw('LOWER(name) LIKE ?', ['%'.$search.'%'])->orWhereHas('student',fn($student)=>$student->where('student_number','like','%'.$search.'%')))))
+            ->when($search!=='',fn($q)=>$q->whereHas('user',fn($user)=>$user->where(fn($match)=>$match->whereRaw('LOWER(name) LIKE ?', ['%'.$search.'%'])->orWhereHas('student',fn($student)=>$student->whereLike('student_number', '%'.$search.'%')))))
             ->when(filled(request('kelompok')),fn($q)=>$q->where('kelompok',trim(request('kelompok'))))
             ->when(filled(request('shift')),fn($q)=>$q->where('shift',trim(request('shift'))))
             ->with(['user', 'user.student'])

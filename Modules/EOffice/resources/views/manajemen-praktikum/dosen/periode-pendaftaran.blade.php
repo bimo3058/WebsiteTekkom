@@ -1,9 +1,9 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Periode Pendaftaran Koordinator">
+<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" contentClass="mp-period-management-page" pageTitle="Periode Pendaftaran Koordinator">
 
     {{-- Page Header --}}
     <div class="mp-page-header">
         <div>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-block-end:4px;">
                 <h1 class="mp-page-title">Periode Pendaftaran Koordinator</h1>
                 <span class="mp-badge info sm"><span class="dot"></span>Dosen</span>
             </div>
@@ -13,10 +13,10 @@
     </div>
 
     @if(session('success'))
-        <div class="mp-alert success flex-shrink-0" style="margin-bottom:16px;">{{ session('success') }}</div>
+        <div class="mp-alert success shrink-0" style="margin-block-end:16px;">{{ session('success') }}</div>
     @endif
     @if(session('error'))
-        <div class="mp-alert error flex-shrink-0" style="margin-bottom:16px;">{{ session('error') }}</div>
+        <div class="mp-alert error shrink-0" style="margin-block-end:16px;">{{ session('error') }}</div>
     @endif
 
     {{-- ── PILIH PRAKTIKUM ──────────────────────────────────────────────────────── --}}
@@ -38,7 +38,7 @@
             @else
                 <form method="GET" action="{{ route('eoffice.manprak.dosen.periode-pendaftaran.index') }}"
                     id="form-praktikum">
-                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:4px;">
+                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:4px;">
                         Pilih Praktikum <span style="color:#DF1C41;">*</span>
                     </label>
                     @php
@@ -62,8 +62,8 @@
                 </form>
 
                 @if($praktikumDipilih)
-                    <div
-                        style="display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 16px;border-radius:10px;background:#EAF0FA;">
+                    <div class="mp-period-practicum-summary"
+                        style="display:flex;align-items:center;gap:12px;margin-block-start:16px;padding:12px 16px;border-radius:10px;background:#EAF0FA;">
                         <div style="flex:1;font-size:13px;font-weight:600;color:#0D0D12;">{{ $praktikumDipilih->nama }}</div>
                         @if($praktikumDipilih->matkul)
                             <span style="font-size:11px;color:#666D80;">{{ $praktikumDipilih->matkul->kode }} · Sem
@@ -83,12 +83,12 @@
     @if($praktikumDipilih)
 
         @if($praktikumDipilih->koor_id)
-            <div class="mp-alert info flex-shrink-0" style="margin-top:24px;">
+            <div class="mp-alert info shrink-0" style="margin-block-start:24px;">
                 Praktikum ini sudah memiliki Koordinator ({{ $praktikumDipilih->koordinator->name }}).
             </div>
         @else
             {{-- ── BUKA PERIODE BARU ────────────────────────────────────────────────────── --}}
-            <div class="sec-head" style="margin-top:24px;">
+            <div class="sec-head" style="margin-block-start:24px;">
                 <span class="sec-bar"></span>
                 <span class="sec-title">Buka Periode Pendaftaran Koordinator</span>
                 <span class="sec-rule"></span>
@@ -104,9 +104,9 @@
                     @endphp
 
                     @if($periodeAktif && $periodeAktif->isSedangBuka())
-                        <div class="mp-alert warning" style="margin-bottom:16px;">
+                        <div class="mp-alert warning" style="margin-block-end:16px;">
                             <div style="font-size:13px;font-weight:600;color:#7C5309;">Periode Koordinator Sedang Dibuka</div>
-                            <div style="font-size:12px;color:#956321;margin-top:4px;">
+                            <div style="font-size:12px;color:#956321;margin-block-start:4px;">
                                 <strong>{{ $periodeAktif->nama }}</strong>
                                 @if($periodeAktif->ditutup_pada)
                                     · Ditutup otomatis: {{ $periodeAktif->ditutup_pada->locale('id')->isoFormat('D MMM YYYY, HH:mm') }}
@@ -116,20 +116,23 @@
                             </div>
                             <form method="POST"
                                 action="{{ route('eoffice.manprak.dosen.periode-pendaftaran.tutup', $periodeAktif->id) }}"
-                                style="margin-top:12px;" onsubmit="return confirm('Tutup periode pendaftaran koordinator sekarang?')">
+                                style="margin-block-start:12px;" onsubmit="return confirm('Tutup periode pendaftaran koordinator sekarang?')">
                                 @csrf
                                 <button type="submit" class="mp-btn error sm"><x-eoffice::manajemen-praktikum.ui.icon name="lock" /> Tutup Periode Sekarang</button>
                             </form>
                         </div>
                     @endif
 
+                    @if($periodeList->isNotEmpty())
+                        <a class="mp-btn secondary md" href="{{ route('eoffice.manprak.dosen.pendaftaran-koor.index', ['praktikum_id' => $praktikumDipilih->id]) }}">Lihat / Edit Pendaftaran Terkini</a>
+                    @else
                     <form method="POST" action="{{ route('eoffice.manprak.dosen.periode-pendaftaran.store') }}">
                         @csrf
                         <input type="hidden" name="praktikum_id" value="{{ $praktikumDipilih->id }}">
 
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                        <div class="mp-period-form-grid" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-block-end:16px;">
                             <div>
-                                <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:4px;">
+                                <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:4px;">
                                     Nama Periode <span style="color:#666D80;font-weight:400;">(opsional)</span>
                                 </label>
                                 <input type="text" name="nama" class="mp-input w-full"
@@ -142,23 +145,23 @@
                             </div>
                         </div>
 
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+                        <div class="mp-period-form-grid" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-block-end:20px;">
                             <div>
-                                <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:4px;">
+                                <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:4px;">
                                     Dibuka Pada
                                 </label>
                                 <input type="datetime-local" name="dibuka_pada" class="mp-input w-full"
                                     value="{{ old('dibuka_pada', now()->format('Y-m-d\TH:i')) }}">
-                                <p style="font-size:11px;color:#666D80;margin-top:4px;">Kosongkan untuk langsung dibuka saat
+                                <p style="font-size:11px;color:#666D80;margin-block-start:4px;">Kosongkan untuk langsung dibuka saat
                                     ini.</p>
                             </div>
                             <div>
-                                <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:4px;">
+                                <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:4px;">
                                     Ditutup Pada <span style="color:#DF1C41;">*</span>
                                 </label>
                                 <input type="datetime-local" name="ditutup_pada" class="mp-input w-full"
                                     value="{{ old('ditutup_pada') }}" required>
-                                <p style="font-size:11px;color:#666D80;margin-top:4px;">Wajib diisi sebagai batas waktu
+                                <p style="font-size:11px;color:#666D80;margin-block-start:4px;">Wajib diisi sebagai batas waktu
                                     penutupan pendaftaran.</p>
                             </div>
                         </div>
@@ -167,13 +170,14 @@
                             <x-eoffice::manajemen-praktikum.ui.icon name="announcement" /> Buka Periode Pendaftaran Koordinator
                         </button>
                     </form>
+                    @endif
                 </div>
             </div>
         @endif
 
         {{-- ── RIWAYAT PERIODE ─────────────────────────────────────────────────────── --}}
         @if($periodeList->isNotEmpty())
-            <div class="sec-head" style="margin-top:24px;">
+            <div class="sec-head" style="margin-block-start:24px;">
                 <span class="sec-bar"></span>
                 <span class="sec-title">Riwayat Periode Pendaftaran Koordinator</span>
                 <span class="sec-rule"></span>
@@ -185,32 +189,32 @@
                     <span class="mp-badge neutral sm">{{ $periodeList->count() }} periode</span>
                 </div>
                 <div style="overflow-x:auto;">
-                    <table style="width:100%; border-collapse:collapse; min-width:680px;">
+                    <table style="inline-size:100%; border-collapse:collapse; min-inline-size:680px;">
                         <thead>
-                            <tr style="border-bottom:1px solid var(--c-border, #DFE1E7); background:#FAFAFA;">
+                            <tr style="border-block-end:1px solid var(--c-border, #DFE1E7); background:#FAFAFA;">
                                 <th
-                                    style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">
+                                    style="padding:11px 16px; text-align:start; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">
                                     Nama Periode</th>
                                 <th
-                                    style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; width:160px;">
+                                    style="padding:11px 16px; text-align:start; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; inline-size:160px;">
                                     Dibuka</th>
                                 <th
-                                    style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; width:160px;">
+                                    style="padding:11px 16px; text-align:start; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; inline-size:160px;">
                                     Ditutup</th>
                                 <th
-                                    style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; width:130px;">
+                                    style="padding:11px 16px; text-align:start; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; inline-size:130px;">
                                     Dibuka Oleh</th>
                                 <th
-                                    style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; width:130px;">
+                                    style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; inline-size:130px;">
                                     Status</th>
                                 <th
-                                    style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; width:110px;">
+                                    style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; inline-size:110px;">
                                     Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($periodeList as $p)
-                                <tr style="border-bottom:1px solid #F3F4F6; transition:background .12s;"
+                                <tr style="border-block-end:1px solid #F3F4F6; transition:background .12s;"
                                     onmouseover="this.style.background='#FAFAFA'" onmouseout="this.style.background='transparent'">
                                     <td style="padding:12px 16px; font-size:13px; font-weight:600; color:var(--c-fg, #0D0D12);">
                                         {{ $p->nama }}</td>
@@ -242,6 +246,7 @@
                                                         style="padding:5px 10px; font-size:11px;">Tutup</button>
                                                 </form>
                                             @endif
+                                            @if(!app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationWindowEditor::class)->hasApplicants($p))
                                             <form method="POST"
                                                 action="{{ route('eoffice.manprak.dosen.periode-pendaftaran.destroy', $p->id) }}"
                                                 onsubmit="return confirm('Hapus periode ini? Data tidak dapat dikembalikan.')">
@@ -249,6 +254,7 @@
                                                 <button type="submit" class="mp-delete-button mp-btn secondary sm"
                                                     style="padding:5px 10px; font-size:11px;" aria-label="Hapus" title="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
                                             </form>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -261,7 +267,7 @@
 
         {{-- ── RIWAYAT PENGUMUMAN ───────────────────────────────────────────────────── --}}
         @if($riwayatPengumuman->isNotEmpty())
-            <div class="sec-head" style="margin-top:24px;">
+            <div class="sec-head" style="margin-block-start:24px;">
                 <span class="sec-bar"></span>
                 <span class="sec-title">Riwayat Pengumuman Sistem</span>
                 <span class="sec-rule"></span>
@@ -273,26 +279,26 @@
                     <span class="mp-badge neutral sm">{{ $riwayatPengumuman->count() }} entri</span>
                 </div>
                 <div style="overflow-x:auto;">
-                    <table style="width:100%; border-collapse:collapse; min-width:500px;">
+                    <table style="inline-size:100%; border-collapse:collapse; min-inline-size:500px;">
                         <thead>
-                            <tr style="border-bottom:1px solid var(--c-border, #DFE1E7); background:#FAFAFA;">
+                            <tr style="border-block-end:1px solid var(--c-border, #DFE1E7); background:#FAFAFA;">
                                 <th
-                                    style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">
+                                    style="padding:11px 16px; text-align:start; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">
                                     Judul</th>
                                 <th
-                                    style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; width:90px;">
+                                    style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; inline-size:90px;">
                                     Tipe</th>
                                 <th
-                                    style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; width:160px;">
+                                    style="padding:11px 16px; text-align:start; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; inline-size:160px;">
                                     Waktu</th>
                                 <th
-                                    style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; width:110px;">
+                                    style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; inline-size:110px;">
                                     Visibilitas</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($riwayatPengumuman as $pg)
-                                <tr style="border-bottom:1px solid #F3F4F6; transition:background .12s;"
+                                <tr style="border-block-end:1px solid #F3F4F6; transition:background .12s;"
                                     onmouseover="this.style.background='#FAFAFA'" onmouseout="this.style.background='transparent'">
                                     <td style="padding:12px 16px; font-size:13px; color:var(--c-fg, #0D0D12);">{{ $pg->judul }}</td>
                                     <td style="padding:12px 16px; text-align:center;">

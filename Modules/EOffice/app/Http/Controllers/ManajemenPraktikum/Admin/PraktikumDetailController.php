@@ -18,6 +18,15 @@ class PraktikumDetailController extends Controller
 {
     public function show(Request $request, string $id)
     {
+        abort_unless(\Illuminate\Support\Str::isUuid($id),404);
+        $request->validate([
+            'search'=>'nullable|string|max:255',
+            'per_page'=>'nullable|integer|in:10,20,30',
+            'per_page_asprak'=>'nullable|integer|in:10,20,30',
+            'page'=>'nullable|integer|min:1',
+            'page_asprak'=>'nullable|integer|min:1',
+            'tab'=>'nullable|in:praktikan,asprak',
+        ]);
         $praktikum = Praktikum::with(['dosens', 'koordinator', 'matkul'])
             ->findOrFail($id);
 
@@ -29,8 +38,8 @@ class PraktikumDetailController extends Controller
 
         if ($search) {
             $query->whereHas('user', fn($q) =>
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
+                $q->whereLike('name', "%{$search}%")
+                  ->orWhereLike('email', "%{$search}%")
             );
         }
 

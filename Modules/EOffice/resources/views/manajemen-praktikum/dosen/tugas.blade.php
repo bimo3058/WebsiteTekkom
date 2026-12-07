@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="{{ $praktikum ? $praktikum->nama . ' / Tugas' : 'Tugas' }}">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-lms-page" :breadcrumbPraktikum="$praktikum ?? null" pageTitle="{{ $praktikum ? $praktikum->nama . ' / Tugas' : 'Tugas' }}">
 
 {{-- Pilih Praktikum --}}
 @if(!$praktikum)
@@ -9,13 +9,13 @@
         <span class="sec-rule"></span>
     </div>
 
-    <div class="mp-card flex-shrink-0">
+    <div class="mp-card shrink-0">
         <div style="padding:48px;text-align:center;">
             <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#A4ABB8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 14px;display:block;">
                 <path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
             </svg>
-            <div style="font-size:15px;font-weight:600;color:#0D0D12;margin-bottom:4px;">Pilih Praktikum</div>
-            <div style="font-size:13px;color:#666D80;margin-bottom:24px;">Pilih praktikum yang ingin dilihat tugasnya.</div>
+            <div style="font-size:15px;font-weight:600;color:#0D0D12;margin-block-end:4px;">Pilih Praktikum</div>
+            <div style="font-size:13px;color:#666D80;margin-block-end:24px;">Pilih praktikum yang ingin dilihat tugasnya.</div>
 
             @if($praktikumList->isEmpty())
             <div style="font-size:13px;color:#808897;">Kamu belum mengampu praktikum apapun.</div>
@@ -51,10 +51,10 @@
                 });
             }
          "
-         class="sticky z-20 bg-white" style="top: -200px; margin: -20px -24px 0 -24px; padding: 20px 24px 0 24px; border-bottom: 1px solid var(--c-border);">
+         class="sticky z-20 bg-white" style="inset-block-start: -200px; margin: -20px -24px 0 -24px; padding: 20px 24px 0 24px; border-block-end: 1px solid var(--c-border);">
          
         {{-- Banner / Cover Image Container --}}
-        <div style="position: relative; overflow: hidden; border-radius: 12px; border: 1px solid var(--c-border); height: 240px; margin-bottom: 4px; transform: translateZ(0);">
+        <div data-practicum-cover style="position: relative; overflow: hidden; border-radius: 12px; border: 1px solid var(--c-border); block-size: 240px; margin-block-end: 4px; transform: translateZ(0);">
             
             {{-- Cover Placeholder or Image --}}
             <div class="absolute inset-0 flex items-center justify-center bg-[#F3F4F6]" style="border-radius: inherit;">
@@ -83,7 +83,7 @@
 
             {{-- Title --}}
             <div class="absolute inset-0 flex flex-col justify-end pointer-events-none" style="padding: 14px 24px;">
-                <h1 class="font-[800] text-white m-0 tracking-[-0.5px] origin-bottom-left"
+                <h1 class="mp-cover-title font-extrabold text-white m-0 tracking-[-0.5px] origin-bottom-left"
                     :style="`font-size: 28px; transform: translateY(${-Math.min(6, (st / 200) * 6)}px) scale(${Math.max(0.714, 1 - (st / 200) * 0.286)}); text-shadow: 0 ${Math.max(1, 2 - (st/200)*1)}px ${Math.max(4, 8 - (st/200)*4)}px rgba(0,0,0,0.6);`">
                     {{ $praktikum->nama }}
                 </h1>
@@ -91,11 +91,11 @@
         </div>
 
         {{-- Tabs --}}
-        <div style="display:flex;gap:8px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;">
+        <div data-practicum-tabs style="display:flex;gap:8px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;">
             
             <a href="{{ route('eoffice.manprak.dosen.praktikum.show', $praktikum->id) }}" style="padding: 12px 24px; font-weight: 500; font-size: 14px; color: var(--c-fg-muted); text-decoration: none;">Pengumuman</a>
             <a href="{{ route('eoffice.manprak.dosen.modul.index', $praktikum->id) }}" style="padding: 12px 24px; font-weight: 500; font-size: 14px; color: var(--c-fg-muted); text-decoration: none;">Modul</a>
-            <a href="#" style="padding: 12px 24px; font-weight: 600; font-size: 14px; color: #293C79; text-decoration: none; border-bottom: 2px solid #293C79;">Tugas</a>
+            <a href="#" style="padding: 12px 24px; font-weight: 600; font-size: 14px; color: #293C79; text-decoration: none; border-block-end: 2px solid #293C79;">Tugas</a>
             <a href="{{ route('eoffice.manprak.dosen.nilai.index', $praktikum->id) }}" style="padding: 12px 24px; font-weight: 500; font-size: 14px; color: var(--c-fg-muted); text-decoration: none;">Absensi & Nilai</a>
             <a href="{{ route('eoffice.manprak.dosen.asprak.index', ['praktikum_id' => $praktikum->id]) }}" style="padding: 12px 24px; font-weight: 500; font-size: 14px; color: var(--c-fg-muted); text-decoration: none;">Anggota</a>
             <a href="{{ route('eoffice.manprak.dosen.pendaftaran-koor.index', ['praktikum_id' => $praktikum->id]) }}" style="padding: 12px 24px; font-weight: 500; font-size: 14px; color: var(--c-fg-muted); text-decoration: none;">Seleksi Koordinator</a>
@@ -106,7 +106,7 @@
     <style>
 </style>
     
-    <div style="display: flex; flex-direction: column; gap: 16px; padding-top: 4px;">
+    <div style="display: flex; flex-direction: column; gap: 16px; padding-block-start: 4px;">
         @forelse($modulList as $item)
             @php 
                 $modul = $item['modul']; 
@@ -116,10 +116,10 @@
             <div x-data="{ modulOpen: false }" style="background: #fff; border: 1px solid var(--c-border); border-radius: 8px; box-shadow:none; overflow: hidden;">
                 
                 {{-- Card Header: Modul Info --}}
-                <div class="mp-module-card-header" @click="modulOpen = !modulOpen" :style="{boxShadow:modulOpen ? 'inset 0 -1px 0 var(--c-border)' : 'none'}" style="padding: 16px 24px; background: #fff; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
+                <div role="button" tabindex="0" :aria-expanded="modulOpen.toString()" @keydown.enter="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @keydown.space="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" class="mp-module-card-header" @click="modulOpen = !modulOpen" :style="{boxShadow:modulOpen ? 'inset 0 -1px 0 var(--c-border)' : 'none'}" style="padding: 16px 24px; background: #fff; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
                     <div>
                         <h3 style="font-size: 16px; font-weight: 700; color: #111827; margin: 0 0 4px 0;">{{ $modul->nama }}</h3>
-                        <div style="font-size:13px; color:#666D80; font-weight:400; margin-bottom:4px;">
+                        <div style="font-size:13px; color:#666D80; font-weight:400; margin-block-end:4px;">
                             Asisten: 
                             @if($item['asprak']->isNotEmpty())
                                 {{ $item['asprak']->join(', ') }}
@@ -156,10 +156,10 @@
                             }
                         @endphp
                         
-                        <div x-data="{ open: false }" style="{{ $loop->last ? '' : 'border-bottom:1px solid var(--c-border);' }}">
+                        <div x-data="{ open: false }" class="{{ $loop->last ? '' : 'border-b border-[var(--c-border)]' }}">
                             
                             {{-- Accordion Header --}}
-                            <div @click="open = !open" style="padding: 14px 24px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #fff; transition: background 0.15s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
+                            <div class="mp-task-summary-header mp-student-task-header" role="button" tabindex="0" :aria-expanded="open.toString()" @keydown.enter="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @keydown.space="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @click="open = !open" style="padding: 14px 24px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #fff; transition: background 0.15s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
                                 <div style="display: flex; align-items: center; gap: 12px;">
                                     <div style="font-size: 14px; font-weight: 600; color: #0D0D12;">{{ $label }}</div>
                                     @if($t)
@@ -170,15 +170,17 @@
                                         @endif
                                     @endif
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 16px;">
+                                <div class="mp-task-summary-details" style="display: flex; align-items: center; gap: 16px;">
                                     @if($t)
-                                    <div style="font-size: 12px; color: #666D80; display: flex; gap: 8px;">
+                                    <div class="mp-task-summary-deadlines mp-lecturer-deadlines" style="font-size: 12px; color: #666D80; display: flex; gap: 8px;">
                                         @if($dlAC && $dlACC)
-                                            <span style="color:{{ $lewat ? '#A4ABB8' : '#353849' }};">Tenggat AC: {{ $dlAC->format('d/m/Y, H:i') }} | ACC: {{ $dlACC->format('d/m/Y, H:i') }}</span>
+                                            <span class="mp-deadline-desktop {{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}" >Tenggat AC <x-eoffice::manajemen-praktikum.ui.deadline-info type="AC" />: {{ $dlAC->format('d/m/Y, H:i') }} | Tenggat ACC <x-eoffice::manajemen-praktikum.ui.deadline-info type="ACC" />: {{ $dlACC->format('d/m/Y, H:i') }}</span>
+                                            <span class="mp-deadline-mobile {{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}" >Tenggat AC <x-eoffice::manajemen-praktikum.ui.deadline-info type="AC" />: {{ $dlAC->format('d/m/Y, H:i') }}</span>
+                                            <span class="mp-deadline-mobile {{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}" >Tenggat ACC <x-eoffice::manajemen-praktikum.ui.deadline-info type="ACC" />: {{ $dlACC->format('d/m/Y, H:i') }}</span>
                                         @elseif($dlACC)
-                                            <span style="color:{{ $lewat ? '#A4ABB8' : '#353849' }};">Tenggat ACC: {{ $dlACC->format('d/m/Y, H:i') }}</span>
+                                            <span class="{{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat ACC <x-eoffice::manajemen-praktikum.ui.deadline-info type="ACC" />: {{ $dlACC->format('d/m/Y, H:i') }}</span>
                                         @elseif($dlAC)
-                                            <span style="color:{{ $lewat ? '#A4ABB8' : '#353849' }};">Tenggat AC: {{ $dlAC->format('d/m/Y, H:i') }}</span>
+                                            <span class="{{ $lewat ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat AC <x-eoffice::manajemen-praktikum.ui.deadline-info type="AC" />: {{ $dlAC->format('d/m/Y, H:i') }}</span>
                                         @else
                                             <span style="color:#A4ABB8;">Tanpa batas waktu</span>
                                         @endif
@@ -192,16 +194,16 @@
 
                             {{-- Accordion Body --}}
                             <x-eoffice::manajemen-praktikum.ui.grade-accordion state="open">
-                                <div style="border-top: 1px solid var(--c-border); padding: 16px 24px; background: #FAFBFC;">
+                                <div style="border-block-start: 1px solid var(--c-border); padding: 16px 24px; background: #FAFBFC;">
                                     
                                     @if($t)
                                         @if($t->deskripsi)
-                                            <div style="font-size: 13px; color: #374151; margin-bottom: 16px; line-height: 1.5; white-space: pre-wrap;">{{ $t->deskripsi }}</div>
+                                            <div style="font-size: 13px; color: #374151; margin-block-end: 16px; line-height: 1.5; white-space: pre-wrap;">{{ $t->deskripsi }}</div>
                                         @endif
                                         
-                                        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+                                        <div class="mp-task-attachment-layout" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
                                             
-                                            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                                            <div class="mp-task-attachment-grid" style="display: flex; gap: 16px; flex-wrap: wrap;">
                                                 @foreach($oldFiles as $idx => $f)
                                                     @php 
                                                         $pathStr = is_array($f) && isset($f['path']) ? $f['path'] : $f;
@@ -209,7 +211,7 @@
                                                     @endphp
                                                     <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($pathStr, 'eoffice', $baseName) }}"
                                                         target="_blank" title="{{ $baseName }}"
-                                                        style="display: flex; flex-direction: column; width: 140px; height: 140px; border: 1px solid #DFE1E7; border-radius: 8px; overflow: hidden; text-decoration: none; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition:transform 0.15s, box-shadow 0.15s;"
+                                                        style="display: flex; flex-direction: column; inline-size: 140px; block-size: 140px; border: 1px solid #DFE1E7; border-radius: 8px; overflow: hidden; text-decoration: none; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition:transform 0.15s, box-shadow 0.15s;"
                                                         onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.05)';"
                                                         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none';">
                                                         <div style="flex: 1; display: flex; align-items: center; justify-content: center; background: #F9FAFB;">
@@ -228,7 +230,7 @@
                                             </div>
 
                                             {{-- Button Lihat Pengumpulan --}}
-                                            <a href="{{ route('eoffice.manprak.dosen.tugas.pengumpulan', $t->id) }}" class="mp-btn primary sm" style="text-decoration: none; padding: 8px 16px;">
+                                            <a href="{{ route('eoffice.manprak.dosen.tugas.pengumpulan', $t->id) }}" class="mp-btn primary sm mp-task-submission-link" style="text-decoration: none; padding: 8px 16px;">
                                                 Lihat Pengumpulan
                                             </a>
                                             
@@ -250,7 +252,7 @@
             <div style="padding: 48px; text-align: center; border: 1px solid var(--c-border); border-radius: 8px; background: #fff;">
                 <x-eoffice::manajemen-praktikum.ui.empty-icon name="task" />
                 <div style="font-size: 14px; font-weight: 600; color: #111827;">Belum Ada Modul & Tugas</div>
-                <div style="font-size: 13px; color: #6B7280; margin-top: 4px;">Belum ada data yang dapat ditampilkan.</div>
+                <div style="font-size: 13px; color: #6B7280; margin-block-start: 4px;">Belum ada data yang dapat ditampilkan.</div>
             </div>
         @endforelse
     </div>

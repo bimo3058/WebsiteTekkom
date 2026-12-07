@@ -1,4 +1,4 @@
-<x-dynamic-component :component="$reviewer?'eoffice::manajemen-ruangan.layout':'eoffice::manajemen-praktikum.layout'" pageTitle="Peminjaman Ruang Praktikum">
+<x-dynamic-component :component="$reviewer?'eoffice::manajemen-ruangan.layout':'eoffice::manajemen-praktikum.layout'" :contentClass="$reviewer ? '' : 'mp-scheduling-page mp-mobile-booking-example'" pageTitle="Peminjaman Ruang Praktikum">
     <x-eoffice::manajemen-praktikum.ui.schedule-styles />
     @php
         $base=$reviewer?'eoffice.peminjaman.admin.praktikum.':'eoffice.manprak.cerc.scheduling.';
@@ -17,13 +17,12 @@
             @endforeach
         </nav>
         <div class="mp-card-header">
-            <div><h2 class="mp-card-title">{{ $tab==='schedules'?'Jadwal Praktikum Disetujui':($tab==='drafts'?'Daftar Rancangan Jadwal':'Daftar Pengajuan Praktikum') }}</h2><p class="mp-settings-description">{{ $tab==='schedules'?'Pembatalan langsung melepas ruang. Reschedule sementara belum tersedia.':'Satu paket dapat memuat beberapa praktikum. Admin ruang memutuskan setiap booking pertemuan secara terpisah.' }}</p></div>
+            <div><h2 class="mp-card-title">{{ $tab==='schedules'?'Jadwal Praktikum Disetujui':($tab==='drafts'?'Daftar Rancangan Jadwal':'Daftar Pengajuan Praktikum') }}</h2><p class="mp-settings-description">{{ $tab==='schedules'?'Pembatalan langsung melepas ruang. Untuk mengubah jadwal yang sudah disetujui, lakukan pembatalan dan ajukan ulang jadwalnya, pastikan jadwal yang ingin dibatalkan belum terlewat.':'Satu paket dapat memuat beberapa praktikum. Admin ruang memutuskan setiap booking pertemuan secara terpisah.' }}</p></div>
             @if($tab!=='schedules')
-                <form method="GET" class="mp-schedule-list-tools">
+                <form method="GET" class="mp-schedule-list-tools" x-data @input.debounce.500ms="if($event.target.name==='q')$el.requestSubmit()">
                     <input type="hidden" name="tab" value="{{ $tab }}"><input type="hidden" name="week" value="{{ $calendar['start']->toDateString() }}"><input type="hidden" name="calendar_room" value="{{ $calendar['selected_room'] }}">
-                    <label class="mp-schedule-search"><span class="sr-only">Cari nama praktikum</span><input type="search" class="mp-input" name="q" value="{{ request('q') }}" placeholder="Cari nama praktikum..." maxlength="100"></label>
+                    <label class="mp-schedule-search"><span class="sr-only">Cari nama praktikum</span>@unless($reviewer)<x-eoffice::manajemen-praktikum.ui.icon name="search" />@endunless<input type="search" class="mp-input" name="q" value="{{ request('q') }}" placeholder="Cari nama praktikum..." maxlength="100"></label>
                     @if($tab==='requests')<x-eoffice::manajemen-praktikum.ui.select name="status" :selected="request('status',$reviewer?'pending':'')" :options="array_merge([['value'=>'','label'=>'Semua Status']],collect($statuses)->map(fn($label,$value)=>['value'=>$value,'label'=>$label])->values()->all())" onChange="$event.target.form.requestSubmit()" />@endif
-                    <button class="mp-btn secondary sm" type="submit">Cari</button>
                 </form>
             @endif
         </div>
@@ -67,7 +66,7 @@
                 <form method="POST" action="{{ route($base.'amendment') }}" x-data="{confirmOpen:false,confirmed:false,submitting:false,selected:[]}" x-ref="actionForm" @submit="if(submitting){$event.preventDefault();return}if(!confirmed){$event.preventDefault();confirmOpen=true}else{submitting=true}">
                     @csrf
             @endunless
-            <div class="mp-data-scroll"><table class="mp-table mp-settings-table" style="min-width:950px"><thead><tr>@unless($reviewer)<th class="mp-th mp-settings-no">PILIH</th>@endunless<th class="mp-th">PRAKTIKUM / MODUL</th><th class="mp-th">SHIFT</th><th class="mp-th">TANGGAL PEMAKAIAN</th><th class="mp-th">WAKTU</th><th class="mp-th">RUANG</th></tr></thead><tbody>
+            <div class="mp-data-scroll"><table class="mp-table mp-settings-table" style="min-inline-size:950px"><thead><tr>@unless($reviewer)<th class="mp-th mp-settings-no">PILIH</th>@endunless<th class="mp-th">PRAKTIKUM / MODUL</th><th class="mp-th">SHIFT</th><th class="mp-th">TANGGAL PEMAKAIAN</th><th class="mp-th">WAKTU</th><th class="mp-th">RUANG</th></tr></thead><tbody>
                 @forelse($schedules as $m)<tr class="mp-tr">
                     @unless($reviewer)<td class="mp-settings-no"><input type="checkbox" name="meetings[]" x-model="selected" value="{{ $m->id }}" aria-label="Pilih {{ $m->module_name }} shift {{ $m->shift }}" @disabled(!$m->date->copy()->setTimeFromTimeString($m->starts_at)->isFuture())></td>@endunless
                     <td><div class="mp-settings-name">{{ $m->praktikum?->nama }}</div><div class="mp-settings-email">{{ $m->module_name }} · {{ $m->request->code }}</div></td><td style="text-align:center">{{ $m->shift }}</td><td>{{ $m->date->locale('id')->translatedFormat('D, d M Y') }}</td><td style="white-space:nowrap">{{ substr($m->starts_at,0,5) }}–{{ substr($m->ends_at,0,5) }} WIB</td><td>{{ $m->room?->nama }}</td>

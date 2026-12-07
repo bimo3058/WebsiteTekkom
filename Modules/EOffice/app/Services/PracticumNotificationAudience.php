@@ -15,6 +15,7 @@ class PracticumNotificationAudience
         if ($title === 'pengajuan jadwal praktikum') return 'cerc';
         if (in_array($title, ['pengajuan modul baru', 'pengajuan modul ditarik'], true)) return 'dosen';
         if (str_starts_with($title, 'pengajuan modul')) return 'koor';
+        if (str_contains($title, 'pendaftaran') && str_contains($title, 'siap diproses')) return 'cerc';
         if (str_contains($title, 'siap diproses')) return 'admin';
         if (str_starts_with($title, 'pendaftaran') || in_array($title, ['perbaikan tugas akhir', 'nilai tugas akhir'], true)) return 'mahasiswa';
         if ($title === 'pengumpulan tugas akhir') return 'asprak';

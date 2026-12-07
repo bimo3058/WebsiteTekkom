@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Str;
 use Modules\EOffice\Http\Requests\ManajemenPraktikum\Admin\AssignKoorRequest;
 use Modules\EOffice\Http\Requests\ManajemenPraktikum\Admin\StorePraktikumRequest;
 use Modules\EOffice\Http\Requests\ManajemenPraktikum\Admin\UpdatePraktikumRequest;
@@ -32,8 +33,8 @@ class PraktikumController extends Controller
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('nama', 'like', "%{$search}%")
-                    ->orWhere('kode', 'like', "%{$search}%");
+                $q->whereLike('nama', "%{$search}%")
+                    ->orWhereLike('kode', "%{$search}%");
             });
         }
 
@@ -52,6 +53,8 @@ class PraktikumController extends Controller
         $perPage = in_array((int) $request->input('per_page', 10), [5, 10, 20, 25, 50], true)
             ? (int) $request->input('per_page', 10) : 10;
         $praktikums = $query->paginate($perPage)->withQueryString()->fragment('daftar-praktikum');
+        $usedIds=app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumDeletionPolicy::class)->usedIds($praktikums->getCollection());
+        foreach ($praktikums as $item) $item->setAttribute('deletion_blocked',in_array((string)$item->id,$usedIds,true));
 
         // Dosen list untuk dropdown di modal create
         // Filter: hanya tampilkan dosen dengan domain @undip.ac.id (bukan akun seeder @sicata.com)
@@ -67,7 +70,8 @@ class PraktikumController extends Controller
         // Matkul list untuk dropdown pilih mata kuliah praktikum
         $matkulList = MatkulPraktikum::orderBy('semester')->orderBy('kode')->get();
 
-        return view('eoffice::manajemen-praktikum.admin.praktikum', compact('praktikums', 'dosenList', 'matkulList'));
+        $executionPeriods = \Modules\EOffice\Models\PracticumSchedulePeriod::whereDate('ends_on','>=',today())->orderByDesc('starts_on')->get();
+        return view('eoffice::manajemen-praktikum.admin.praktikum', compact('praktikums', 'dosenList', 'matkulList', 'executionPeriods'));
     }
 
     /**
@@ -77,6 +81,7 @@ class PraktikumController extends Controller
     public function store(StorePraktikumRequest $request)
     {
         $data = $request->validated();
+        unset($data['execution_period_id']);
 
         // Validasi dosen-dosen (skip jika tidak ada yang sesuai role)
         $validDosenIds = [];
@@ -115,6 +120,13 @@ class PraktikumController extends Controller
      */
     public function show(string $id): JsonResponse
     {
+        if (! Str::isUuid($id)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Praktikum tidak ditemukan.',
+            ], 404);
+        }
+
         $praktikum = Praktikum::with(['dosens', 'koordinator'])->find($id);
 
         if (! $praktikum) {
@@ -228,7 +240,17 @@ class PraktikumController extends Controller
             return redirect()->route('eoffice.manprak.admin.praktikum.index')->with('error', 'Praktikum tidak ditemukan.');
         }
 
-        $praktikum->delete();
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+                // Match parent-first locks used by registration, staffing and participant imports.
+                $practicum=Praktikum::lockForUpdate()->findOrFail($id);
+                $practicum->delete();
+            });
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $message=\Modules\EOffice\Services\ManajemenPraktikum\PracticumDeletionPolicy::MESSAGE;
+            if ($request->wantsJson() || $request->ajax()) return response()->json(['success'=>false,'message'=>$message],409);
+            return back()->with('error',$message);
+        }
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

@@ -1,4 +1,4 @@
-@props(['pageTitle' => null, 'noBox' => false, 'breadcrumbPraktikum' => null])
+@props(['pageTitle' => null, 'noBox' => false, 'breadcrumbPraktikum' => null, 'contentClass' => ''])
 <!DOCTYPE html>
 <html lang="id">
 
@@ -13,6 +13,8 @@
     @include('eoffice::manajemen-praktikum.partials._styles')
     @include('eoffice::manajemen-praktikum.partials._shell-styles')
     <x-mobile-navigation-assets />
+    <link rel="stylesheet" href="{{ asset('css/practicum-responsive.css') }}?v={{ filemtime(public_path('css/practicum-responsive.css')) }}">
+    <script defer src="{{ asset('js/practicum-responsive.js') }}?v={{ filemtime(public_path('js/practicum-responsive.js')) }}"></script>
     <script>document.documentElement.classList.add('mp-feedback-enabled');</script>
     <style>
         .mp-feedback-enabled .mp-box-body .mp-flash-success,
@@ -73,13 +75,12 @@
                         ['href' => route('eoffice.manprak.admin.dashboard'), 'label' => 'Dashboard', 'match' => 'admin.dashboard', 'icon' => $iHome],
                     ],
                     'Kelola Data' => [
+                        ['href' => route('eoffice.manprak.admin.schedule-periods.index'), 'label' => 'Periode Pelaksanaan', 'match' => 'schedule-periods', 'icon' => $iCal],
                         ['href' => route('eoffice.manprak.admin.praktikum.index'), 'label' => 'Daftar Praktikum', 'match' => 'admin.praktikum', 'icon' => $iBook],
                         ['href' => route('eoffice.manprak.admin.matkul-praktikum.index'), 'label' => 'Mata Kuliah Praktikum', 'match' => 'matkul-praktikum', 'icon' => $iList],
-                        ['href' => route('eoffice.manprak.admin.grade-policies.index'), 'label' => 'Skema Predikat', 'match' => 'grade-policies', 'icon' => $iList],
-                        ['href' => route('eoffice.manprak.admin.schedule-periods.index'), 'label' => 'Periode Pelaksanaan', 'match' => 'schedule-periods', 'icon' => $iCal],
-                        ['href' => route('eoffice.manprak.admin.dosen.index'), 'label' => 'Daftar Dosen', 'match' => 'admin.dosen', 'icon' => $iUsers],
-                        ['href' => route('eoffice.manprak.admin.pendaftaran-koor.index'), 'label' => 'Pendaftaran', 'match' => 'pendaftaran', 'icon' => $iClipboard],
                         ['href' => route('eoffice.manprak.admin.cerc.index'), 'label' => 'Koordinator CERC', 'match' => 'admin.cerc', 'icon' => $iShield],
+                        ['href' => route('eoffice.manprak.admin.dosen.index'), 'label' => 'Daftar Dosen', 'match' => 'admin.dosen', 'icon' => $iUsers],
+                        ['href' => route('eoffice.manprak.admin.grade-policies.index'), 'label' => 'Skema Predikat', 'match' => 'grade-policies', 'icon' => $iList],
                     ],
                 ],
             ];
@@ -90,6 +91,7 @@
                 ['href'=>route('eoffice.manprak.cerc.dashboard'),'label'=>'Dashboard','match'=>'cerc.dashboard','icon'=>$iHome],
             ],'Kelola'=>[
                 ['href'=>route('eoffice.manprak.cerc.kelola-role.index'),'label'=>'Koordinator & Asisten','match'=>['cerc.kelola-role'],'icon'=>$iUsers],
+                ['href'=>route('eoffice.manprak.cerc.pendaftaran-koor.index'),'label'=>'Pendaftaran','match'=>'cerc.pendaftaran','icon'=>$iClipboard],
                 ['href'=>route('eoffice.manprak.cerc.scheduling.index'),'label'=>'Peminjaman Ruang','match'=>'cerc.scheduling','icon'=>$iCal],
             ]]];
         }
@@ -178,7 +180,7 @@
         x-init="(() => { try { sidebarOpen = !isMobile &amp;&amp; localStorage.getItem('mp_sb') !== '0'; } catch { sidebarOpen = !isMobile; } $watch('sidebarOpen', v => { if (!isMobile) { try { localStorage.setItem('mp_sb', v ? '1' : '0'); } catch {} } }); })()"
         @resize.window.debounce.150ms="if (isMobile !== (window.innerWidth < 768)) { isMobile = window.innerWidth < 768; try { sidebarOpen = !isMobile &amp;&amp; localStorage.getItem('mp_sb') !== '0'; } catch { sidebarOpen = !isMobile; } }"
         @keydown.escape.window="if (isMobile &amp;&amp; sidebarOpen) { sidebarOpen = false; $refs.mpMenuButton.focus(); }">
-        <button type="button" class="mp-sidebar-backdrop" x-show="sidebarOpen &amp;&amp; isMobile" x-cloak
+        <button type="button" class="mp-sidebar-backdrop" x-show="sidebarOpen &amp;&amp; isMobile" x-cloak x-transition.opacity.duration.280ms
             @click="sidebarOpen = false; $refs.mpMenuButton.focus()" aria-label="Tutup menu praktikum"></button>
 
         {{-- ═══════════════════════════════════════════════════════════════ --}}
@@ -202,9 +204,9 @@
                             {{ $header }}
                         </div>
                     @endif
-                    <div class="mp-box-body {{ $breadcrumbPraktikum ? 'mp-praktikum-content' : '' }}" role="region" aria-label="Konten {{ $pageTitle ?? 'praktikum' }}"
+                    <div class="mp-box-body {{ $breadcrumbPraktikum ? 'mp-praktikum-content' : '' }} {{ $contentClass }}" role="region" aria-label="Konten {{ $pageTitle ?? 'praktikum' }}"
                         tabindex="0">
-                        @if(isset($praktikum) && $praktikum && !$praktikum->is_active && !str_contains(request()->route()?->getName() ?? '', 'manprak.admin'))
+                        @if(isset($praktikum) && $praktikum && (!$praktikum->is_active || (request()->routeIs('eoffice.manprak.dosen.*') && $praktikum->status !== 'aktif')) && !str_contains(request()->route()?->getName() ?? '', 'manprak.admin'))
                             <div class="mp-flash mb-4 flex items-start gap-2"
                                 style="border-radius:12px; background-color:#FFFBEB; border:1px solid #FDE68A; color:#92400E; padding:12px 16px;">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -273,7 +275,7 @@
             }
         });
     </script>
-    <x-mobile-navigation />
+    {{-- Practicum uses its own accessible topbar trigger and side drawer. --}}
     <x-eoffice::manajemen-praktikum.ui.action-feedback />
     <x-eoffice::manajemen-praktikum.ui.flash-messages />
     <script defer src="{{ asset('js/practicum-calendar-drag.js') }}?v={{ filemtime(public_path('js/practicum-calendar-drag.js')) }}"></script>

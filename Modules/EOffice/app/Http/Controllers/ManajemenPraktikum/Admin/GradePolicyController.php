@@ -15,10 +15,11 @@ use Modules\EOffice\Services\ManajemenPraktikum\StudentCohort;
 
 class GradePolicyController extends Controller
 {
-    public function index(GradePolicyManager $manager)
+    public function index(Request $request, GradePolicyManager $manager)
     {
         $policy = $manager->active();
-        $history = PracticumGradePolicy::orderByDesc('version')->get();
+        $filters = $request->validate(['per_page' => 'nullable|integer|in:5,10,20']);
+        $history = PracticumGradePolicy::orderByDesc('version')->paginate($filters['per_page'] ?? 5)->withQueryString();
         return view('eoffice::manajemen-praktikum.admin.grade-policies', compact('policy', 'history'));
     }
 
@@ -26,7 +27,7 @@ class GradePolicyController extends Controller
     {
         $data = $request->validate([
             'expected_policy' => 'required|uuid', 'nama' => 'required|string|max:150', 'rules' => 'required|array|min:1|max:20',
-            'rules.*.from' => 'required|integer|min:2000|max:2099', 'rules.*.to' => 'nullable|integer|min:2000|max:2099',
+            'rules.*.from' => 'required|integer|min:2008|max:2099', 'rules.*.to' => 'nullable|integer|min:2008|max:2099',
             'rules.*.bands' => 'required|array|min:2|max:12',
             'rules.*.bands.*.minimum' => ['required', 'numeric', 'min:0', 'max:100', 'regex:/^\d{1,3}(\.\d{1,2})?$/D'],
             'rules.*.bands.*.letter' => 'required|string|max:4|regex:/^[A-Za-z][A-Za-z+-]{0,3}$/D',

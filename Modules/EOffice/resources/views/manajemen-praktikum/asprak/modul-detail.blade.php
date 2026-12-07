@@ -1,9 +1,9 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$modul->praktikum ?? null" pageTitle="Detail Modul">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-lms-page mp-module-detail-page" :breadcrumbPraktikum="$modul->praktikum ?? null" pageTitle="Detail Modul">
 
 {{-- Header --}}
 <div class="mp-page-header">
     <div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-block-end:4px;">
             <h1 class="mp-page-title">{{ $modul->nama }}</h1>
             @if($isAssigned)
             <span class="mp-badge success sm"><span class="dot"></span>Diampu Anda</span>
@@ -68,20 +68,20 @@
 
 {{-- Deskripsi --}}
 @if($modul->deskripsi)
-<div class="mp-card flex-shrink-0" style="padding:20px;">
-    <div style="font-weight:700;font-size:13px;color:#0D0D12;margin-bottom:8px;">Deskripsi Modul</div>
+<div class="mp-card shrink-0" style="padding:20px;">
+    <div style="font-weight:700;font-size:13px;color:#0D0D12;margin-block-end:8px;">Deskripsi Modul</div>
     <div style="font-size:13px;color:#353849;line-height:1.6;">{{ $modul->deskripsi }}</div>
 </div>
 @endif
 
-<div style="display:grid;grid-template-columns:340px 1fr;gap:14px;flex:1;min-height:0;">
+<div class="mp-lms-detail-grid" style="display:grid;grid-template-columns:340px minmax(0,1fr);gap:14px;flex:1;min-block-size:0;">
 
     {{-- Kolom Kiri: Edit + Asisten Praktikum Pengampu --}}
     <div style="display:flex;flex-direction:column;gap:14px;">
 
         {{-- Edit Modul --}}
-        <div class="mp-card flex-shrink-0" style="padding:20px;">
-            <div class="sec-head" style="margin-bottom:16px;">
+        <div class="mp-card shrink-0" style="padding:20px;">
+            <div class="sec-head" style="margin-block-end:16px;">
                 <span class="sec-bar"></span>
                 <span class="sec-title">Edit Modul</span>
             </div>
@@ -89,37 +89,37 @@
                   style="display:flex;flex-direction:column;gap:12px;">
                 @csrf @method('PUT')
                 <div>
-                    <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:#353849;">Nama Modul</label>
-                    <input value="{{ $modul->nama }}" readonly class="mp-input" style="width:100%;background:#F9FAFB;cursor:not-allowed;">
+                    <label style="display:block;font-size:12px;font-weight:600;margin-block-end:6px;color:#353849;">Nama Modul</label>
+                    <input value="{{ $modul->nama }}" readonly class="mp-input" style="inline-size:100%;background:#F9FAFB;cursor:not-allowed;">
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                     <div>
-                        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:#353849;">Urutan</label>
-                        <input type="number" value="{{ $modul->urutan }}" readonly class="mp-input" style="width:100%;background:#F9FAFB;cursor:not-allowed;">
+                        <label style="display:block;font-size:12px;font-weight:600;margin-block-end:6px;color:#353849;">Urutan</label>
+                        <input type="number" value="{{ $modul->urutan }}" readonly class="mp-input" style="inline-size:100%;background:#F9FAFB;cursor:not-allowed;">
                     </div>
                     <div>
-                        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:#353849;">Jadwal</label>
-                        <input value="{{ $modul->jadwal_minggu }}" readonly class="mp-input" style="width:100%;background:#F9FAFB;cursor:not-allowed;">
+                        <label style="display:block;font-size:12px;font-weight:600;margin-block-end:6px;color:#353849;">Jadwal</label>
+                        <input value="{{ $modul->jadwal_minggu }}" readonly class="mp-input" style="inline-size:100%;background:#F9FAFB;cursor:not-allowed;">
                     </div>
                 </div>
                 <div>
-                    <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:#353849;">Deskripsi</label>
-                    <textarea name="deskripsi" rows="3" class="mp-input" style="width:100%;">{{ $modul->deskripsi }}</textarea>
+                    <label style="display:block;font-size:12px;font-weight:600;margin-block-end:6px;color:#353849;">Deskripsi</label>
+                    <textarea name="deskripsi" rows="3" class="mp-input" style="inline-size:100%;">{{ $modul->deskripsi }}</textarea>
                 </div>
                 <button class="mp-btn primary md">Simpan Perubahan</button>
             </form>
         </div>
 
         {{-- Asisten Praktikum Pengampu Modul ini --}}
-        <div class="mp-card flex-shrink-0" style="padding:20px;">
-            <div class="sec-head" style="margin-bottom:12px;">
+        <div class="mp-card shrink-0" style="padding:20px;">
+            <div class="sec-head" style="margin-block-end:12px;">
                 <span class="sec-bar"></span>
                 <span class="sec-title">Asisten Praktikum Pengampu</span>
             </div>
             @forelse($modul->modulAsprak as $ma)
-            <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #DFE1E7;">
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-block-end:1px solid #DFE1E7;">
                 <div class="mp-av green">{{ strtoupper(substr($ma->asprak?->user?->name ?? 'A', 0, 2)) }}</div>
-                <div style="flex:1;min-width:0;">
+                <div style="flex:1;min-inline-size:0;">
                     <div style="font-size:13px;font-weight:600;color:#0D0D12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $ma->asprak?->user?->name ?? '—' }}</div>
                     <div style="font-size:11px;color:#666D80;">{{ $ma->asprak?->user?->email ?? '' }}</div>
                 </div>
@@ -135,7 +135,7 @@
     <div style="display:flex;flex-direction:column;gap:14px;overflow-y:auto;">
 
         {{-- Materi --}}
-        <div class="mp-card flex-shrink-0">
+        <div class="mp-card shrink-0">
             <div class="mp-card-header">
                 <span class="mp-card-title">Materi Modul</span>
                 <div class="right">
@@ -144,20 +144,20 @@
                 </div>
             </div>
             @forelse($modul->materi as $materi)
-            <div class="mp-tr" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;border-bottom:1px solid #DFE1E7;">
-                <div style="display:flex;align-items:center;gap:12px;min-width:0;">
-                    <div class="mp-stat-icon navy" style="width:32px;height:32px;border-radius:8px;flex-shrink:0;">
+            <div class="mp-tr" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;border-block-end:1px solid #DFE1E7;">
+                <div style="display:flex;align-items:center;gap:12px;min-inline-size:0;">
+                    <div class="mp-stat-icon navy" style="inline-size:32px;block-size:32px;border-radius:8px;flex-shrink:0;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                             <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
                         </svg>
                     </div>
-                    <div style="min-width:0;">
+                    <div style="min-inline-size:0;">
                         <div style="font-weight:600;font-size:13px;color:#0D0D12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $materi->judul }}</div>
                         <div style="font-size:11px;color:#666D80;">{{ $materi->created_at?->format('d M Y') }}</div>
                     </div>
                 </div>
                 @if($materi->file_path)
-                <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($materi->file_path, 'eoffice', $materi->judul ?? basename($materi->file_path)) }}" target="_blank" class="mp-btn primary sm flex-shrink-0" style="text-decoration:none;">Lihat Berkas</a>
+                <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($materi->file_path, 'eoffice', $materi->judul ?? basename($materi->file_path)) }}" target="_blank" class="mp-btn primary sm shrink-0" style="text-decoration:none;">Lihat Berkas</a>
                 @endif
             </div>
             @empty
@@ -166,7 +166,7 @@
         </div>
 
         {{-- Tugas --}}
-        <div class="mp-card flex-shrink-0">
+        <div class="mp-card shrink-0">
             <div class="mp-card-header">
                 <span class="mp-card-title">Tugas Modul</span>
                 <div class="right">
@@ -180,23 +180,23 @@
                 $totalDinilai  = $tugas->pengumpulan->where('status_pengumpulan', 'dinilai')->count();
                 $totalPending  = $tugas->pengumpulan->where('status_pengumpulan', 'belum_dicek')->count();
             @endphp
-            <div class="mp-tr" style="padding:12px 20px;border-bottom:1px solid #DFE1E7;">
+            <div class="mp-tr" style="padding:12px 20px;border-block-end:1px solid #DFE1E7;">
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
                     <div>
                         <div style="font-weight:600;font-size:13px;color:#0D0D12;">{{ $tugas->judul }}</div>
-                        <div style="font-size:11px;color:#666D80;margin-top:2px;">
+                        <div style="font-size:11px;color:#666D80;margin-block-start:2px;">
                             Tenggat: {{ $tugas->deadline?->format('d M Y H:i') ?? 'Tanpa tenggat' }}
                         </div>
                     </div>
                     @if($tugas->is_published)
-                    <span class="mp-badge success sm flex-shrink-0"><span class="dot"></span>Dipublikasikan</span>
+                    <span class="mp-badge success sm shrink-0"><span class="dot"></span>Dipublikasikan</span>
                     @else
-                    <span class="mp-badge neutral sm flex-shrink-0">Draft</span>
+                    <span class="mp-badge neutral sm shrink-0">Draft</span>
                     @endif
                 </div>
-                <div style="display:flex;gap:12px;margin-top:8px;font-size:11px;color:#666D80;">
+                <div style="display:flex;gap:12px;margin-block-start:8px;font-size:11px;color:#666D80;">
                     <span>{{ $totalKumpul }} pengumpulan</span>
-                    <span style="{{ $totalPending > 0 ? 'color:#D39C3D;font-weight:600;' : '' }}">{{ $totalPending }} belum dinilai</span>
+                    <span class="{{ $totalPending > 0 ? 'text-[#D39C3D] font-semibold' : '' }}">{{ $totalPending }} belum dinilai</span>
                     <span>{{ $totalDinilai }} sudah dinilai</span>
                 </div>
             </div>
@@ -206,7 +206,7 @@
         </div>
 
         {{-- Ringkasan Absensi --}}
-        <div class="mp-card flex-shrink-0">
+        <div class="mp-card shrink-0">
             <div class="mp-card-header">
                 <span class="mp-card-title">Rekap Absensi</span>
                 <div class="right">
@@ -223,14 +223,14 @@
                 $total = $absList->count();
                 $pct   = $total > 0 ? round($hadir / $total * 100) : 0;
             @endphp
-            <div class="mp-tr" style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid #DFE1E7;">
+            <div class="mp-tr" style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-block-end:1px solid #DFE1E7;">
                 <div style="font-size:13px;font-weight:500;color:#0D0D12;">
                     {{ \Carbon\Carbon::parse($tgl)->isoFormat('dddd, D MMMM YYYY') }}
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
                     <span style="font-size:12px;color:#666D80;">{{ $hadir }}/{{ $total }} hadir</span>
-                    <div style="width:60px;background:#F0F1F4;border-radius:999px;height:6px;">
-                        <div style="height:6px;border-radius:999px;background:#0B266E;width:{{ $pct }}%"></div>
+                    <div style="inline-size:60px;background:#F0F1F4;border-radius:999px;block-size:6px;">
+                        <div x-data="{}" data-progress="{{ $pct }}" :style="{inlineSize: $el.dataset.progress + '%'}" style="block-size:6px;border-radius:999px;background:#0B266E;"></div>
                     </div>
                     @if($pct >= 75)
                     <span class="mp-badge success sm">{{ $pct }}%</span>

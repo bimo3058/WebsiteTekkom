@@ -73,7 +73,7 @@
         <div class="mp-column-footer">
             <div class="mp-column-footer-copy">
             <p class="mp-column-help">Empat kolom tetap tidak dapat diubah atau dihapus. Total bobot harus 100%. Kolom tambahan dapat diatur sebelum tugas pertama dibuka.</p>
-                <div class="mp-column-footer-summary">@unless($locked)<button type="button" class="mp-btn primary md" @disabled($weightsLocked) x-show="Object.values(visible).filter(Boolean).length<2" @click="const slot=!visible[1] ? 1 : 2;visible[slot]=true;$nextTick(()=>$refs['extraName'+slot].focus())">Tambah Kolom</button>@endunless <span class="mp-weight-summary" :style="total===100 ? 'color:var(--c-success-200)' : 'color:var(--c-error-100)'">Total bobot: <strong x-text="total"></strong>%</span></div>
+                <div class="mp-column-footer-summary">@unless($locked)<button type="button" class="mp-btn primary md" @disabled($weightsLocked) x-show="Object.values(visible).filter(Boolean).length<2" @click="const slot=!visible[1] ? 1 : 2;visible[slot]=true;$nextTick(()=>requestAnimationFrame(()=>$refs['extraName'+slot].focus()))">Tambah Kolom</button>@endunless <span class="mp-weight-summary" :style="total===100 ? 'color:var(--c-success-200)' : 'color:var(--c-error-100)'">Total bobot: <strong x-text="total"></strong>%</span></div>
             </div>
             <button class="mp-btn primary md mp-column-save" type="submit" @disabled($formLocked)>Simpan</button>
         </div>

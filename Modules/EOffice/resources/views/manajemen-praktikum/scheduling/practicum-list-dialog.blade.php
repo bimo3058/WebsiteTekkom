@@ -1,6 +1,6 @@
 <template x-teleport="body">
     <div x-show="listOpen" x-cloak x-transition.opacity class="mp-schedule-modal-mask" @click.self="closeList()">
-        <section class="mp-schedule-modal" role="dialog" aria-modal="true" aria-labelledby="practicum-list-title" aria-describedby="practicum-list-description">
+        <section class="mp-schedule-modal mp-scheduling-dialog" role="dialog" aria-modal="true" aria-labelledby="practicum-list-title" aria-describedby="practicum-list-description">
             <div class="mp-schedule-modal-header"><div><h2 id="practicum-list-title">Daftar Praktikum</h2><p id="practicum-list-description" x-text="practicumItems.length+' praktikum dalam rancangan atau pengajuan ini.'"></p></div></div>
             <ul class="mp-schedule-practicum-list">
                 <template x-for="item in practicumItems" :key="item.id">

@@ -14,8 +14,8 @@ class MatkulPraktikumController extends Controller
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('kode', 'like', "%{$search}%")
-                  ->orWhere('nama', 'like', "%{$search}%");
+                $q->whereLike('kode', "%{$search}%")
+                  ->orWhereLike('nama', "%{$search}%");
             });
         }
 
