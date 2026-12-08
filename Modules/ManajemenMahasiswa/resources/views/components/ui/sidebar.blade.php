@@ -250,7 +250,7 @@
         @if($isKetua || $isAdminVerifier)
             {{-- Dropdown Pengumuman — untuk ketua/admin yang bisa verifikasi pengumuman orang lain --}}
             <div class="sidebar-dropdown {{ $pengumumanDropdownActive ? 'open' : '' }}">
-                <a href="javascript:void(0)" class="sidebar-dropdown-toggle {{ $pengumumanDropdownActive ? 'active' : '' }}"
+                <a href="javascript:void(0)" role="button" class="sidebar-dropdown-toggle {{ $pengumumanDropdownActive ? 'active' : '' }}"
                     onclick="event.stopPropagation(); this.closest('.sidebar-dropdown').classList.toggle('open')">
                     <span class="nav-icon d-inline-flex">
                         {!! str_replace(['#0D0D12', 'black'], 'currentColor', file_get_contents(public_path('images/icons/announcement-01.svg'))) !!}
@@ -276,7 +276,7 @@
         @elseif($isStaffHimpunan)
             {{-- Dropdown Pengumuman — untuk staff himpunan: lihat daftar + status verifikasi miliknya --}}
             <div class="sidebar-dropdown {{ $pengumumanDropdownActive ? 'open' : '' }}">
-                <a href="javascript:void(0)" class="sidebar-dropdown-toggle {{ $pengumumanDropdownActive ? 'active' : '' }}"
+                <a href="javascript:void(0)" role="button" class="sidebar-dropdown-toggle {{ $pengumumanDropdownActive ? 'active' : '' }}"
                     onclick="event.stopPropagation(); this.closest('.sidebar-dropdown').classList.toggle('open')">
                     <span class="nav-icon d-inline-flex">
                         {!! str_replace(['#0D0D12', 'black'], 'currentColor', file_get_contents(public_path('images/icons/announcement-01.svg'))) !!}
@@ -323,7 +323,7 @@
             // lalu tombol Download CV & Edit muncul sendiri di halaman detail miliknya.
         @endphp
         <div class="sidebar-dropdown {{ $isDirektoriActive ? 'open' : '' }}">
-            <a href="javascript:void(0)" class="sidebar-dropdown-toggle {{ $isDirektoriActive ? 'active' : '' }}"
+            <a href="javascript:void(0)" role="button" class="sidebar-dropdown-toggle {{ $isDirektoriActive ? 'active' : '' }}"
                 onclick="event.stopPropagation(); this.closest('.sidebar-dropdown').classList.toggle('open')">
                 <span class="nav-icon d-inline-flex">
                     {!! str_replace(['#0D0D12', 'black'], 'currentColor', file_get_contents(public_path('images/icons/users-01.svg'))) !!}
@@ -366,7 +366,7 @@
             $canViewKegiatanHimpunan = (bool) array_intersect($sidebarRoles, ['superadmin', 'admin_kemahasiswaan', 'dpm', 'gpm', 'ketua_departemen', 'ketua_himpunan', 'wakil_ketua_himpunan', 'ketua_bidang', 'wakil_ketua_bidang', 'ketua_unit', 'wakil_ketua_unit', 'staff_himpunan']);
         @endphp
         <div class="sidebar-dropdown {{ $kegiatanActive ? 'open' : '' }}">
-            <a href="javascript:void(0)" class="sidebar-dropdown-toggle {{ $kegiatanActive ? 'active' : '' }}"
+            <a href="javascript:void(0)" role="button" class="sidebar-dropdown-toggle {{ $kegiatanActive ? 'active' : '' }}"
                 onclick="event.stopPropagation(); this.closest('.sidebar-dropdown').classList.toggle('open')">
                 <span class="nav-icon d-inline-flex">
                     {!! str_replace(['#0D0D12', 'black'], 'currentColor', file_get_contents(public_path('images/icons/calendar.svg'))) !!}
@@ -441,7 +441,7 @@
                 $verifLabelKegiatan = $isAlumniSidebar ? 'Riwayat Kegiatan' : 'Verifikasi Kegiatan';
             @endphp
             <div class="sidebar-dropdown {{ $verifActive ? 'open' : '' }}">
-                <a href="javascript:void(0)" class="sidebar-dropdown-toggle {{ $verifActive ? 'active' : '' }}"
+                <a href="javascript:void(0)" role="button" class="sidebar-dropdown-toggle {{ $verifActive ? 'active' : '' }}"
                     onclick="event.stopPropagation(); this.closest('.sidebar-dropdown').classList.toggle('open')">
                     <span class="nav-icon d-inline-flex">
                         {!! str_replace(['#0D0D12', 'black'], 'currentColor', file_get_contents(public_path('images/icons/check-square-1.svg'))) !!}
@@ -478,7 +478,7 @@
             $canSeeForumReports = in_array('superadmin', $sidebarRoles) || in_array('admin', $sidebarRoles) || in_array('admin_kemahasiswaan', $sidebarRoles);
         @endphp
         <div class="sidebar-dropdown {{ $forumDropdownActive ? 'open' : '' }}">
-            <a href="javascript:void(0)" class="sidebar-dropdown-toggle {{ $forumDropdownActive ? 'active' : '' }}"
+            <a href="javascript:void(0)" role="button" class="sidebar-dropdown-toggle {{ $forumDropdownActive ? 'active' : '' }}"
                 onclick="event.stopPropagation(); this.closest('.sidebar-dropdown').classList.toggle('open')">
                 <span class="nav-icon d-inline-flex">
                     {!! str_replace(['#0D0D12', 'black'], 'currentColor', file_get_contents(public_path('images/icons/message-text-square.svg'))) !!}
