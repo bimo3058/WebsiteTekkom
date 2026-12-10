@@ -9,15 +9,20 @@ use Modules\BankSoal\Models\Komprehensif\CheatLog;
 use Modules\BankSoal\Models\Komprehensif\JadwalUjian;
 use Modules\BankSoal\Models\Komprehensif\KompreSession;
 use Modules\BankSoal\Models\Komprehensif\PeriodeUjian;
+use Modules\BankSoal\Services\CbtSessionService;
 
 class AktivasiSesiController extends Controller
 {
+    public function __construct(private CbtSessionService $cbtService) {}
+
     /**
      * Halaman gabungan: aktivasi sesi/token + pantau peserta ujian.
      */
     public function index(Request $request)
     {
         $this->authorize('viewAny', KompreSession::class);
+
+        $this->cbtService->finishExpiredSessions();
 
         $periodes = PeriodeUjian::orderBy('tanggal_mulai', 'desc')->get();
 

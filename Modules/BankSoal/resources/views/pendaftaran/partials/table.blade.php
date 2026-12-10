@@ -110,7 +110,7 @@
                         <th scope="col" class="px-6 py-4 whitespace-nowrap">NIM</th>
                         <th scope="col" class="px-6 py-4 whitespace-nowrap">Nama Mahasiswa</th>
                         <th scope="col" class="px-6 py-4 whitespace-nowrap">Semester</th>
-                        <th scope="col" class="px-6 py-4 whitespace-nowrap">Ujian ke-</th>
+                        <th scope="col" class="px-6 py-4 whitespace-nowrap">Riwayat Ujian</th>
                         <th scope="col" class="px-6 py-4 whitespace-nowrap">Status</th>
                         <th scope="col" class="px-6 py-4 text-center whitespace-nowrap">Aksi</th>
                     </tr>
@@ -151,7 +151,7 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-gray-500 text-sm">
                                 @php $n = $item->ujian_ke ?? 0; @endphp
-                                {{ $n === 0 ? 'Belum pernah' : $n }}
+                                {{ $n === 0 ? 'Belum pernah ujian' : $n.' kali ujian' }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @if ($item->status_pendaftaran->value === 'approved')

@@ -675,7 +675,7 @@
                                                         @csrf
                                                         @method('PATCH')
                                                         <input type="hidden" name="status" value="aktif">
-                                                        <button type="submit" class="sesi-activate">Aktifkan sesi</button>
+                                                        <button type="submit" class="sesi-activate">Generate token</button>
                                                     </form>
                                                 @else
                                                     <span class="sesi-token-empty">&mdash;</span>

@@ -375,7 +375,7 @@
                                 <td class="px-6 py-4 text-center text-gray-400">
                                     {{ $sessions->firstItem() + $index }}
                                 </td>
-                                <td class="px-6 py-4 text-gray-700 font-mono whitespace-nowrap">
+                                <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
                                     {{ $nim }}
                                 </td>
                                 <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">

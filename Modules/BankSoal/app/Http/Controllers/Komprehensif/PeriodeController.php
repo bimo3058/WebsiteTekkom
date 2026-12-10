@@ -7,13 +7,14 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Modules\BankSoal\Models\Komprehensif\PeriodeUjian;
 use Modules\BankSoal\Models\Komprehensif\PendaftarUjian;
+use Modules\BankSoal\Services\Komprehensif\PeriodeStatusService;
 use Illuminate\Support\Str;
 
 class PeriodeController extends Controller
 {
     public function index(Request $request)
     {
-        $this->updateStatusOtomatis();
+        app(PeriodeStatusService::class)->sync();
 
         $search  = $request->get('search', '');
         $statusFilter = $request->get('status', 'all');
@@ -44,40 +45,7 @@ class PeriodeController extends Controller
         return view('banksoal::periode.index', compact('periodes', 'search', 'perPage', 'statusFilter'));
     }
 
-    /**
-     * Update status periode secara otomatis berdasarkan tanggal.
-     *
-     * Menggunakan 3 batch UPDATE — tidak ada loop/N+1.
-     * Urutan eksekusi penting: selesai → aktif → draft.
-     */
-    private function updateStatusOtomatis(): void
-    {
-        $today = now()->toDateString();
 
-        // 1. Selesai: tanggal akhir ujian (atau pendaftaran jika ujian null) sudah berlalu.
-        //    Ekuivalen SQL: COALESCE(tanggal_selesai_ujian, tanggal_selesai) < $today
-        PeriodeUjian::where('status', '!=', 'selesai')
-            ->where(function ($q) use ($today) {
-                $q->where(function ($q2) use ($today) {
-                    $q2->whereNotNull('tanggal_selesai_ujian')
-                       ->where('tanggal_selesai_ujian', '<', $today);
-                })->orWhere(function ($q2) use ($today) {
-                    $q2->whereNull('tanggal_selesai_ujian')
-                       ->where('tanggal_selesai', '<', $today);
-                });
-            })
-            ->update(['status' => 'selesai']);
-
-        // 2. Draft → Aktif: tanggal mulai pendaftaran sudah tiba.
-        PeriodeUjian::where('status', 'draft')
-            ->where('tanggal_mulai', '<=', $today)
-            ->update(['status' => 'aktif']);
-
-        // 3. Aktif → Draft: tanggal mulai dimajukan ke depan (kasus setelah edit periode).
-        PeriodeUjian::where('status', 'aktif')
-            ->where('tanggal_mulai', '>', $today)
-            ->update(['status' => 'draft']);
-    }
 
 
     public function store(Request $request)

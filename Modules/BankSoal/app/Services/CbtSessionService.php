@@ -6,6 +6,8 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Modules\BankSoal\Enums\JadwalStatus;
 use Modules\BankSoal\Enums\KompreSessionStatus;
 use Modules\BankSoal\Jobs\AutoFinishExamJob;
 use Modules\BankSoal\Models\Komprehensif\JadwalUjian;
@@ -240,6 +242,59 @@ class CbtSessionService
         )->count();
 
         return round(($benar / $total) * 100, 2);
+    }
+
+    /**
+     * Selesaikan sesi ongoing yang sudah melewati batas waktu server.
+     */
+    public function finishExpiredSessions(): int
+    {
+        $finished = 0;
+
+        $sessions = KompreSession::with('jadwal')
+            ->where('status', KompreSessionStatus::Ongoing)
+            ->whereNotNull('started_at')
+            ->get();
+
+        foreach ($sessions as $session) {
+            try {
+                if ($this->getEndTime($session)->gt(now())) {
+                    continue;
+                }
+
+                $this->finishSession($session);
+                $finished++;
+            } catch (\Throwable $exception) {
+                Log::warning('Gagal menyelesaikan sesi ujian kedaluwarsa.', [
+                    'session_id' => $session->id,
+                    'exception' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        $this->finishExpiredSchedules();
+
+        return $finished;
+    }
+
+    /**
+     * Tutup jadwal yang waktu selesainya sudah lewat.
+     */
+    private function finishExpiredSchedules(): void
+    {
+        $now = now();
+
+        JadwalUjian::where('status', '!=', JadwalStatus::Selesai->value)
+            ->whereNotNull('tanggal_ujian')
+            ->whereNotNull('waktu_selesai')
+            ->get()
+            ->filter(fn (JadwalUjian $jadwal) => Carbon::parse(
+                $jadwal->tanggal_ujian->format('Y-m-d').' '.$jadwal->waktu_selesai
+            )->lte($now))
+            ->each(fn (JadwalUjian $jadwal) => $jadwal->update([
+                'status' => JadwalStatus::Selesai->value,
+                'token' => null,
+            ]));
     }
 
     /**

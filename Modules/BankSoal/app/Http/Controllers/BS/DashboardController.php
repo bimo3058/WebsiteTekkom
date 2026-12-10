@@ -9,10 +9,13 @@ use Illuminate\Support\Facades\DB;
 use Modules\BankSoal\Models\MataKuliah;
 use Modules\BankSoal\Models\Pertanyaan;
 use Modules\BankSoal\Models\RpsDetail;
+use Modules\BankSoal\Services\Komprehensif\PeriodeStatusService;
 use Modules\BankSoal\Services\RpsService;
 
 class DashboardController extends Controller
 {
+    public function __construct(private PeriodeStatusService $periodeStatusService) {}
+
     public function gpmNotifications(): JsonResponse
     {
         $items = collect();
@@ -141,9 +144,24 @@ class DashboardController extends Controller
         if ($roles->intersect(['superadmin', 'admin', 'admin_banksoal'])->isNotEmpty()) {
 
             // ── Zona C: Status Periode Aktif ──────────────────────────────────────
+            $this->periodeStatusService->sync();
+
+            // Zona C: Status Periode Aktif (date-guarded agar status stale tidak tampil)
+            $today = now()->toDateString();
+
             $periodeAktif = DB::table('bs_periode_ujians')
                 ->where('status', 'aktif')
                 ->whereNull('deleted_at')
+                ->where('tanggal_mulai', '<=', $today)
+                ->where(function ($query) use ($today) {
+                    $query->where(function ($query) use ($today) {
+                        $query->whereNotNull('tanggal_selesai_ujian')
+                            ->where('tanggal_selesai_ujian', '>=', $today);
+                    })->orWhere(function ($query) use ($today) {
+                        $query->whereNull('tanggal_selesai_ujian')
+                            ->where('tanggal_selesai', '>=', $today);
+                    });
+                })
                 ->first();
 
             $statPendaftar = null;

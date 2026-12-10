@@ -234,7 +234,7 @@
                 <div class="text-6xl mb-6">🖥️</div>
                 <h2 class="text-2xl font-black uppercase tracking-widest mb-3 text-[#4A80E8]">Mode Layar Penuh
                     Diperlukan</h2>
-                <p class="text-slate-400 text-sm leading-relaxed">
+                <p class="text-white text-sm leading-relaxed">
                     Demi integritas ujian, sistem mengharuskan Anda mengerjakan soal dalam mode <strong
                         class="text-white">layar penuh (fullscreen)</strong>.
                     Keluar dari layar penuh akan dicatat sebagai pelanggaran.
@@ -371,6 +371,7 @@
                         <span x-text="formattedTime">--:--:--</span>
                     </div>
                     <div class="flex items-center gap-3">
+                        <x-banksoal::ui.ping-indicator />
                         <div class="text-right">
                             <p class="text-xs font-bold uppercase text-slate-800">{{ auth()->user()->name }}
                             </p>
@@ -520,10 +521,12 @@
         </footer>
 
         <!-- Overlay Loading Auto-Save -->
-        <div x-show="isSaving" x-transition.opacity
-            class="fixed top-6 left-1/2 -translate-x-1/2 bg-primary border border-white/20 text-white px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-3 z-50 shadow-2xl">
-            <span class="material-symbols-outlined animate-spin" style="font-size: 18px;">autorenew</span>
-            Menyimpan...
+        <div x-show="isSaving || savingCount > 0 || pendingCount() > 0" x-cloak x-transition.opacity
+            class="fixed top-6 left-1/2 -translate-x-1/2 border border-white/20 text-white px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-3 z-50 shadow-2xl"
+            :style="'background-color: ' + ((isSaving || savingCount > 0) ? '#2A3A7C' : '#95122B')">
+            <span x-show="isSaving || savingCount > 0" class="material-symbols-outlined animate-spin" style="font-size: 18px;">autorenew</span>
+            <span x-show="!(isSaving || savingCount > 0)" class="material-symbols-outlined" style="font-size: 18px;">cloud_off</span>
+            <span x-text="(isSaving || savingCount > 0) ? 'Menyimpan...' : 'Belum tersimpan - mencoba lagi'"></span>
         </div>
 
     </div>
@@ -550,7 +553,9 @@
 
         // Mencegah Copy Paste
         document.addEventListener('copy', (e) => { e.preventDefault(); return false; });
+        document.addEventListener('cut', (e) => { e.preventDefault(); return false; });
         document.addEventListener('paste', (e) => { e.preventDefault(); return false; });
+        document.addEventListener('dragstart', (e) => { e.preventDefault(); return false; });
 
         // Anti-Cheat Logging
         document.addEventListener("visibilitychange", () => {
@@ -592,6 +597,12 @@
                 formattedTime: '--:--:--',
                 timerInterval: null,
                 isSaving: false,
+                savingCount: 0,
+                pendingAnswers: {},
+                answerSaveInFlight: {},
+                saveRetryTimer: null,
+                onlineHandler: null,
+                lastBlockedShortcutLog: {},
                 showFullscreenOverlay: true,
                 showFullscreenWarning: false,
                 fullscreenSupported: !!document.documentElement.requestFullscreen,
@@ -640,11 +651,96 @@
                         await req.call(el, { navigationUI: 'hide' });
                         this.showFullscreenOverlay = false;
                         this.showFullscreenWarning = false;
+                        this.lockKeyboard();
                     } catch (e) {
                         // Pengguna menolak atau browser memblokir — catat, tetap lanjutkan
                         this.showFullscreenOverlay = false;
                         logCheatEvent('fullscreen_denied', 'Peserta menolak atau browser memblokir permintaan layar penuh.');
                     }
+                },
+
+                async lockKeyboard() {
+                    try {
+                        if (navigator.keyboard && typeof navigator.keyboard.lock === 'function') {
+                            await navigator.keyboard.lock();
+                        }
+                    } catch (error) {
+                        console.debug('Keyboard lock tidak tersedia:', error);
+                    }
+                },
+
+                unlockKeyboard() {
+                    try {
+                        if (navigator.keyboard && typeof navigator.keyboard.unlock === 'function') {
+                            navigator.keyboard.unlock();
+                        }
+                    } catch (error) {
+                        console.debug('Keyboard unlock gagal:', error);
+                    }
+                },
+
+                describeShortcut(event) {
+                    const parts = [];
+
+                    if (event.ctrlKey) parts.push('Ctrl');
+                    if (event.metaKey) parts.push('Meta');
+                    if (event.altKey) parts.push('Alt');
+                    if (event.shiftKey) parts.push('Shift');
+
+                    parts.push(event.key || event.code || 'Unknown');
+
+                    return parts.join('+');
+                },
+
+                isBlockedExamShortcut(event) {
+                    const key = (event.key || '').toLowerCase();
+                    const hasCommandModifier = event.ctrlKey || event.metaKey;
+
+                    if (key === 'escape' || key === 'esc' || key === 'printscreen' || key === 'contextmenu' || key === 'meta' || key === 'os') {
+                        return true;
+                    }
+
+                    if (/^f([1-9]|1[0-2])$/.test(key)) {
+                        return true;
+                    }
+
+                    if (event.altKey && ['tab', 'arrowleft', 'arrowright', 'home', 'space', ' '].includes(key)) {
+                        return true;
+                    }
+
+                    if ((hasCommandModifier && event.altKey && ['delete', 'i', 'j', 'c', 'e', 'u'].includes(key))) {
+                        return true;
+                    }
+
+                    if (hasCommandModifier && key === 'tab') {
+                        return true;
+                    }
+
+                    if (hasCommandModifier && [
+                        'r', 'w', 't', 'n', 'p', 's', 'u', 'a', 'c', 'x', 'v',
+                        'j', 'h', 'd', 'o', 'l', 'e', 'k', 'f', 'g', 'b', 'q',
+                        'pagedown', 'pageup', 'insert'
+                    ].includes(key)) {
+                        return true;
+                    }
+
+                    if (hasCommandModifier && /^[0-9]$/.test(key)) {
+                        return true;
+                    }
+
+                    return hasCommandModifier && event.shiftKey && [
+                        'i', 'j', 'c', 'k', 'e', 'b', 'o', 'delete', 'insert'
+                    ].includes(key);
+                },
+
+                logBlockedShortcut(shortcut) {
+                    const now = Date.now();
+                    const lastLogged = this.lastBlockedShortcutLog[shortcut] || 0;
+
+                    if (now - lastLogged < 2000) return;
+
+                    this.lastBlockedShortcutLog[shortcut] = now;
+                    logCheatEvent('blocked_shortcut', 'Shortcut ' + shortcut + ' diblokir selama ujian.');
                 },
 
                 initEngine() {
@@ -692,6 +788,13 @@
                     // ✅ Fullscreen enforcement: auto re-enter + log + overlay fallback
                     const onFullscreenChange = () => {
                         const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+
+                        if (isFullscreen) {
+                            this.lockKeyboard();
+                        } else {
+                            this.unlockKeyboard();
+                        }
+
                         if (!isFullscreen && !this.showFullscreenOverlay) {
                             // Log pelanggaran
                             logCheatEvent('fullscreen_exit', 'Peserta keluar dari mode layar penuh selama ujian berlangsung.');
@@ -720,55 +823,13 @@
                     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
                     // 🔒 Blokir shortcut keyboard yang umum digunakan untuk keluar
-                    document.addEventListener('keydown', (e) => {
-                        // F11 — toggle fullscreen
-                        if (e.key === 'F11') {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            return;
-                        }
-                        // F5 / Ctrl+R — refresh halaman
-                        if (e.key === 'F5' || (e.ctrlKey && (e.key === 'r' || e.key === 'R'))) {
-                            e.preventDefault();
-                            return;
-                        }
-                        // Ctrl+W — tutup tab
-                        if (e.ctrlKey && (e.key === 'w' || e.key === 'W')) {
-                            e.preventDefault();
-                            return;
-                        }
-                        // Ctrl+T — tab baru
-                        if (e.ctrlKey && (e.key === 't' || e.key === 'T')) {
-                            e.preventDefault();
-                            return;
-                        }
-                        // Ctrl+N — jendela baru
-                        if (e.ctrlKey && (e.key === 'n' || e.key === 'N')) {
-                            e.preventDefault();
-                            return;
-                        }
-                        // F12 / Ctrl+Shift+I / Ctrl+Shift+J — DevTools
-                        if (e.key === 'F12' ||
-                            (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i')) ||
-                            (e.ctrlKey && e.shiftKey && (e.key === 'J' || e.key === 'j'))) {
-                            e.preventDefault();
-                            return;
-                        }
-                        // Ctrl+U — View Source
-                        if (e.ctrlKey && (e.key === 'u' || e.key === 'U')) {
-                            e.preventDefault();
-                            return;
-                        }
-                        // Alt+F4 — tutup jendela (Windows)
-                        if (e.altKey && e.key === 'F4') {
-                            e.preventDefault();
-                            return;
-                        }
-                        // Alt+Left / Alt+Right — navigasi browser back/forward
-                        if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-                            e.preventDefault();
-                            return;
-                        }
+                    document.addEventListener('keydown', (event) => {
+                        if (!this.isBlockedExamShortcut(event)) return;
+
+                        event.preventDefault();
+                        event.stopPropagation();
+
+                        this.logBlockedShortcut(this.describeShortcut(event));
                     }, true); // capture phase agar tidak bisa di-stopPropagation dari bawah
 
                     // ✅ M2: Deteksi parallel session (2 tab/window) via localStorage + BroadcastChannel
@@ -805,6 +866,19 @@
                             }
                         };
                     }
+
+                    if (!this.showDuplicateTabWarning) {
+                        this.restorePendingAnswers();
+                        this.flushPendingAnswers();
+                        this.saveRetryTimer = setInterval(() => this.flushPendingAnswers(), 5000);
+                    }
+
+                    this.onlineHandler = () => {
+                        if (!this.showDuplicateTabWarning) {
+                            this.flushPendingAnswers(true);
+                        }
+                    };
+                    window.addEventListener('online', this.onlineHandler);
                 },
 
                 updateTimer() {
@@ -844,14 +918,98 @@
                     this.goToSoal(this.currentIndex - 1);
                 },
 
-                async saveAnswer(opsiId) {
-                    this.isSaving = true;
-                    const kompreJawabanId = this.currentSoal.id;
+                pendingAnswersKey() {
+                    const sessionId = rawSoals[0]?.kompre_session_id || 'unknown';
 
-                    // ✅ Optimistic UI: simpan nilai lama untuk rollback jika server gagal
-                    const previousAnswer = this.currentSoal.jawaban_terpilih;
-                    // Update state frontend langsung agar navigasi soal langsung akurat
-                    this.currentSoal.jawaban_terpilih = opsiId;
+                    return 'cbt_pending_answers_' + sessionId;
+                },
+
+                pendingCount() {
+                    return Object.keys(this.pendingAnswers).length;
+                },
+
+                persistPendingAnswers() {
+                    try {
+                        const key = this.pendingAnswersKey();
+
+                        if (this.pendingCount() === 0) {
+                            localStorage.removeItem(key);
+                            return;
+                        }
+
+                        localStorage.setItem(key, JSON.stringify(this.pendingAnswers));
+                    } catch (error) {
+                        console.error('Gagal menyimpan antrean jawaban:', error);
+                    }
+                },
+
+                restorePendingAnswers() {
+                    try {
+                        const raw = localStorage.getItem(this.pendingAnswersKey());
+                        if (!raw) return;
+
+                        const stored = JSON.parse(raw);
+                        if (!stored || typeof stored !== 'object') return;
+
+                        const validIds = new Set(rawSoals.map(soal => String(soal.id)));
+
+                        Object.entries(stored).forEach(([id, item]) => {
+                            if (!validIds.has(id) || !item || item.opsi == null) return;
+
+                            this.pendingAnswers[id] = {
+                                opsi: item.opsi,
+                                attempt: Number(item.attempt) || 0,
+                                nextAt: 0,
+                                version: Number(item.version) || 1
+                            };
+
+                            const soal = this.soals.find(itemSoal => String(itemSoal.id) === id);
+                            if (soal) {
+                                soal.jawaban_terpilih = item.opsi;
+                            }
+                        });
+                    } catch (error) {
+                        console.error('Gagal memulihkan antrean jawaban:', error);
+                    }
+                },
+
+                enqueueAnswerSave(jawabanId, opsiId) {
+                    const key = String(jawabanId);
+                    const existing = this.pendingAnswers[key];
+
+                    this.pendingAnswers[key] = {
+                        opsi: opsiId,
+                        attempt: existing && existing.opsi === opsiId ? (Number(existing.attempt) || 0) : 0,
+                        nextAt: 0,
+                        version: existing ? (Number(existing.version) || 0) + 1 : 1
+                    };
+
+                    this.persistPendingAnswers();
+                    this.flushAnswer(key);
+                },
+
+                flushPendingAnswers(force = false) {
+                    Object.keys(this.pendingAnswers).forEach(key => {
+                        if (force) {
+                            this.pendingAnswers[key].nextAt = 0;
+                        }
+
+                        this.flushAnswer(key);
+                    });
+                },
+
+                async flushAnswer(key) {
+                    const pending = this.pendingAnswers[key];
+
+                    if (!pending || this.answerSaveInFlight[key] || (pending.nextAt || 0) > Date.now()) {
+                        return;
+                    }
+
+                    const version = pending.version;
+                    const opsiId = pending.opsi;
+
+                    this.answerSaveInFlight[key] = true;
+                    this.savingCount += 1;
 
                     try {
                         const response = await fetch("{{ route('komprehensif.mahasiswa.engine.save-answer') }}", {
@@ -862,47 +1020,87 @@
                                 'Accept': 'application/json'
                             },
                             body: JSON.stringify({
-                                jawaban_id: kompreJawabanId,
+                                jawaban_id: key,
                                 opsi_terpilih: opsiId
                             })
                         });
-                        const data = await response.json();
 
-                        if (data.expired) {
-                            if (this.selfSubmitting) return;
+                        let data = null;
+                        try {
+                            data = await response.json();
+                        } catch (error) {
+                            data = null;
+                        }
 
-                            window.onbeforeunload = null;
-                            clearInterval(this.timerInterval);
-                            this.showAlert(
-                                data.message ? 'Ujian Diakhiri' : 'Waktu Ujian Habis',
-                                data.message || 'Waktu ujian telah habis. Jawaban Anda akan disubmit otomatis oleh server.',
-                                data.message ? '🚪' : '⏰',
-                                () => {
-                                    this.selfSubmitting = true;
-                                    clearInterval(this.statusInterval);
-                                    clearInterval(this.timerInterval);
-                                    window.location.href = "{{ route('komprehensif.mahasiswa.engine.finish') }}";
-                                }
-                            );
+                        if (data && data.expired) {
+                            this.handleExpiredSave(data);
                             return;
                         }
 
-                        if (!data.success) {
-                            // 🔄 Rollback: kembalikan ke jawaban sebelumnya jika server menolak
-                            this.currentSoal.jawaban_terpilih = previousAnswer;
-                            this.showAlert('Gagal Menyimpan', 'Gagal menyimpan jawaban. Periksa koneksi internet Anda!', '❌');
+                        if (!response.ok || !data || !data.success) {
+                            throw new Error('Save failed');
                         }
-                        // Jika sukses: state sudah benar (diset secara optimistic di atas)
+
+                        const current = this.pendingAnswers[key];
+                        if (current && current.version === version) {
+                            delete this.pendingAnswers[key];
+                            this.persistPendingAnswers();
+                        }
                     } catch (error) {
-                        // 🔄 Rollback juga jika ada error jaringan
-                        this.currentSoal.jawaban_terpilih = previousAnswer;
-                        console.error('Save error:', error);
-                        this.showAlert('Koneksi Bermasalah', 'Jawaban gagal tersimpan karena koneksi terputus. Periksa internet Anda!', '❌');
+                        const current = this.pendingAnswers[key];
+
+                        if (current) {
+                            if (current.version === version) {
+                                const attempt = (Number(current.attempt) || 0) + 1;
+                                current.attempt = attempt;
+                                current.nextAt = Date.now() + Math.min(30000, 1000 * (2 ** Math.min(attempt - 1, 5)));
+                            } else {
+                                current.nextAt = 0;
+                            }
+
+                            this.persistPendingAnswers();
+                        }
                     } finally {
-                        setTimeout(() => { this.isSaving = false; }, 300);
+                        delete this.answerSaveInFlight[key];
+                        this.savingCount = Math.max(0, this.savingCount - 1);
+
+                        const current = this.pendingAnswers[key];
+                        if (current && current.version !== version) {
+                            setTimeout(() => this.flushAnswer(key), 0);
+                        }
                     }
                 },
 
+                handleExpiredSave(data) {
+                    if (this.selfSubmitting) return;
+
+                    window.onbeforeunload = null;
+                    clearInterval(this.timerInterval);
+                    clearInterval(this.statusInterval);
+
+                    if (this.saveRetryTimer) {
+                        clearInterval(this.saveRetryTimer);
+                    }
+
+                    this.showAlert(
+                        data.message ? 'Ujian Diakhiri' : 'Waktu Ujian Habis',
+                        data.message || 'Waktu ujian telah habis. Jawaban Anda akan disubmit otomatis oleh server.',
+                        '!',
+                        () => {
+                            this.selfSubmitting = true;
+                            clearInterval(this.statusInterval);
+                            clearInterval(this.timerInterval);
+                            window.location.href = "{{ route('komprehensif.mahasiswa.engine.finish') }}";
+                        }
+                    );
+                },
+
+                saveAnswer(opsiId) {
+                    if (!this.currentSoal) return;
+
+                    this.currentSoal.jawaban_terpilih = opsiId;
+                    this.enqueueAnswerSave(this.currentSoal.id, opsiId);
+                },
                 async toggleRagu() {
                     this.isSaving = true;
                     const kompreJawabanId = this.currentSoal.id;
@@ -979,6 +1177,11 @@
                     this.submitMessage = unAnswered > 0
                         ? `⚠️ Masih ada ${unAnswered} soal yang BELUM dijawab. Yakin ingin mengakhiri ujian?`
                         : 'Setelah dikonfirmasi, Anda tidak dapat mengubah jawaban lagi.';
+                    const unsaved = this.pendingCount();
+                    if (unsaved > 0) {
+                        this.submitMessage = `Masih ada ${unsaved} jawaban yang belum terkonfirmasi tersimpan. ` + this.submitMessage;
+                    }
+
                     this.showSubmitModal = true;
                 },
 
@@ -1007,6 +1210,8 @@
 
                         if (response.ok) {
                             const data = await response.json();
+                            this.pendingAnswers = {};
+                            this.persistPendingAnswers();
                             this.showSubmitModal = false;
                             window.location.href = data.redirect;
                             return;

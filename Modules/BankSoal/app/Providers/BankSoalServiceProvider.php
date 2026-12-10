@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\BankSoal\Console\Commands\AutoApproveBlindReview;
 use Modules\BankSoal\Console\Commands\BackfillKompreResults;
+use Modules\BankSoal\Console\Commands\FinishExpiredKompreSessions;
 use Modules\BankSoal\Console\Commands\GenerateKompreFilledTemplates;
 use Modules\BankSoal\Console\Commands\SetLegacyPassword;
 use Modules\BankSoal\Models\Komprehensif\KompreSession;
@@ -74,6 +75,7 @@ class BankSoalServiceProvider extends ServiceProvider
         $this->commands([
             AutoApproveBlindReview::class,
             BackfillKompreResults::class,
+            FinishExpiredKompreSessions::class,
             GenerateKompreFilledTemplates::class,
             SetLegacyPassword::class,
         ]);

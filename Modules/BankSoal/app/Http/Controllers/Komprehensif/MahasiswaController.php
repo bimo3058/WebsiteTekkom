@@ -4,8 +4,10 @@ namespace Modules\BankSoal\Http\Controllers\Komprehensif;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Modules\BankSoal\Enums\PendaftaranStatus;
 use Modules\BankSoal\Http\Requests\Komprehensif\StorePendaftaranRequest;
 use Modules\BankSoal\Models\Komprehensif\KompreSession;
 use Modules\BankSoal\Models\Komprehensif\PendaftarUjian;
@@ -73,8 +75,24 @@ class MahasiswaController extends Controller
             ? ($activePeriode->kuota_peserta !== null && $kuotaTerisi >= $activePeriode->kuota_peserta)
             : false;
 
+        $showPing = false;
+
+        if (
+            ! $finishedSession
+            && $pendaftar
+            && $pendaftar->status_pendaftaran === PendaftaranStatus::Approved
+            && $pendaftar->jadwal?->tanggal_ujian
+        ) {
+            $tanggal = Carbon::parse($pendaftar->jadwal->tanggal_ujian)->format('Y-m-d');
+
+            $showPing = now()->between(
+                Carbon::parse($tanggal.' '.$pendaftar->jadwal->waktu_mulai),
+                Carbon::parse($tanggal.' '.$pendaftar->jadwal->waktu_selesai),
+            );
+        }
+
         return view('banksoal::mahasiswa.dashboard', compact(
-            'activePeriode', 'pendaftar', 'semester', 'isEligible', 'finishedSession', 'kuotaPenuh', 'kuotaTerisi', 'passingSettings'
+            'activePeriode', 'pendaftar', 'semester', 'isEligible', 'finishedSession', 'kuotaPenuh', 'kuotaTerisi', 'passingSettings', 'showPing'
         ));
     }
 

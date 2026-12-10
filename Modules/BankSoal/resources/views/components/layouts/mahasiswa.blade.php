@@ -1,4 +1,4 @@
-@props(['kompreFont' => false])
+@props(['kompreFont' => false, 'showPing' => false])
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -40,6 +40,10 @@
                 </div>
 
                 <div class="flex items-center gap-4">
+                    @if($showPing)
+                        <x-banksoal::ui.ping-indicator />
+                    @endif
+
                     <div class="flex items-center gap-3 cursor-pointer group">
                         <div class="w-9 h-9 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 overflow-hidden border border-slate-300 group-hover:border-primary transition-colors">
                             <span class="font-bold text-sm">{{ strtoupper(substr(auth()->user()->name ?? 'M', 0, 1)) }}</span>
