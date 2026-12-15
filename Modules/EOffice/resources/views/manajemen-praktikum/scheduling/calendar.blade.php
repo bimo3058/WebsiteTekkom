@@ -33,9 +33,12 @@
                 @foreach(request()->except(['week','page','schedule_page']) as $queryKey=>$queryValue)
                     @if(is_scalar($queryValue))<input type="hidden" name="{{ $queryKey }}" value="{{ $queryValue }}">@endif
                 @endforeach
-                <span>{{ $calendar['start']->locale('id')->translatedFormat('d M Y') }} – {{ $calendar['end']->locale('id')->translatedFormat('d M Y') }}</span>
                 <label class="sr-only" for="calendar-week">Pindah ke tanggal</label>
-                <input id="calendar-week" type="date" name="week" value="{{ $calendar['start']->toDateString() }}" class="mp-input" @if($guardChanges) :disabled="dirty" @endif>
+                <x-eoffice::manajemen-praktikum.ui.datetime-picker-assets />
+                <div class="mp-calendar-range-picker" x-data="{label:@js($calendar['start']->locale('id')->translatedFormat('d M Y').' – '.$calendar['end']->locale('id')->translatedFormat('d M Y'))}">
+                    <input id="calendar-week" x-ref="weekInput" type="text" name="week" value="{{ $calendar['start']->toDateString() }}" class="sr-only" tabindex="-1" aria-label="Tanggal minggu kalender" x-init="$nextTick(() => window.mpCreateDateTimePicker?.($el, {enableTime:false,dateFormat:'Y-m-d',clickOpens:false,positionElement:$refs.rangeButton,onChange:([date])=>{if(!date)return;const start=new Date(date);start.setDate(start.getDate()-(start.getDay()+6)%7);const end=new Date(start);end.setDate(end.getDate()+6);const format=d=>d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});label=format(start)+' – '+format(end)}}))" @if($guardChanges) :disabled="dirty" @endif>
+                    <button x-ref="rangeButton" type="button" class="mp-input mp-calendar-range-button" @click="$refs.weekInput._flatpickr?.open()" @if($guardChanges) :disabled="dirty" @endif><span x-text="label"></span><x-eoffice::manajemen-praktikum.ui.icon name="calendar" size="18" /></button>
+                </div>
                 <button class="mp-btn secondary sm" @if($guardChanges) :disabled="dirty" @endif>Pergi</button>
             </form>
             <div class="mp-schedule-actions"><a class="mp-btn secondary sm" href="{{ request()->fullUrlWithQuery(['week'=>today()->startOfWeek()->toDateString()]) }}#kalender-ruang" @if($guardChanges) :aria-disabled="dirty" @click="if(dirty)$event.preventDefault()" @endif>Hari Ini</a><a class="mp-btn secondary sm" href="{{ request()->fullUrlWithQuery(['week'=>$calendar['start']->copy()->addWeek()->toDateString()]) }}#kalender-ruang" @if($guardChanges) :aria-disabled="dirty" @click="if(dirty)$event.preventDefault()" @endif>Minggu Depan <x-eoffice::manajemen-praktikum.ui.icon name="chevron-right" /></a></div>
@@ -50,7 +53,7 @@
             <div class="mp-schedule-empty"><x-eoffice::manajemen-praktikum.ui.icon name="calendar" /><h3>Belum Ada Ruangan</h3><p>Ruangan aktif akan tampil setelah ditambahkan oleh admin ruang.</p></div>
         @else
             <div class="mp-calendar-scroll" tabindex="0" aria-label="Kalender ketersediaan ruang mingguan" @pointerleave="hoveredColumn=''">
-                <table class="mp-calendar-table" style="min-width:{{ max(900,72+7*$grid['rooms']->count()*115) }}px">
+                <table class="mp-calendar-table" x-data="{}" data-min-inline-size="{{ max(900,72+7*$grid['rooms']->count()*115) }}" :style="{minInlineSize: $el.dataset.minInlineSize + 'px'}">
                     <thead><tr><th rowspan="2" class="mp-calendar-time" scope="col">JAM</th>
                         @foreach($grid['days'] as $day)<th scope="colgroup" colspan="{{ $grid['rooms']->count() }}" @if($day->isToday()) aria-current="date" data-calendar-today @endif><strong>{{ $day->locale('id')->translatedFormat('l') }}</strong><span>{{ $day->format('d/m') }}</span></th>@endforeach
                     </tr><tr>@foreach($grid['days'] as $day)@foreach($grid['rooms'] as $room)<th scope="col" title="{{ $room->nama }} · Kapasitas {{ $room->kapasitas }} orang">{{ $room->nama }}</th>@endforeach @endforeach</tr></thead>

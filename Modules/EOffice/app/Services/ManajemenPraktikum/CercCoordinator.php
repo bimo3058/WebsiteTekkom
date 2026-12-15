@@ -32,9 +32,18 @@ class CercCoordinator
                 $successor->syncPermissionsFromRoles();
                 $successor->clearUserCache();
             }
+            $restored=false;
+            if ($successor) {
+                $history=\Modules\EOffice\Models\CercCoordinatorHistory::withTrashed()
+                    ->where('action','UPDATE')->where('description','Pergantian Koordinator CERC');
+                // PostgreSQL ->> returns text; SQLite json_extract may return an integer.
+                // Normalize both sides, including IDs stored as strings in older JSON.
+                $userIdSelector=$history->getQuery()->getGrammar()->wrap('new_data->user_id');
+                $restored=$history->whereRaw("CAST({$userIdSelector} AS TEXT) = ?",[(string)$successor->id])->exists();
+            }
             AuditLogger::log('eoffice','UPDATE','Pergantian Koordinator CERC',null,
                 ['user_ids'=>$previous->modelKeys(),'users'=>$previous->map(fn($user)=>$user->only(['id','name','email']))->all()],
-                ['user_id'=>$successor?->id,'user'=>$successor?->only(['id','name','email'])],auth()->id());
+                ['user_id'=>$successor?->id,'user'=>$successor?->only(['id','name','email']),'assignment_event'=>$successor?($restored?'restored':($previous->isEmpty()?'assigned':'replaced')):'revoked'],auth()->id());
         });
     }
 }

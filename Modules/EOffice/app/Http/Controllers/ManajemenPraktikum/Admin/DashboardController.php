@@ -56,12 +56,15 @@ class DashboardController extends Controller
         $pendingTindakan = $totalAsprakPending + $totalKoorPending;
 
         // Only select fields rendered by the dashboard; relations are not used here.
+        $practicumPerPage = (int) $request->input('dashboard_practicum_per_page', 5);
+        if (!in_array($practicumPerPage, [5, 10, 20], true)) $practicumPerPage = 5;
         $praktikums = Praktikum::query()
             ->select(['id', 'nama', 'status', 'created_at'])
             ->where('status', 'aktif')
             ->orderByDesc('created_at')
-            ->limit(5)
-            ->get();
+            ->orderByDesc('id')
+            ->paginate($practicumPerPage, ['*'], 'dashboard_practicum_page')
+            ->withQueryString();
 
         $searchDosen = trim((string) $request->input('search_dosen', ''));
         $perPage = (int) $request->input('per_page', 5);
@@ -81,9 +84,9 @@ class DashboardController extends Controller
         if ($searchDosen !== '') {
             $dosenQuery->where(function ($query) use ($searchDosen) {
                 $query->whereHas('user', function ($userQuery) use ($searchDosen) {
-                    $userQuery->where('name', 'like', "%{$searchDosen}%")
-                        ->orWhere('email', 'like', "%{$searchDosen}%");
-                })->orWhere('employee_number', 'like', "%{$searchDosen}%");
+                    $userQuery->whereLike('name', "%{$searchDosen}%")
+                        ->orWhereLike('email', "%{$searchDosen}%");
+                })->orWhereLike('employee_number', "%{$searchDosen}%");
             });
         }
 
@@ -117,7 +120,9 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $cercCoordinator = \App\Models\User::role('koordinator_cerc')->with('student')->first();
         return view('eoffice::manajemen-praktikum.admin.dashboard', compact(
+            'cercCoordinator',
             'semesterLabel',
             'totalPraktikumAktif',
             'totalAsprakPending',

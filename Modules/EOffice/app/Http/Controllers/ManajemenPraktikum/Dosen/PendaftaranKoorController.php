@@ -41,6 +41,8 @@ class PendaftaranKoorController extends Controller
         $sort = $request->input('sort', 'terbaru');
         if ($sort === 'ipk_tertinggi') {
             $query->orderByDesc('ipk');
+        } elseif ($sort === 'ipk_terendah') {
+            $query->orderBy('ipk');
         } else {
             $query->orderByDesc('created_at');
         }
@@ -49,7 +51,7 @@ class PendaftaranKoorController extends Controller
             $query->where('status_dosen', $statusDosen);
         }
         if ($search = $request->input('search')) {
-            $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%"));
+            $query->whereHas('user', fn($q) => $q->whereLike('name', "%{$search}%"));
         }
 
         $pendaftaran = $query->paginate(request('per_page', 10))->withQueryString();
@@ -85,6 +87,15 @@ class PendaftaranKoorController extends Controller
      */
     public function approve(Request $request, int $id)
     {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $id) {
+            $candidate = PendaftaranKoordinator::findOrFail($id);
+            Praktikum::whereKey($candidate->praktikum_id)->lockForUpdate()->firstOrFail();
+            return $this->approveLocked($request, $id);
+        });
+    }
+
+    private function approveLocked(Request $request, int $id)
+    {
         $user = auth()->user();
         $pendaftaran = PendaftaranKoordinator::with(['user', 'praktikum'])->findOrFail($id);
 
@@ -94,10 +105,12 @@ class PendaftaranKoorController extends Controller
         if ($pendaftaran->status !== 'pending' || $pendaftaran->status_dosen !== 'menunggu') {
             return back()->with('error', 'Pendaftaran ini sudah pernah diproses oleh dosen.');
         }
+        if (app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class)->coordinatorSelected($pendaftaran->praktikum_id)) {
+            return back()->with('error', 'Sudah ada calon koordinator yang disetujui untuk praktikum ini.');
+        }
 
         $updated = PendaftaranKoordinator::whereKey($id)->where('status', 'pending')->where('status_dosen', 'menunggu')->update([
             'status_dosen' => 'disetujui',
-            'catatan_dosen' => $request->input('catatan_dosen'),
             'direview_oleh' => $user->id,
             'direview_pada' => now(),
             // status tetap 'pending' — menunggu admin final approve
@@ -108,6 +121,7 @@ class PendaftaranKoorController extends Controller
         }
 
         // Notifikasi ke admin (superadmin & admin_eoffice)
+        app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class)->closeCoordinator($pendaftaran->praktikum_id);
         $adminIds = \App\Models\User::whereHas(
             'roles',
             fn($q) =>
@@ -117,13 +131,13 @@ class PendaftaranKoorController extends Controller
         $this->notif->kirimBulk(
             $adminIds,
             'Pendaftaran Koor Siap Diproses',
-            "Dosen {$user->name} telah menyetujui pendaftaran koordinator {$pendaftaran->user?->name} untuk praktikum {$pendaftaran->praktikum?->nama}. Silakan lakukan final approval."
+            "Dosen {$user->name} telah menyetujui pendaftaran koordinator {$pendaftaran->user?->name} untuk praktikum {$pendaftaran->praktikum?->nama}. Silakan lakukan final approval.", 'cerc', ['section' => 'pendaftaran-koor']
         );
 
         $this->notif->kirim(
             $pendaftaran->user_id,
             'Pendaftaran Koor Disetujui Dosen',
-            "Dosen {$user->name} telah menyetujui pendaftaran koordinator Anda untuk {$pendaftaran->praktikum?->nama}. Menunggu persetujuan akhir dari Admin."
+            "Dosen {$user->name} telah menyetujui pendaftaran koordinator Anda untuk {$pendaftaran->praktikum?->nama}. Menunggu persetujuan akhir dari Koordinator CERC."
         );
 
         // Otomatis tolak pendaftar lain untuk praktikum ini
@@ -149,7 +163,7 @@ class PendaftaranKoorController extends Controller
             }
         }
 
-        return back()->with('success', "Pendaftaran {$pendaftaran->user?->name} disetujui. Admin akan melakukan final approval.");
+        return back()->with('success', "Pendaftaran {$pendaftaran->user?->name} disetujui. Koordinator CERC akan memberikan keputusan akhir.");
     }
 
     /**
@@ -169,7 +183,6 @@ class PendaftaranKoorController extends Controller
 
         $updated = PendaftaranKoordinator::whereKey($id)->where('status', 'pending')->where('status_dosen', 'menunggu')->update([
             'status_dosen' => 'ditolak',
-            'catatan_dosen' => $request->input('catatan_dosen'),
             'alasan_penolakan' => $request->input('alasan_penolakan'),
             'status' => 'rejected', // langsung ditolak, tidak perlu ke admin
             'direview_oleh' => $user->id,
@@ -200,7 +213,7 @@ class PendaftaranKoorController extends Controller
         }
 
         if ($pendaftaran->status === 'approved' || !PendaftaranKoordinator::whereKey($id)->where('status', '!=', 'approved')->delete()) {
-            return back()->with('error', 'Pendaftaran yang sudah disetujui admin tidak dapat dihapus.');
+            return back()->with('error', 'Pendaftaran yang sudah disetujui CERC tidak dapat dihapus.');
         }
         return back()->with('success', 'Pendaftaran berhasil dihapus.');
     }

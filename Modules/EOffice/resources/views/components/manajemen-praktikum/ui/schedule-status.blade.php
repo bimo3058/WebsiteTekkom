@@ -1,2 +1,2 @@
 @props(['status'])
-<span class="mp-schedule-status" data-status="{{ $status }}">{{ ['draft'=>'Rancangan','pending'=>'Menunggu Persetujuan','approved'=>'Disetujui','rejected'=>'Ditolak','partial'=>'Sebagian Diputuskan','cancelled'=>'Dibatalkan'][$status]??$status }}</span>
+<span class="mp-badge {{ ['pending'=>'warning','approved'=>'success','rejected'=>'error','partial'=>'warning','cancelled'=>'neutral','draft'=>'neutral'][$status]??'neutral' }} sm" data-status="{{ $status }}">{{ ['draft'=>'Rancangan','pending'=>'Menunggu Persetujuan','approved'=>'Disetujui','rejected'=>'Ditolak','partial'=>'Sebagian Diputuskan','cancelled'=>'Dibatalkan'][$status]??$status }}</span>

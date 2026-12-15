@@ -75,6 +75,11 @@ class PeriodePendaftaranController extends Controller
      */
     public function store(Request $request)
     {
+        if ($request->filled('periode_id')) {
+            $request->validate(['periode_id' => 'required|integer']);
+            app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationWindowEditor::class)->edit($request, $request->integer('periode_id'), 'asprak');
+            return back()->with('success', 'Perubahan pendaftaran disimpan. Jika tenggat yang telah lewat diperpanjang ke waktu mendatang, pendaftaran dibuka dan diumumkan kembali.');
+        }
         $user = auth()->user();
 
         $request->validate([
@@ -82,6 +87,10 @@ class PeriodePendaftaranController extends Controller
             'nama'         => 'nullable|string|max:255',
             'dibuka_pada'  => 'nullable|date',
             'ditutup_pada' => 'required|date|after_or_equal:dibuka_pada',
+            'deskripsi' => 'nullable|string|max:500',
+            'nama_berkas_tambahan' => 'nullable|string|max:255',
+            'jenis_berkas_tambahan' => 'nullable|string|max:255',
+            'keterangan_berkas_tambahan' => 'nullable|string|max:1000',
         ]);
 
         // Pastikan praktikum di-assign ke koor ini
@@ -89,6 +98,10 @@ class PeriodePendaftaranController extends Controller
             ->where('koor_id', $user->id)
             ->where('status', 'aktif')
             ->firstOrFail();
+
+        if (PeriodePendaftaran::where('praktikum_id', $praktikum->id)->where('jenis', 'asprak')->exists()) {
+            return back()->with('error', 'Pendaftaran sudah tersedia. Gunakan Edit Pendaftaran untuk memperbaruinya.');
+        }
 
         // Nonaktifkan periode asprak lama untuk praktikum ini
         PeriodePendaftaran::where('praktikum_id', $praktikum->id)
@@ -169,7 +182,7 @@ class PeriodePendaftaranController extends Controller
             return back()->with('error', 'Hanya periode jenis Asisten Praktikum yang dapat Anda kelola.');
         }
 
-        $periode->delete();
+        app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationWindowEditor::class)->delete($id, 'asprak');
         return back()->with('success', 'Periode dihapus.');
     }
 }

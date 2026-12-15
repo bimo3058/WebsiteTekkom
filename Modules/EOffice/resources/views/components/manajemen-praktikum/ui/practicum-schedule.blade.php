@@ -38,7 +38,7 @@
         'koor'=>'eoffice.manprak.koor.praktikan.index',
         'asprak'=>'eoffice.manprak.asprak.daftar-praktikan.index',
         'mahasiswa'=>'eoffice.manprak.mahasiswa.daftar-praktikan.index',
-        default=>'eoffice.manprak.dosen.daftar-praktikan.index',
+        default=>'eoffice.manprak.dosen.asprak.index',
     };
     $allSchedulesUrl=$allStudentPracticums
         ? request()->fullUrlWithQuery(['dashboard_schedule_range'=>$semesterSchedule?'upcoming':'all','dashboard_schedule_page'=>1]).'#jadwal-praktikum'
@@ -47,12 +47,12 @@
 @endphp
 @if($allowed)
 <x-eoffice::manajemen-praktikum.ui.schedule-styles />
-<section id="jadwal-praktikum" class="mp-card mp-settings-card">
-    <div class="mp-card-header" style="gap:12px;flex-wrap:wrap"><div><h2 class="mp-card-title">{{ $dashboard && !$semesterSchedule?'Jadwal Praktikum Terdekat':'Jadwal Praktikum' }}</h2><p class="mp-settings-description">@if($allStudentPracticums){{ $semesterSchedule?'Jadwal disetujui sesuai shift Anda dari seluruh praktikum aktif yang Anda ikuti.':'Jadwal disetujui untuk tujuh hari ke depan sesuai shift Anda di setiap praktikum aktif.' }}@elseif($dashboard){{ $praktikum->nama }} · Jadwal disetujui untuk tujuh hari ke depan.@else{{ $role==='mahasiswa'?'Jadwal resmi seluruh modul dan shift pada praktikum ini.':'Jadwal modul yang telah disetujui admin ruang.' }} Booking yang dibatalkan tidak ditampilkan sebagai jadwal resmi.@endif</p></div>@if($dashboard)<a class="mp-btn secondary sm" href="{{ $allSchedulesUrl }}">{{ $semesterSchedule?'Lihat Jadwal Terdekat':'Lihat Semua Jadwal' }}</a>@endif</div>
+<section id="jadwal-praktikum" class="mp-card mp-settings-card mp-scheduling-widget">
+    <div class="mp-card-header" style="gap:12px;flex-wrap:wrap"><div><h2 class="mp-card-title">{{ $dashboard && !$semesterSchedule?'Jadwal Praktikum Terdekat':'Jadwal Praktikum' }}</h2><p class="mp-settings-description">@if($allStudentPracticums){{ $semesterSchedule?'Jadwal disetujui sesuai shift Anda dari seluruh praktikum aktif yang Anda ikuti.':'Menampilkan jadwal praktikum untuk tujuh hari kedepan' }}@elseif($dashboard){{ $praktikum->nama }} · Jadwal disetujui untuk tujuh hari ke depan.@else{{ $role==='mahasiswa'?'Jadwal resmi seluruh modul dan shift pada praktikum ini.':'Jadwal modul yang telah disetujui admin ruang.' }} Booking yang dibatalkan tidak ditampilkan sebagai jadwal resmi.@endif</p></div>@if($dashboard && !in_array($role, ['mahasiswa','asprak'], true))<a class="mp-btn secondary sm" href="{{ $allSchedulesUrl }}">{{ $semesterSchedule?'Lihat Jadwal Terdekat':'Lihat Semua Jadwal' }}</a>@endif</div>
     <div class="mp-data-scroll"><table class="mp-table mp-settings-table" style="min-width:{{ $allStudentPracticums?'900':'700' }}px"><thead><tr><th class="mp-th mp-settings-no">NO</th>@if($allStudentPracticums)<th class="mp-th">NAMA PRAKTIKUM</th>@endif<th class="mp-th">MODUL</th><th class="mp-th">SHIFT</th><th class="mp-th">TANGGAL</th><th class="mp-th">WAKTU</th><th class="mp-th">RUANG</th></tr></thead><tbody>
         @forelse($scheduleRows as $session)<tr class="mp-tr"><td class="mp-settings-no">{{ $scheduleRows->firstItem()+$loop->index }}</td>@if($allStudentPracticums)<td style="white-space:normal;overflow-wrap:anywhere;max-width:300px"><div class="mp-settings-name">{{ $session->praktikum->nama }}</div></td>@endif<td><div class="mp-settings-name">{{ $session->module_name }}</div>@if($pendingChanges->has($session->id))<span class="mp-badge warning sm">{{ $pendingChanges[$session->id]->request->kind==='cancel'?'Menunggu Pembatalan':'Menunggu Perubahan' }}</span>@endif</td><td style="text-align:center">{{ $session->shift }}</td><td>{{ $session->date->locale('id')->translatedFormat('l, d M Y') }}</td><td style="white-space:nowrap">{{ substr($session->starts_at,0,5) }}–{{ substr($session->ends_at,0,5) }}</td><td>{{ $session->room?->nama??'Ruang tidak tersedia' }}</td></tr>
-        @empty<tr><td colspan="{{ $allStudentPracticums?7:6 }}" class="mp-settings-empty">{{ $dashboard && !$semesterSchedule?'Belum ada jadwal disetujui untuk tujuh hari ke depan.':'Belum ada jadwal yang disetujui.' }}</td></tr>@endforelse
-    </tbody></table></div><x-eoffice::manajemen-praktikum.ui.pagination :paginator="$scheduleRows" :options="$dashboard?[5,10,15]:[10]" :perPageName="$dashboard?'dashboard_schedule_per_page':'per_page'" fragment="jadwal-praktikum" />
+        @empty<tr><td colspan="{{ $allStudentPracticums?7:6 }}" class="mp-settings-empty">Jadwal belum tersedia</td></tr>@endforelse
+    </tbody></table></div><x-eoffice::manajemen-praktikum.ui.pagination :paginator="$scheduleRows" :options="$dashboard?[5,10,15]:[10]" :perPageName="$dashboard?'dashboard_schedule_per_page':'per_page'" fragment="jadwal-praktikum" compact />
 </section>
 @endif
 @endif

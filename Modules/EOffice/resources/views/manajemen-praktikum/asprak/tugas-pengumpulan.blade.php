@@ -7,7 +7,7 @@
     ];
     $jenisLabel = $tugas->jenisLabel();
 @endphp
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? $tugas->modul?->praktikum ?? null" :pageTitle="($tugas->modul?->praktikum?->nama ?? 'Praktikum') . ' / ' . $jenisLabel . ' / Pengumpulan Tugas'">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-assessment-page mp-lms-page mp-submissions-page" :breadcrumbPraktikum="$praktikum ?? $tugas->modul?->praktikum ?? null" :pageTitle="($tugas->modul?->praktikum?->nama ?? 'Praktikum') . ' / ' . $jenisLabel . ' / Pengumpulan Tugas'">
 
     <style>
         [x-cloak] {
@@ -17,23 +17,21 @@
 
     {{-- Header --}}
     <x-slot name="header">
-    <div class="mp-page-header" style="margin:0">
+    <div class="mp-page-header mp-submission-page-header" style="margin:0">
         <div>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-block-end:4px;">
                 <h1 class="mp-page-title">{{ $tugas->judul }}</h1>
             </div>
             <p class="mp-page-sub">{{ $tugas->modul?->nama }} &ndash; {{ $tugas->modul?->praktikum?->nama }}</p>
         </div>
-        <div class="mp-page-actions">
             <a href="{{ route('eoffice.manprak.asprak.tugas.index') }}" class="mp-btn secondary md"
                 style="text-decoration:none;">Kembali</a>
-        </div>
     </div>
 
     </x-slot>
 
     {{-- Info Section (Stat Cards) --}}
-    <div class="mp-stats-grid cols-4" style="margin-bottom:24px;">
+    <div class="mp-stats-grid cols-4" style="margin-block-end:24px;">
         @php
             $totalMhs = $totalPraktikan ?? (method_exists($praktikans, 'total') ? $praktikans->total() : $praktikans->count());
 
@@ -46,7 +44,7 @@
         {{-- 1. Sudah Dikumpul --}}
         <div class="mp-stat"
             style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon green">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -65,7 +63,7 @@
         {{-- 2. Menunggu Penilaian --}}
         <div class="mp-stat"
             style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon yellow">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -84,7 +82,7 @@
         {{-- 3. Sudah Dinilai --}}
         <div class="mp-stat"
             style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon sky">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -106,7 +104,7 @@
         {{-- 4. Belum Mengumpulkan --}}
         <div class="mp-stat"
             style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                 <div class="mp-stat-icon"
                     style="background:var(--c-bg-subtle, #F3F4F6); color:var(--c-fg-muted, #666D80);">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -125,11 +123,12 @@
     </div>
 
 
-        <div class="mp-card" style="border:1px solid #DFE1E7;border-radius:12px;overflow:hidden" x-data="{changed:{},get hasChanges(){return Object.values(this.changed).some(Boolean)}}">
-            <div class="mp-card-header" style="padding:16px 20px;border-bottom:1px solid #DFE1E7;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+        <script src="{{ asset('js/practicum-submission-grades.js') }}?v={{ filemtime(public_path('js/practicum-submission-grades.js')) }}"></script>
+        <div class="mp-card" style="border:1px solid #DFE1E7;border-radius:12px;overflow:hidden" x-data="submissionGradeSelection(@js((bool)$tugas->modul?->praktikum?->is_active))" @mouseup.window="finish()">
+            <div class="mp-card-header" style="padding:16px 20px;border-block-end:1px solid #DFE1E7;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
                 <span class="mp-card-title">Pengumpulan Tugas</span>
-                <form method="GET" action="{{ url()->current() }}" x-ref="submissionFilters" x-data="{globalSearch:{{ json_encode(request('search','')) }},globalKelompok:{{ json_encode(request('kelompok','')) }},globalShift:{{ json_encode(request('shift','')) }},timer:null,apply(){clearTimeout(this.timer);this.timer=setTimeout(()=>this.$refs.submissionFilters.requestSubmit(),400)}}" x-init="$watch('globalSearch',()=>apply());$watch('globalKelompok',()=>apply());$watch('globalShift',()=>apply())" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto">
-                    <div style="position:relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="search" name="search" x-model="globalSearch" placeholder="Cari nama / NIM..." aria-label="Cari nama atau NIM" class="mp-input" style="padding-left:32px;height:36px;width:210px;font-size:13px"></div>
+                <form class="mp-submission-filters" method="GET" action="{{ url()->current() }}" x-ref="submissionFilters" x-data="{globalSearch:{{ json_encode(request('search','')) }},globalKelompok:{{ json_encode(request('kelompok','')) }},globalShift:{{ json_encode(request('shift','')) }},timer:null,apply(){clearTimeout(this.timer);this.timer=setTimeout(()=>this.$refs.submissionFilters.requestSubmit(),400)}}" x-init="$watch('globalSearch',()=>apply());$watch('globalKelompok',()=>apply());$watch('globalShift',()=>apply())" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-inline-start:auto">
+                    <div style="position:relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" style="position:absolute;inset-inline-start:10px;inset-block-start:50%;transform:translateY(-50%);pointer-events:none"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="search" name="search" x-model="globalSearch" placeholder="Cari nama / NIM..." aria-label="Cari nama atau NIM" class="mp-input" style="padding-inline-start:32px;block-size:36px;inline-size:210px;font-size:13px"></div>
                     <input type="hidden" name="kelompok" :value="globalKelompok"><input type="hidden" name="shift" :value="globalShift"><input type="hidden" name="per_page" value="{{ request('per_page',10) }}">
                     <x-eoffice::manajemen-praktikum.ui.grade-group-filter model="globalKelompok" label="Semua Kelompok" searchPlaceholder="Cari kelompok..." />
                     <x-eoffice::manajemen-praktikum.ui.grade-group-filter model="globalShift" label="Semua Shift" searchPlaceholder="Cari shift..." />
@@ -137,10 +136,11 @@
                 </form>
                 <form id="moduleSubmissionGrades" method="POST" action="{{ route('eoffice.manprak.asprak.tugas.nilai-jenis',$tugas->id) }}" @submit="if(!hasChanges) $event.preventDefault()">
                     @csrf
-                    <button type="submit" class="mp-btn primary md" style="height:36px;min-width:100px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:700" disabled :disabled="!hasChanges || {{ !$tugas->modul?->praktikum?->is_active ? 'true':'false' }}" :style="{cursor:hasChanges ? 'pointer' : 'not-allowed',background:hasChanges ? '#0B266E' : '#F4F6F8',color:hasChanges ? '#fff' : '#0B266E',border:hasChanges ? '1px solid #0B266E' : '1px solid #DFE1E7',pointerEvents:'auto'}">Simpan</button>
+                    <button type="submit" class="mp-btn primary md" style="block-size:36px;min-inline-size:100px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:700" disabled :disabled="!hasChanges || {{ !$tugas->modul?->praktikum?->is_active ? 'true':'false' }}" :style="{cursor:hasChanges ? 'pointer' : 'not-allowed',background:hasChanges ? '#0B266E' : '#F4F6F8',color:hasChanges ? '#fff' : '#0B266E',border:hasChanges ? '1px solid #0B266E' : '1px solid #DFE1E7',pointerEvents:'auto'}">Simpan</button>
                 </form>
             </div>
 
+            <x-eoffice::manajemen-praktikum.ui.submission-bulk-grades />
             @php
                 $shiftRowspan = [];
                 $kelompokRowspan = [];
@@ -194,26 +194,26 @@
                 }
             @endphp
 
-            <div style="overflow-x:auto;">
+            <div class="mp-submissions-scroll" x-ref="submissionScoreTable" style="overflow-x:auto;">
                 <table class="mp-table"
-                    style="width:100%;border-collapse:collapse;min-width:1400px;font-size:13px;text-align:left;">
+                    style="inline-size:100%;border-collapse:collapse;min-inline-size:1400px;font-size:13px;text-align:start;">
                     <thead>
-                        <tr style="background:#F9FAFB;border-bottom:1px solid #DFE1E7;">
-                            <th class="mp-th text-center" style="padding:12px 16px;width:50px;text-align:center;">NO</th>
-                            <th class="mp-th text-left" style="padding:12px 16px;width:250px;">NAMA MAHASISWA</th>
-                            <th class="mp-th text-left" style="padding:12px 16px;width:150px;">NIM</th>
+                        <tr style="background:#F9FAFB;border-block-end:1px solid #DFE1E7;">
+                            <th class="mp-th text-center" style="padding:12px 16px;inline-size:50px;text-align:center;">NO</th>
+                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:250px;">NAMA MAHASISWA</th>
+                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:150px;">NIM</th>
                             <th class="mp-th text-center"
-                                style="padding:12px 16px;width:100px;">
+                                style="padding:12px 16px;inline-size:100px;">
                                 KELOMPOK</th>
                             <th class="mp-th text-center"
-                                style="padding:12px 16px;width:100px;">SHIFT</th>
-                            <th class="mp-th text-left" style="padding:12px 16px;width:150px;">DOKUMEN</th>
-                            <th class="mp-th text-left" style="padding:12px 16px;width:140px;">WAKTU PENGUMPULAN</th>
-                            <th class="mp-th text-left" style="padding:12px 16px;width:110px;">NILAI</th>
-                            <th class="mp-th text-left" style="padding:12px 16px;width:90px;">STATUS</th>
-                            <th class="mp-th text-left" style="padding:12px 16px;width:90px;">REVISI</th>
-                            <th class="mp-th text-left" style="padding:12px 16px;width:150px;">DOKUMEN REVISI</th>
-                            <th class="mp-th text-left" style="padding:12px 16px;width:140px;">WAKTU PENGUMPULAN REVISI</th>
+                                style="padding:12px 16px;inline-size:100px;">SHIFT</th>
+                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:150px;">DOKUMEN</th>
+                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:140px;">WAKTU PENGUMPULAN</th>
+                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:110px;">NILAI</th>
+                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:90px;">STATUS</th>
+                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:90px;">REVISI</th>
+                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:150px;">DOKUMEN REVISI</th>
+                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:140px;">WAKTU PENGUMPULAN REVISI</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -232,20 +232,20 @@
                                     $submittedFiles=($firstSub && !empty($firstSub->files)) ? $firstSub->files : ($p?->files ?? []);
                                     $noUrut = method_exists($praktikans, 'currentPage') ? (($praktikans->currentPage() - 1) * $praktikans->perPage()) + $idx + 1 : $idx + 1;
                                 @endphp
-                            <tr style="border-bottom:1px solid #EEF0F5;transition:background .1s;"
+                            <tr style="border-block-end:1px solid #EEF0F5;transition:background .1s;"
                                 onmouseover="this.style.background='#FAFBFC'" onmouseout="this.style.background=''">
                                 <td style="padding:12px 16px;vertical-align:middle;color:#666D80;font-size:13px;text-align:center;font-weight:700;">{{ $noUrut }}
                                 </td>
 
                                 {{-- Mahasiswa --}}
                                 <td style="padding:12px 16px;vertical-align:middle;">
-                                    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                                        <div class="mp-av sky" style="width:28px;height:28px;font-size:11px;flex-shrink:0;">
+                                    <div style="display:flex;align-items:center;gap:10px;min-inline-size:0;">
+                                        <div class="mp-av sky" style="inline-size:28px;block-size:28px;font-size:11px;flex-shrink:0;">
                                             {{ strtoupper(substr($pr->user?->name ?? 'M', 0, 2)) }}</div>
-                                        <div style="min-width:0;">
+                                        <div style="min-inline-size:0;">
                                             <div style="font-size:13px;font-weight:600;color:#0D0D12;">
                                                 {{ $pr->user?->name ?? '—' }}</div>
-                                            <div style="font-size:11.5px;color:#666D80;margin-top:2px;">{{ $pr->user?->email }}</div>
+                                            <div style="font-size:11.5px;color:#666D80;margin-block-start:2px;">{{ $pr->user?->email }}</div>
                                             
                                         </div>
                                     </div>
@@ -260,7 +260,7 @@
                                 {{-- KELOMPOK COLUMN with Dynamic Rowspan --}}
                                 @if($kelompokRowspan[$idx] > 0)
                                     <td rowspan="{{ $kelompokRowspan[$idx] }}"
-                                        style="padding:12px 16px;text-align:center;vertical-align:middle;border-left:1px solid #DFE1E7;border-right:1px solid #DFE1E7;background:#FFF;font-size:15px;font-weight:700;color:#0D0D12;">
+                                        style="padding:12px 16px;text-align:center;vertical-align:middle;border-inline-start:1px solid #DFE1E7;border-inline-end:1px solid #DFE1E7;background:#FFF;font-size:15px;font-weight:700;color:#0D0D12;">
                                         @if($pr->kelompok)
                                             {{ $pr->kelompok }}
                                         @else
@@ -272,7 +272,7 @@
                                 {{-- SHIFT COLUMN with Dynamic Rowspan --}}
                                 @if($shiftRowspan[$idx] > 0)
                                     <td rowspan="{{ $shiftRowspan[$idx] }}"
-                                        style="padding:12px 16px;text-align:center;vertical-align:middle;border-right:1px solid #DFE1E7;background:#FFF;font-size:15px;font-weight:700;color:#0D0D12;">
+                                        style="padding:12px 16px;text-align:center;vertical-align:middle;border-inline-end:1px solid #DFE1E7;background:#FFF;font-size:15px;font-weight:700;color:#0D0D12;">
                                         @if($pr->shift)
                                             {{ $pr->shift }}
                                         @else
@@ -292,14 +292,14 @@
                                                 @endphp
                                                 <a href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($fPath, 'eoffice', $fName) }}"
                                                     target="_blank" rel="noopener noreferrer"
-                                                    style="display:flex; align-items:center; padding:6px 10px; border:1px solid #DFE1E7; border-radius:6px; background:#fff; text-decoration:none; transition:border-color 0.2s; margin-bottom:4px;"
+                                                    style="display:flex; align-items:center; padding:6px 10px; border:1px solid #DFE1E7; border-radius:6px; background:#fff; text-decoration:none; transition:border-color 0.2s; margin-block-end:4px;"
                                                     onmouseover="this.style.borderColor='#0B266E'" onmouseout="this.style.borderColor='#DFE1E7'"
                                                     title="{{ $fName }}">
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-right:8px;">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-inline-end:8px;">
                                                         <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
                                                         <polyline points="13 2 13 9 20 9"></polyline>
                                                     </svg>
-                                                    <span style="font-size:11px; font-weight:500; color:#353849; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: 120px;">{{ $fName }}</span>
+                                                    <span style="font-size:11px; font-weight:500; color:#353849; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-inline-size: 120px;">{{ $fName }}</span>
                                                 </a>
                                             @endforeach
                                             
@@ -323,7 +323,7 @@
                                 </td>
 
                                 {{-- Nilai --}}
-                                <td class="mp-grade-history-cell" style="position:relative;padding-right:32px!important;padding:12px 16px;vertical-align:middle;">
+                                <td class="mp-grade-history-cell mp-submission-score-cell mp-bulk-grade-cell" data-submission-grade-id="{{ $pr->id }}" :class="{'is-selected':selected.includes(@js((string)$pr->id))}" @mousedown="begin(@js((string)$pr->id),$event)" @mouseenter="extend(@js((string)$pr->id))" style="position:relative;padding-inline-end:32px!important;padding:12px 16px;vertical-align:middle;">
                                     @php
                                         $njValue = $nilaiJenis[$pr->id]?->nilai ?? null;
                                         $currentNilai = $p ? $p->nilai : null;
@@ -331,7 +331,7 @@
                                     @endphp
 
                                     @if($tugas->modul?->praktikum?->is_active)
-                                    <div x-data="{score:{{ json_encode(old('nilai.'.$pr->id.'.nilai_jenis',(string)$displayNilai)) }},initial:{{ json_encode((string)$displayNilai) }},get dirty(){return (this.score==='' || this.score===null)!==(this.initial==='') || (this.score!=='' && this.score!==null && Number(this.score)!==Number(this.initial))}}" x-effect="changed[{{ json_encode((string)$pr->id) }}]=dirty">
+                                    <div x-data="{score:{{ json_encode(old('nilai.'.$pr->id.'.nilai_jenis',(string)$displayNilai)) }},initial:{{ json_encode((string)$displayNilai) }},get dirty(){return (this.score==='' || this.score===null)!==(this.initial==='') || (this.score!=='' && this.score!==null && Number(this.score)!==Number(this.initial))}}" @submission-bulk-score.window="if($event.detail.ids.includes(@js((string)$pr->id)))score=$event.detail.value" x-effect="changed[{{ json_encode((string)$pr->id) }}]=dirty">
                                         <x-eoffice::manajemen-praktikum.ui.grade-score-input :integer="true" model="score" :label="'Nilai '.$pr->user?->name" form="moduleSubmissionGrades" />
                                         <input type="hidden" form="moduleSubmissionGrades" name="nilai[{{ $pr->id }}][nilai_jenis]" :value="score" :disabled="!dirty">
                                     </div>
@@ -381,14 +381,14 @@
                                                             @if($rPath)
                                                                 <a href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($rPath, 'eoffice', $rName) }}"
                                                                     target="_blank" rel="noopener noreferrer"
-                                                                    style="display:flex; align-items:center; padding:6px 10px; border:1px solid #DFE1E7; border-radius:6px; background:#fff; text-decoration:none; transition:border-color 0.2s; margin-bottom:4px;"
+                                                                    style="display:flex; align-items:center; padding:6px 10px; border:1px solid #DFE1E7; border-radius:6px; background:#fff; text-decoration:none; transition:border-color 0.2s; margin-block-end:4px;"
                                                                     onmouseover="this.style.borderColor='#0B266E'" onmouseout="this.style.borderColor='#DFE1E7'"
                                                                     title="{{ $rName }}">
-                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-right:8px;">
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-inline-end:8px;">
                                                                         <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
                                                                         <polyline points="13 2 13 9 20 9"></polyline>
                                                                     </svg>
-                                                                    <span style="font-size:11px; font-weight:500; color:#353849; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: 120px;">{{ $rName }}</span>
+                                                                    <span style="font-size:11px; font-weight:500; color:#353849; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-inline-size: 120px;">{{ $rName }}</span>
                                                                 </a>
                                                             @endif
                                                         @endforeach
@@ -410,14 +410,14 @@
                                                 @endphp
                                                 <a href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($fPath, 'eoffice', $fName) }}"
                                                     target="_blank" rel="noopener noreferrer"
-                                                    style="display:flex; align-items:center; padding:6px 10px; border:1px solid #DFE1E7; border-radius:6px; background:#fff; text-decoration:none; transition:border-color 0.2s; margin-bottom:4px;"
+                                                    style="display:flex; align-items:center; padding:6px 10px; border:1px solid #DFE1E7; border-radius:6px; background:#fff; text-decoration:none; transition:border-color 0.2s; margin-block-end:4px;"
                                                     onmouseover="this.style.borderColor='#0F6E56'" onmouseout="this.style.borderColor='#DFE1E7'"
                                                     title="{{ $fName }}">
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-right:8px;">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-inline-end:8px;">
                                                         <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
                                                         <polyline points="13 2 13 9 20 9"></polyline>
                                                     </svg>
-                                                    <span style="font-size:11px; font-weight:500; color:#353849; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: 120px;">{{ $fName }}</span>
+                                                    <span style="font-size:11px; font-weight:500; color:#353849; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-inline-size: 120px;">{{ $fName }}</span>
                                                 </a>
                                             @endforeach
                                             

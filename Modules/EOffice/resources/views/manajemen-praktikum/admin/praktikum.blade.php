@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Daftar Praktikum">
+<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" contentClass="mp-admin-practicum-list-page" pageTitle="Daftar Praktikum">
     <x-eoffice::manajemen-praktikum.ui.practicum-list-frame />
     <div class="mp-practicum-list-frame" x-data="{
         selecting: false, selected: [], editData: {status: 'aktif'}, confirmOpen: false, confirmed: false, submitting: false,
@@ -8,66 +8,66 @@
 
     <style>
         .praktikum-toolbar-actions > .mp-btn {
-            width:190px;
-            height:38px;
+            inline-size:190px;
+            block-size:38px;
             justify-content:center;
             white-space:nowrap;
             flex-shrink:0;
         }
-        @media (max-width:639px) {
-            .praktikum-toolbar-actions > .mp-btn { width:100%; }
+        @media (width <= 639px) {
+            .praktikum-toolbar-actions > .mp-btn { inline-size:100%; }
         }
-        .praktikum-bulk-bar { background:#EEF2FA; border-bottom:1px solid #CDD7EF; padding:16px 20px; }
-        .praktikum-bulk-check { width:18px; height:18px; accent-color:#0B266E; cursor:pointer; flex-shrink:0; }
+        .praktikum-bulk-bar { background:#EEF2FA; border-block-end:1px solid #CDD7EF; padding:16px 20px; }
+        .praktikum-bulk-check { inline-size:18px; block-size:18px; accent-color:#0B266E; cursor:pointer; flex-shrink:0; }
         .praktikum-row-selected { background:#EEF2FA !important; box-shadow:inset 3px 0 #0B266E; }
-        .praktikum-bulk-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-left:auto; }
-        @media (max-width:639px) { .praktikum-bulk-actions { margin-left:0; width:100%; } }
+        .praktikum-bulk-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-inline-start:auto; }
+        @media (width <= 639px) { .praktikum-bulk-actions { margin-inline-start:0; inline-size:100%; } }
         .praktikum-filter-search {
             flex: 1 1 320px;
-            min-width: 260px;
+            min-inline-size: 260px;
         }
 
         .praktikum-filter-status {
             flex: 0 0 150px;
-            width: 150px;
+            inline-size: 150px;
         }
 
         .praktikum-filter-semester {
             flex: 0 0 165px;
-            width: 165px;
+            inline-size: 165px;
         }
 
         .praktikum-filter-year {
             flex: 0 0 235px;
-            width: 235px;
+            inline-size: 235px;
         }
 
         .praktikum-filter-status button,
         .praktikum-filter-semester button {
-            padding-left: 10px;
-            padding-right: 8px;
+            padding-inline-start: 10px;
+            padding-inline-end: 8px;
         }
 
         .praktikum-filter-status button span,
         .praktikum-filter-semester button span {
-            padding-right: 4px;
+            padding-inline-end: 4px;
         }
 
         .praktikum-filter-status button svg,
         .praktikum-filter-semester button svg {
-            margin-right: 0;
+            margin-inline-end: 0;
         }
 
         .praktikum-filter-status label svg,
         .praktikum-filter-semester label svg {
-            width: 13px;
-            height: 13px;
+            inline-size: 13px;
+            block-size: 13px;
         }
 
-        @media (min-width: 1280px) {
+        @media (width >= 1280px) {
             .praktikum-toolbar-actions {
-                margin-left: 4px;
-                padding-left: 16px;
+                margin-inline-start: 4px;
+                padding-inline-start: 16px;
             }
         }
 
@@ -77,7 +77,7 @@
             line-height: 1.45;
         }
 
-        @media (min-width:1280px) {
+        @media (width >= 1280px) {
             .praktikum-toolbar { flex-wrap:nowrap; align-items:center; }
             #filter_praktikum_form {
                 display:grid;
@@ -90,24 +90,24 @@
             #filter_praktikum_form > .praktikum-filter-search,
             #filter_praktikum_form > .praktikum-filter-status,
             #filter_praktikum_form > .praktikum-filter-semester,
-            #filter_praktikum_form > .praktikum-filter-year { width:100%; min-width:0; }
-            .praktikum-toolbar-actions > .mp-btn { width:180px; padding-left:10px; padding-right:10px; }
+            #filter_praktikum_form > .praktikum-filter-year { inline-size:100%; min-inline-size:0; }
+            .praktikum-toolbar-actions > .mp-btn { inline-size:180px; padding-inline-start:10px; padding-inline-end:10px; }
         }
 
-        @media (max-width: 1279px) {
+        @media (width <= 1279px) {
             .praktikum-filter-search {
                 flex: 1 1 260px;
             }
         }
 
-        @media (max-width: 639px) {
+        @media (width <= 639px) {
             .praktikum-filter-search,
             .praktikum-filter-status,
             .praktikum-filter-semester,
             .praktikum-filter-year {
                 flex: 1 1 100%;
-                width: 100%;
-                min-width: 0;
+                inline-size: 100%;
+                min-inline-size: 0;
             }
         }
     </style>
@@ -141,7 +141,7 @@
                     </svg>
                     <input type="text" name="search" value="{{ request('search') }}"
                         placeholder="Cari nama praktikum..."
-                        class="w-full pl-9 pr-3 h-[38px] text-[13px] border border-[#DFE1E7] rounded-[8px] focus:outline-none focus:border-[#0B266E]"
+                        class="w-full pl-9 pr-3 h-9.5 text-[13px] border border-[#DFE1E7] rounded-lg focus:outline-none focus:border-[#0B266E]"
                         onchange="this.form.submit()">
                 </div>
 
@@ -169,17 +169,17 @@
 
                 <input type="text" name="tahun_ajaran" value="{{ request('tahun_ajaran') }}"
                     placeholder="Tahun ajaran" aria-label="Tahun ajaran" title="Tahun ajaran, contoh: 2025/2026"
-                    class="praktikum-filter-year h-[38px] px-3 text-[13px] border border-[#DFE1E7] rounded-[8px] focus:outline-none focus:border-[#0B266E]"
+                    class="praktikum-filter-year h-9.5 px-3 text-[13px] border border-[#DFE1E7] rounded-lg focus:outline-none focus:border-[#0B266E]"
                     onchange="this.form.submit()">
 
                 @if(request()->anyFilled(['search', 'status', 'semester', 'tahun_ajaran']))
                     <a href="{{ route('eoffice.manprak.admin.praktikum.index') }}"
-                        class="mp-btn secondary md px-4 h-[38px] flex items-center justify-center">Reset</a>
+                        class="mp-btn secondary md px-4 h-9.5 flex items-center justify-center">Reset</a>
                 @endif
             </form>
 
             <div
-                class="praktikum-toolbar-actions w-full flex flex-wrap gap-2 pt-4 border-t border-[#DFE1E7] xl:w-auto xl:flex-nowrap xl:flex-shrink-0 xl:pt-0 xl:border-t-0 xl:border-l">
+                class="praktikum-toolbar-actions w-full flex flex-wrap gap-2 pt-4 border-t border-[#DFE1E7] xl:w-auto xl:flex-nowrap xl:shrink-0 xl:pt-0 xl:border-t-0 xl:border-l">
                 <button type="button" class="mp-btn secondary md" :aria-pressed="selecting"
                     @click="selecting=!selecting; selected=[]" :disabled="submitting">
                     <x-eoffice::manajemen-praktikum.ui.icon name="file-check" :size="16" />
@@ -224,7 +224,7 @@
         </form>
 
         <div class="mp-card-body p-0 overflow-x-auto">
-            <div style="min-width: 1200px;">
+            <div style="min-inline-size: 1200px;">
                 {{-- Header --}}
                 <div class="grid gap-4 px-5 py-3 bg-[#FAFAFA] border-b border-[#DFE1E7]"
                     style="grid-template-columns: minmax(220px, 1.5fr) minmax(320px, 2fr) minmax(250px, 1.5fr) 90px 100px 90px;">
@@ -268,11 +268,11 @@
                                         $avColor = $avColors[crc32($dosen->email ?? '') % count($avColors)];
                                     @endphp
                                     <div class="flex items-center justify-start gap-2 pr-3 w-full">
-                                        <div class="mp-av {{ $avColor }} flex-shrink-0"
-                                            style="min-width: 28px; min-height: 28px; max-width: 28px; max-height: 28px; font-size: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                                        <div class="mp-av {{ $avColor }} shrink-0"
+                                            style="min-inline-size: 28px; min-block-size: 28px; max-inline-size: 28px; max-block-size: 28px; font-size: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
                                             @if($dosen->avatar_url ?? null)
                                                 <img src="{{ $dosen->avatar_url }}" alt=""
-                                                    style="width:100%; height:100%; object-fit:cover; border-radius:50%;">
+                                                    style="inline-size:100%; block-size:100%; object-fit:cover; border-radius:50%;">
                                             @else
                                                 {{ $ini }}
                                             @endif
@@ -293,11 +293,11 @@
                                         $avColor = $avColors[crc32($p->koordinator->email ?? '') % count($avColors)];
                                     @endphp
                                     <div class="flex items-center justify-start gap-2 pr-3 w-full">
-                                        <div class="mp-av {{ $avColor }} flex-shrink-0"
-                                            style="min-width: 28px; min-height: 28px; max-width: 28px; max-height: 28px; font-size: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                                        <div class="mp-av {{ $avColor }} shrink-0"
+                                            style="min-inline-size: 28px; min-block-size: 28px; max-inline-size: 28px; max-block-size: 28px; font-size: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
                                             @if($p->koordinator->avatar_url ?? null)
                                                 <img src="{{ $p->koordinator->avatar_url }}" alt=""
-                                                    style="width:100%; height:100%; object-fit:cover; border-radius:50%;">
+                                                    style="inline-size:100%; block-size:100%; object-fit:cover; border-radius:50%;">
                                             @else
                                                 {{ $ini }}
                                             @endif
@@ -335,7 +335,7 @@
                                     </svg>
                                 </a>
                                 <button type="button"
-                                    @click="$dispatch('open-edit-modal', { id: '{{ $p->id }}', nama: '{{ addslashes($p->nama) }}', matkul_id: '{{ $p->matkul_id }}', tahun_ajaran: '{{ $p->tahun_ajaran }}', semester: '{{ $p->semester }}', status: '{{ $p->is_active ? 'aktif' : 'nonaktif' }}', dosens: {{ json_encode($p->dosens->pluck('id')->isEmpty() ? [''] : $p->dosens->pluck('id')) }} })"
+                                    @click="$dispatch('open-edit-modal', { period_locked: {{ $p->deletion_blocked ? 'true' : 'false' }}, id: '{{ $p->id }}', nama: '{{ addslashes($p->nama) }}', matkul_id: '{{ $p->matkul_id }}', tahun_ajaran: '{{ $p->tahun_ajaran }}', semester: '{{ $p->semester }}', status: '{{ $p->is_active ? 'aktif' : 'nonaktif' }}', dosens: {{ json_encode($p->dosens->pluck('id')->isEmpty() ? [''] : $p->dosens->pluck('id')) }} })"
                                     class="flex items-center justify-center w-8 h-8 rounded-lg border border-[#DFE1E7] bg-white text-[#666D80] hover:bg-[#F6F8FA] hover:text-[#0D0D12] transition-colors"
                                     title="Edit Praktikum">
                                     <span>Edit Praktikum</span>
@@ -346,12 +346,18 @@
                                     </svg>
                                 </button>
                                 <x-eoffice::manajemen-praktikum.ui.practicum-status-action :praktikum="$p" />
+                                @if($p->deletion_blocked)
+                                <button type="button" disabled aria-disabled="true" title="Sudah digunakan; nonaktifkan sebagai arsip">
+                                    <x-eoffice::manajemen-praktikum.ui.icon name="lock" :size="14" /><span>Hapus terkunci — sudah digunakan</span>
+                                </button>
+                                @else
                                 <form method="POST" action="{{ route('eoffice.manprak.admin.praktikum.destroy', $p->id) }}"
-                                    onsubmit="return confirm('Hapus praktikum {{ $p->nama }}?')">
+                                    onsubmit="return confirm('Hapus praktikum yang belum digunakan ini?')">
                                     @csrf @method('DELETE')
                                     <button type="submit"
-                                        class="mp-delete-button flex items-center justify-center w-8 h-8 rounded-lg border border-[#FADAE1] bg-[#FFF5F5] text-[#DF1C41] hover:bg-[#FEE2E2] transition-colors" aria-label="Hapus Praktikum" title="Hapus Praktikum"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
+                                        class="destructive" aria-label="Hapus Praktikum" title="Hapus Praktikum"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /><span>Hapus Praktikum</span></button>
                                 </form>
+                                @endif
                                 </x-eoffice::manajemen-praktikum.ui.action-menu>
                             </div>
                         </div>
@@ -379,33 +385,24 @@
 
     </div>
     {{-- Modal Create --}}
+    <template x-teleport="body">
     <div x-data="{ open: {{ $errors->any() ? 'true' : 'false' }} }" @open-create-modal.window="open = true"
         id="modalCreate"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 transition-all duration-300"
         x-show="open" style="display: none;" x-cloak>
-        <div class="bg-white rounded-[16px] shadow-2xl w-full max-w-lg mx-4 flex flex-col max-h-[90vh]"
-            @click.away="open = false" x-show="open" x-transition:enter="transition ease-out duration-300"
+        <div role="dialog" aria-modal="true" aria-label="Tambah Praktikum" tabindex="-1" class="mp-practicum-form-dialog bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 flex flex-col max-h-[90vh]"
+            @keydown.escape.window="open = false" @click.away="open = false" x-show="open" x-transition:enter="transition ease-out duration-300"
             x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
             x-transition:leave="transition ease-in duration-200"
             x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
             x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
-            <div class="px-6 py-4 border-b border-[#DFE1E7] flex-shrink-0">
+            <div class="px-6 py-4 border-b border-[#DFE1E7] shrink-0">
                 <div class="font-bold text-[16px] text-[#0D0D12]">Tambah Praktikum Baru</div>
             </div>
             <div class="overflow-y-auto flex-1">
                 <form method="POST" action="{{ route('eoffice.manprak.admin.praktikum.store') }}" class="p-6">
                     @csrf
-                    @if($errors->any())
-                        <div class="mb-4 p-3 bg-[#FFF5F5] border border-[#FCA5A5] rounded-[9px]">
-                            <div class="text-[#EF4444] text-[12px] font-bold mb-1">Gagal menyimpan data:</div>
-                            <ul class="list-disc pl-5 text-[11px] text-[#EF4444] m-0">
-                                @foreach($errors->all() as $err)
-                                    <li>{{ $err }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
                     <div class="flex flex-col gap-4">
                         <div>
                             <label class="block text-[12px] font-semibold text-[#353849] mb-1">Nama Praktikum <span
@@ -435,12 +432,12 @@
                     }" class="relative w-full text-left" @click.away="open = false">
                                 <input type="hidden" name="matkul_id" x-model="selected" required>
                                 <button type="button" @click="open = !open"
-                                    class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
+                                    class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-lg"
                                     :class="open ? 'border-[#0B266E] bg-[#EEF1FA] text-[#0B266E]' : 'border-[#DFE1E7] bg-white text-[#353849] hover:bg-[#F6F8FA]'">
                                     <span
                                         x-text="selected ? options.find(o => o.value == selected)?.label : '— Pilih Mata Kuliah —'"
                                         class="truncate pr-2" :class="!selected ? 'text-[#94A3B8]' : ''"></span>
-                                    <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0"
+                                    <svg class="w-4 h-4 transition-transform duration-200 shrink-0"
                                         :class="{'rotate-180': open, 'text-[#0B266E]': open, 'text-[#666D80]': !open}"
                                         viewBox="0 0 20 20" fill="none" stroke="#666D80" stroke-width="2"
                                         stroke-linecap="round" stroke-linejoin="round">
@@ -455,9 +452,9 @@
                                     x-transition:leave-start="opacity-100 scale-100"
                                     x-transition:leave-end="opacity-0 scale-95"
                                     class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-60 flex flex-col">
-                                    <div class="mb-1.5 flex-shrink-0">
+                                    <div class="mb-1.5 shrink-0">
                                         <input type="text" x-model="search" placeholder="Cari mata kuliah..."
-                                            class="w-full text-[13px] px-2.5 py-1.5 border border-[#DFE1E7] rounded-[6px] focus:outline-none focus:border-[#0B266E] transition-colors bg-[#FAFAFA]"
+                                            class="w-full text-[13px] px-2.5 py-1.5 border border-[#DFE1E7] rounded-md focus:outline-none focus:border-[#0B266E] transition-colors bg-[#FAFAFA]"
                                             @click.stop @keydown.enter.prevent>
                                     </div>
                                     <div class="overflow-y-auto min-h-0 flex flex-col">
@@ -469,13 +466,13 @@
                                                         x-text="option.group"></div>
                                                 </template>
                                                 <label
-                                                    class="flex items-center justify-between px-3 py-2.5 rounded-[6px] cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
+                                                    class="flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
                                                     :class="selected == option.value ? 'bg-[#F6F8FA] text-[#0B266E] font-medium' : 'text-[#353849] hover:bg-[#F6F8FA]'">
                                                     <input type="radio" :value="option.value" x-model="selected"
                                                         @change="open = false" class="hidden">
                                                     <span x-text="option.label" class="truncate"></span>
                                                     <svg x-show="selected == option.value"
-                                                        class="w-4 h-4 flex-shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
+                                                        class="w-4 h-4 shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
                                                         fill="none" stroke="currentColor" stroke-width="3"
                                                         stroke-linecap="round" stroke-linejoin="round">
                                                         <polyline points="20 6 9 17 4 12"></polyline>
@@ -490,11 +487,21 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[12px] font-semibold text-[#353849] mb-1">Periode Pelaksanaan <span class="text-red-500">*</span></label>
+                            <select name="execution_period_id" class="mp-input w-full" required>
+                                <option value="">Pilih periode pelaksanaan</option>
+                                @foreach(($executionPeriods ?? collect()) as $executionPeriod)
+                                    <option value="{{ $executionPeriod->id }}" @selected(old('execution_period_id')===$executionPeriod->id)>{{ $executionPeriod->semester }} {{ $executionPeriod->tahun_ajaran }} ({{ $executionPeriod->starts_on->format('d/m/Y') }} – {{ $executionPeriod->ends_on->format('d/m/Y') }})</option>
+                                @endforeach
+                            </select>
+                            <p class="mp-settings-description" style="margin-block-start:6px;font-size:12px;color:#666D80;">Tahun ajaran dan semester mengikuti periode yang dipilih. <a href="{{ route('eoffice.manprak.admin.schedule-periods.index') }}">Tetapkan periode pelaksanaan terlebih dahulu</a> jika belum tersedia.</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3" hidden style="display:none;">
                             <div>
                                 <label class="block text-[12px] font-semibold text-[#353849] mb-1">Tahun Ajaran <span
                                         class="text-red-500">*</span></label>
-                                <input type="text" name="tahun_ajaran" required placeholder="Contoh: 2025/2026"
+                                <input type="text" name="tahun_ajaran" disabled placeholder="Contoh: 2025/2026"
                                     value="{{ old('tahun_ajaran') }}" class="mp-input w-full">
                             </div>
                             <div>
@@ -502,14 +509,14 @@
                                         class="text-red-500">*</span></label>
                                 <div x-data="{ dropdownOpen: false, selected: '{{ old('semester') }}', options: [{value:'Ganjil', label:'Ganjil'}, {value:'Genap', label:'Genap'}] }"
                                     class="relative w-full text-left" @click.away="dropdownOpen = false">
-                                    <input type="hidden" name="semester" x-model="selected" required>
+                                    <input type="hidden" name="semester" x-model="selected" disabled>
                                     <button type="button" @click="dropdownOpen = !dropdownOpen"
-                                        class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
+                                        class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-lg"
                                         :class="dropdownOpen ? 'border-[#0B266E] bg-[#EEF1FA] text-[#0B266E]' : 'border-[#DFE1E7] bg-white text-[#353849] hover:bg-[#F6F8FA]'">
                                         <span
                                             x-text="selected ? options.find(o => o.value == selected)?.label : '— Pilih Semester —'"
                                             class="truncate pr-2" :class="!selected ? 'text-[#94A3B8]' : ''"></span>
-                                        <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0"
+                                        <svg class="w-4 h-4 transition-transform duration-200 shrink-0"
                                             :class="{'rotate-180': dropdownOpen, 'text-[#0B266E]': dropdownOpen, 'text-[#666D80]': !dropdownOpen}"
                                             viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2"
                                             stroke-linecap="round" stroke-linejoin="round">
@@ -523,16 +530,16 @@
                                         x-transition:leave="transition ease-in duration-75"
                                         x-transition:leave-start="opacity-100 scale-100"
                                         x-transition:leave-end="opacity-0 scale-95"
-                                        class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-[250px] overflow-y-auto">
+                                        class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-62.5 overflow-y-auto">
                                         <template x-for="option in options" :key="option.value">
                                             <label
-                                                class="flex items-center justify-between px-3 py-2.5 rounded-[6px] cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
+                                                class="flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
                                                 :class="selected == option.value ? 'bg-[#F6F8FA] text-[#0B266E] font-medium' : 'text-[#353849] hover:bg-[#F6F8FA]'">
                                                 <input type="radio" :value="option.value" x-model="selected"
                                                     @change="dropdownOpen = false" class="hidden">
                                                 <span x-text="option.label" class="truncate"></span>
                                                 <svg x-show="selected == option.value"
-                                                    class="w-4 h-4 flex-shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
+                                                    class="w-4 h-4 shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
                                                     fill="none" stroke="currentColor" stroke-width="3"
                                                     stroke-linecap="round" stroke-linejoin="round">
                                                     <polyline points="20 6 9 17 4 12"></polyline>
@@ -574,13 +581,13 @@
                                         <input type="hidden" :name="'dosen_ids[' + index + ']'" x-model="dosens[index]"
                                             required>
                                         <button type="button" @click="open = !open"
-                                            class="mp-input w-full flex items-center justify-between bg-white text-left text-[13px] h-[38px] px-3 border rounded-[8px] focus:outline-none transition-colors"
+                                            class="mp-input w-full flex items-center justify-between bg-white text-left text-[13px] h-9.5 px-3 border rounded-lg focus:outline-none transition-colors"
                                             :class="open ? 'border-[#0B266E] shadow-[0_0_0_3px_rgba(11,38,110,0.1)]' : 'border-[#DFE1E7]'">
                                             <span
                                                 x-text="dosens[index] ? dosenOptions.find(o => o.value == dosens[index])?.label : '— Pilih Dosen —'"
                                                 class="truncate pr-2"
                                                 :class="dosens[index] ? 'text-[#0D0D12]' : 'text-[#94A3B8]'"></span>
-                                            <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0"
+                                            <svg class="w-4 h-4 transition-transform duration-200 shrink-0"
                                                 :class="{'rotate-180': open, 'text-[#0B266E]': open, 'text-[#666D80]': !open}"
                                                 viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2"
                                                 stroke-linecap="round" stroke-linejoin="round">
@@ -595,22 +602,22 @@
                                             x-transition:leave-start="opacity-100 scale-100"
                                             x-transition:leave-end="opacity-0 scale-95"
                                             class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-60 flex flex-col">
-                                            <div class="mb-1.5 flex-shrink-0">
+                                            <div class="mb-1.5 shrink-0">
                                                 <input type="text" x-model="search" placeholder="Cari dosen..."
-                                                    class="w-full text-[13px] px-2.5 py-1.5 border border-[#DFE1E7] rounded-[6px] focus:outline-none focus:border-[#0B266E] transition-colors bg-[#FAFAFA]"
+                                                    class="w-full text-[13px] px-2.5 py-1.5 border border-[#DFE1E7] rounded-md focus:outline-none focus:border-[#0B266E] transition-colors bg-[#FAFAFA]"
                                                     @click.stop @keydown.enter.prevent>
                                             </div>
                                             <div class="overflow-y-auto min-h-0 flex flex-col">
                                                 <template x-for="option in filteredOptions" :key="option.value">
                                                     <label
-                                                        class="flex items-center justify-between px-3 py-2.5 rounded-[6px] cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
+                                                        class="flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
                                                         :class="dosens[index] == option.value ? 'bg-[#F6F8FA] text-[#0B266E] font-medium' : 'text-[#353849] hover:bg-[#F6F8FA]'">
                                                         <input type="radio" :value="option.value"
                                                             x-model="dosens[index]" @change="open = false"
                                                             class="hidden">
                                                         <span x-text="option.label" class="truncate"></span>
                                                         <svg x-show="dosens[index] == option.value"
-                                                            class="w-4 h-4 flex-shrink-0 text-[#0B266E]"
+                                                            class="w-4 h-4 shrink-0 text-[#0B266E]"
                                                             viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                                             stroke-width="3" stroke-linecap="round"
                                                             stroke-linejoin="round">
@@ -627,12 +634,12 @@
 
                                     {{-- Tombol Hapus (Tampil jika > 1) --}}
                                     <button type="button" x-show="dosens.length > 1" @click="dosens.splice(index, 1)"
-                                        class="mp-delete-button flex-shrink-0 w-[38px] h-[38px] flex items-center justify-center rounded-[8px] border border-[#FADAE1] bg-[#FFF5F5] text-[#DF1C41] hover:bg-[#FEE2E2] transition-colors"
+                                        class="mp-delete-button shrink-0 w-9.5 h-9.5 flex items-center justify-center rounded-lg border border-[#FADAE1] bg-[#FFF5F5] text-[#DF1C41] hover:bg-[#FEE2E2] transition-colors"
                                         title="Hapus Dosen" aria-label="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
                                 </div>
                             </template>
                             <button type="button" x-show="dosens.length < 3" @click="dosens.push('')"
-                                class="w-full flex items-center justify-center gap-1.5 h-[38px] mt-1 border border-dashed border-[#DFE1E7] rounded-[8px] text-[12px] font-semibold text-[#0B266E] bg-[#FAFAFA] hover:bg-[#F6F8FA] transition-colors">
+                                class="w-full flex items-center justify-center gap-1.5 h-9.5 mt-1 border border-dashed border-[#DFE1E7] rounded-lg text-[12px] font-semibold text-[#0B266E] bg-[#FAFAFA] hover:bg-[#F6F8FA] transition-colors">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="2.5" stroke-linecap="round">
                                     <line x1="12" y1="5" x2="12" y2="19" />
@@ -643,51 +650,7 @@
                             <p class="text-[11px] text-[#666D80] mt-1.5 text-right">Maksimal 3 dosen pengampu</p>
                         </div>
 
-                        <div>
-                            <label class="block text-[12px] font-semibold text-[#353849] mb-1">Status <span
-                                    class="text-red-500">*</span></label>
-                            <div x-data="{ dropdownOpen: false, selected: '{{ old('status', 'aktif') }}', options: [{value:'aktif', label:'Aktif'}, {value:'nonaktif', label:'Non-Aktif'}] }"
-                                class="relative w-full text-left" @click.away="dropdownOpen = false">
-                                <input type="hidden" name="status" x-model="selected" required>
-                                <button type="button" @click="dropdownOpen = !dropdownOpen"
-                                    class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
-                                    :class="dropdownOpen ? 'border-[#0B266E] bg-[#EEF1FA] text-[#0B266E]' : 'border-[#DFE1E7] bg-white text-[#353849] hover:bg-[#F6F8FA]'">
-                                    <span
-                                        x-text="selected ? options.find(o => o.value == selected)?.label : '— Pilih Status —'"
-                                        class="truncate pr-2" :class="!selected ? 'text-[#94A3B8]' : ''"></span>
-                                    <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0"
-                                        :class="{'rotate-180': dropdownOpen, 'text-[#0B266E]': dropdownOpen, 'text-[#666D80]': !dropdownOpen}"
-                                        viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2"
-                                        stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="6 9 12 15 18 9"></polyline>
-                                    </svg>
-                                </button>
-                                <div x-show="dropdownOpen" style="display: none;"
-                                    x-transition:enter="transition ease-out duration-100"
-                                    x-transition:enter-start="opacity-0 scale-95"
-                                    x-transition:enter-end="opacity-100 scale-100"
-                                    x-transition:leave="transition ease-in duration-75"
-                                    x-transition:leave-start="opacity-100 scale-100"
-                                    x-transition:leave-end="opacity-0 scale-95"
-                                    class="absolute bottom-[calc(100%+6px)] z-50 w-full bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_-8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-[250px] overflow-y-auto">
-                                    <template x-for="option in options" :key="option.value">
-                                        <label
-                                            class="flex items-center justify-between px-3 py-2.5 rounded-[6px] cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
-                                            :class="selected == option.value ? 'bg-[#F6F8FA] text-[#0B266E] font-medium' : 'text-[#353849] hover:bg-[#F6F8FA]'">
-                                            <input type="radio" :value="option.value" x-model="selected"
-                                                @change="dropdownOpen = false" class="hidden">
-                                            <span x-text="option.label" class="truncate"></span>
-                                            <svg x-show="selected == option.value"
-                                                class="w-4 h-4 flex-shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
-                                                fill="none" stroke="currentColor" stroke-width="3"
-                                                stroke-linecap="round" stroke-linejoin="round">
-                                                <polyline points="20 6 9 17 4 12"></polyline>
-                                            </svg>
-                                        </label>
-                                    </template>
-                                </div>
-                            </div>
-                        </div>
+                        <input type="hidden" name="status" value="aktif">
                     </div>
                     <div class="mp-modal-footer mp-modal-footer-bleed flex gap-3 justify-end mt-6 pt-5 border-t border-[#DFE1E7]" style="--mp-modal-footer-radius:16px;">
                         <button type="button" @click="open = false"
@@ -698,11 +661,13 @@
             </div>{{-- /overflow-y-auto --}}
         </div>{{-- /white card --}}
     </div>{{-- /modalCreate --}}
+    </template>
 
     {{-- Modal Edit --}}
+    <template x-teleport="body">
     <div x-data="{ 
     open: false, 
-    editData: { id: '', nama: '', matkul_id: '', tahun_ajaran: '', semester: 'Ganjil', status: 'aktif', dosens: [''] },
+    editData: { period_locked: false, id: '', nama: '', matkul_id: '', tahun_ajaran: '', semester: 'Ganjil', status: 'aktif', dosens: [''] },
     updateActionUrl: '', originalStatus: '', confirmOpen: false, confirmed: false, submitting: false,
     get statusMessage() { return this.editData.status === 'nonaktif' ? 'Mahasiswa hanya dapat membaca arsip. Penugasan dosen, koordinator, dan asisten pada praktikum ini akan dicabut. Data kegiatan dan berkas tetap disimpan.' : 'Praktikum dapat digunakan kembali. Penugasan dosen, koordinator, dan asisten perlu ditetapkan ulang.'; }
 }" @open-edit-modal.window="
@@ -713,14 +678,14 @@
 " id="modalEdit"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 transition-all duration-300"
         x-show="open" style="display: none;" x-cloak>
-        <div class="bg-white rounded-[16px] shadow-2xl w-full max-w-lg mx-4 flex flex-col max-h-[90vh]"
-            @click.away="open = false" x-show="open" x-transition:enter="transition ease-out duration-300"
+        <div role="dialog" aria-modal="true" aria-label="Edit Praktikum" tabindex="-1" class="mp-practicum-form-dialog bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 flex flex-col max-h-[90vh]"
+            @keydown.escape.window="open = false" @click.away="open = false" x-show="open" x-transition:enter="transition ease-out duration-300"
             x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
             x-transition:leave="transition ease-in duration-200"
             x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
             x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
-            <div class="px-6 py-4 border-b border-[#DFE1E7] flex-shrink-0">
+            <div class="px-6 py-4 border-b border-[#DFE1E7] shrink-0">
                 <div class="font-bold text-[16px] text-[#0D0D12]">Edit Praktikum</div>
             </div>
             <div class="overflow-y-auto flex-1">
@@ -758,13 +723,13 @@
                     }" class="relative w-full text-left" @click.away="dropdownOpen = false">
                                 <input type="hidden" name="matkul_id" x-model="editData.matkul_id" required>
                                 <button type="button" @click="dropdownOpen = !dropdownOpen"
-                                    class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
+                                    class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-lg"
                                     :class="dropdownOpen ? 'border-[#0B266E] bg-[#EEF1FA] text-[#0B266E]' : 'border-[#DFE1E7] bg-white text-[#353849] hover:bg-[#F6F8FA]'">
                                     <span
                                         x-text="editData.matkul_id ? options.find(o => o.value == editData.matkul_id)?.label : '— Pilih Mata Kuliah —'"
                                         class="truncate pr-2"
                                         :class="!editData.matkul_id ? 'text-[#94A3B8]' : ''"></span>
-                                    <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0"
+                                    <svg class="w-4 h-4 transition-transform duration-200 shrink-0"
                                         :class="{'rotate-180': dropdownOpen, 'text-[#0B266E]': dropdownOpen, 'text-[#666D80]': !dropdownOpen}"
                                         viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2"
                                         stroke-linecap="round" stroke-linejoin="round">
@@ -779,9 +744,9 @@
                                     x-transition:leave-start="opacity-100 scale-100"
                                     x-transition:leave-end="opacity-0 scale-95"
                                     class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-60 flex flex-col">
-                                    <div class="mb-1.5 flex-shrink-0">
+                                    <div class="mb-1.5 shrink-0">
                                         <input type="text" x-model="search" placeholder="Cari mata kuliah..."
-                                            class="w-full text-[13px] px-2.5 py-1.5 border border-[#DFE1E7] rounded-[6px] focus:outline-none focus:border-[#0B266E] transition-colors bg-[#FAFAFA]"
+                                            class="w-full text-[13px] px-2.5 py-1.5 border border-[#DFE1E7] rounded-md focus:outline-none focus:border-[#0B266E] transition-colors bg-[#FAFAFA]"
                                             @click.stop @keydown.enter.prevent>
                                     </div>
                                     <div class="overflow-y-auto min-h-0 flex flex-col">
@@ -793,14 +758,14 @@
                                                         x-text="option.group"></div>
                                                 </template>
                                                 <label
-                                                    class="flex items-center justify-between px-3 py-2.5 rounded-[6px] cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
+                                                    class="flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
                                                     :class="editData.matkul_id == option.value ? 'bg-[#F6F8FA] text-[#0B266E] font-medium' : 'text-[#353849] hover:bg-[#F6F8FA]'">
                                                     <input type="radio" :value="option.value"
                                                         x-model="editData.matkul_id" @change="dropdownOpen = false"
                                                         class="hidden">
                                                     <span x-text="option.label" class="truncate"></span>
                                                     <svg x-show="editData.matkul_id == option.value"
-                                                        class="w-4 h-4 flex-shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
+                                                        class="w-4 h-4 shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
                                                         fill="none" stroke="currentColor" stroke-width="3"
                                                         stroke-linecap="round" stroke-linejoin="round">
                                                         <polyline points="20 6 9 17 4 12"></polyline>
@@ -820,7 +785,7 @@
                                 <label class="block text-[12px] font-semibold text-[#353849] mb-1">Tahun Ajaran <span
                                         class="text-red-500">*</span></label>
                                 <input type="text" name="tahun_ajaran" required placeholder="Contoh: 2025/2026"
-                                    x-model="editData.tahun_ajaran" class="mp-input w-full">
+                                    x-model="editData.tahun_ajaran" class="mp-input w-full" :readonly="editData.period_locked" :class="{'bg-gray-100 text-gray-500':editData.period_locked}">
                             </div>
                             <div>
                                 <label class="block text-[12px] font-semibold text-[#666D80] mb-1.5">Semester <span
@@ -828,14 +793,15 @@
                                 <div x-data="{ dropdownOpen: false, options: [{value:'Ganjil', label:'Ganjil'}, {value:'Genap', label:'Genap'}] }"
                                     class="relative w-full text-left" @click.away="dropdownOpen = false">
                                     <input type="hidden" name="semester" x-model="editData.semester" required>
-                                    <button type="button" @click="dropdownOpen = !dropdownOpen"
-                                        class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
+                                    <p x-show="editData.period_locked" style="font-size:12px;color:#666D80">Periode terkunci karena praktikum sudah digunakan.</p>
+                                    <button type="button" :disabled="editData.period_locked" @click="dropdownOpen = !dropdownOpen"
+                                        class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-lg"
                                         :class="dropdownOpen ? 'border-[#0B266E] bg-[#EEF1FA] text-[#0B266E]' : 'border-[#DFE1E7] bg-white text-[#353849] hover:bg-[#F6F8FA]'">
                                         <span
                                             x-text="editData.semester ? options.find(o => o.value == editData.semester)?.label : '— Pilih Semester —'"
                                             class="truncate pr-2"
                                             :class="!editData.semester ? 'text-[#94A3B8]' : ''"></span>
-                                        <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0"
+                                        <svg class="w-4 h-4 transition-transform duration-200 shrink-0"
                                             :class="{'rotate-180': dropdownOpen, 'text-[#0B266E]': dropdownOpen, 'text-[#666D80]': !dropdownOpen}"
                                             viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2"
                                             stroke-linecap="round" stroke-linejoin="round">
@@ -849,16 +815,16 @@
                                         x-transition:leave="transition ease-in duration-75"
                                         x-transition:leave-start="opacity-100 scale-100"
                                         x-transition:leave-end="opacity-0 scale-95"
-                                        class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-[250px] overflow-y-auto">
+                                        class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-62.5 overflow-y-auto">
                                         <template x-for="option in options" :key="option.value">
                                             <label
-                                                class="flex items-center justify-between px-3 py-2.5 rounded-[6px] cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
+                                                class="flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
                                                 :class="editData.semester == option.value ? 'bg-[#F6F8FA] text-[#0B266E] font-medium' : 'text-[#353849] hover:bg-[#F6F8FA]'">
-                                                <input type="radio" :value="option.value" x-model="editData.semester"
+                                                <input type="radio" :value="option.value" x-model="editData.semester" :disabled="editData.period_locked"
                                                     @change="dropdownOpen = false" class="hidden">
                                                 <span x-text="option.label" class="truncate"></span>
                                                 <svg x-show="editData.semester == option.value"
-                                                    class="w-4 h-4 flex-shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
+                                                    class="w-4 h-4 shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
                                                     fill="none" stroke="currentColor" stroke-width="3"
                                                     stroke-linecap="round" stroke-linejoin="round">
                                                     <polyline points="20 6 9 17 4 12"></polyline>
@@ -879,7 +845,7 @@
                             <label class="block text-[12px] font-semibold text-[#353849] mb-1">Dosen Pengampu <span
                                     class="text-red-500">*</span></label>
                             <template x-for="(dosen, index) in editData.dosens" :key="index">
-                                <div class="flex gap-2 mb-2" style="display:flex;min-width:0;width:100%;gap:8px;">
+                                <div class="flex gap-2 mb-2" style="display:flex;min-inline-size:0;inline-size:100%;gap:8px;">
                                     <div x-data="{ 
                                 dropdownOpen: false,
                                 search: '',
@@ -887,18 +853,18 @@
                                     if (!this.search) return dosenOptions;
                                     return dosenOptions.filter(o => o.label.toLowerCase().includes(this.search.toLowerCase()));
                                 }
-                            }" class="relative w-full" style="flex:1 1 0%;min-width:0;width:0;">
+                            }" class="relative w-full" style="flex:1 1 0%;min-inline-size:0;inline-size:0;">
                                         <input type="hidden" :name="'dosen_ids[' + index + ']'"
                                             x-model="editData.dosens[index]" required>
                                         <button type="button" @click="dropdownOpen = !dropdownOpen"
-                                            style="width:100%;min-width:0;display:flex;align-items:center;overflow:hidden;"
-                                            class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
+                                            style="inline-size:100%;min-inline-size:0;display:flex;align-items:center;overflow:hidden;"
+                                            class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-lg"
                                             :class="dropdownOpen ? 'border-[#0B266E] bg-[#EEF1FA] text-[#0B266E]' : 'border-[#DFE1E7] bg-white text-[#353849] hover:bg-[#F6F8FA]'">
-                                            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding-right:8px;"
+                                            <span style="flex:1;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;padding-inline-end:8px;"
                                                 x-text="editData.dosens[index] ? dosenOptions.find(o => o.value == editData.dosens[index])?.label : '— Pilih Dosen —'"
                                                 class="truncate pr-2"
                                                 :class="editData.dosens[index] ? 'text-[#0D0D12]' : 'text-[#94A3B8]'"></span>
-                                            <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0"
+                                            <svg class="w-4 h-4 transition-transform duration-200 shrink-0"
                                                 :class="{'rotate-180': dropdownOpen, 'text-[#0B266E]': dropdownOpen, 'text-[#666D80]': !dropdownOpen}"
                                                 viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2"
                                                 stroke-linecap="round" stroke-linejoin="round">
@@ -913,22 +879,22 @@
                                             x-transition:leave-start="opacity-100 scale-100"
                                             x-transition:leave-end="opacity-0 scale-95"
                                             class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-60 flex flex-col">
-                                            <div class="mb-1.5 flex-shrink-0">
+                                            <div class="mb-1.5 shrink-0">
                                                 <input type="text" x-model="search" placeholder="Cari dosen..."
-                                                    class="w-full text-[13px] px-2.5 py-1.5 border border-[#DFE1E7] rounded-[6px] focus:outline-none focus:border-[#0B266E] transition-colors bg-[#FAFAFA]"
+                                                    class="w-full text-[13px] px-2.5 py-1.5 border border-[#DFE1E7] rounded-md focus:outline-none focus:border-[#0B266E] transition-colors bg-[#FAFAFA]"
                                                     @click.stop @keydown.enter.prevent>
                                             </div>
                                             <div class="overflow-y-auto min-h-0 flex flex-col">
                                                 <template x-for="option in filteredOptions" :key="option.value">
                                                     <label
-                                                        class="flex items-center justify-between px-3 py-2.5 rounded-[6px] cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
+                                                        class="flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
                                                         :class="editData.dosens[index] == option.value ? 'bg-[#F6F8FA] text-[#0B266E] font-medium' : 'text-[#353849] hover:bg-[#F6F8FA]'">
                                                         <input type="radio" :value="option.value"
                                                             x-model="editData.dosens[index]"
                                                             @change="dropdownOpen = false" class="hidden">
                                                         <span x-text="option.label" class="truncate"></span>
                                                         <svg x-show="editData.dosens[index] == option.value"
-                                                            class="w-4 h-4 flex-shrink-0 text-[#0B266E]"
+                                                            class="w-4 h-4 shrink-0 text-[#0B266E]"
                                                             viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                                             stroke-width="3" stroke-linecap="round"
                                                             stroke-linejoin="round">
@@ -944,12 +910,12 @@
                                     </div>
                                     <button type="button" x-show="editData.dosens.length > 1"
                                         @click="editData.dosens.splice(index, 1)"
-                                        class="mp-delete-button flex-shrink-0 w-[38px] h-[38px] flex items-center justify-center rounded-[8px] border border-[#FADAE1] bg-[#FFF5F5] text-[#DF1C41] hover:bg-[#FEE2E2] transition-colors"
+                                        class="mp-delete-button shrink-0 w-9.5 h-9.5 flex items-center justify-center rounded-lg border border-[#FADAE1] bg-[#FFF5F5] text-[#DF1C41] hover:bg-[#FEE2E2] transition-colors"
                                         title="Hapus Dosen" aria-label="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
                                 </div>
                             </template>
                             <button type="button" x-show="editData.dosens.length < 3" @click="editData.dosens.push('')"
-                                class="w-full flex items-center justify-center gap-1.5 h-[38px] mt-1 border border-dashed border-[#DFE1E7] rounded-[8px] text-[12px] font-semibold text-[#0B266E] bg-[#FAFAFA] hover:bg-[#F6F8FA] transition-colors">
+                                class="w-full flex items-center justify-center gap-1.5 h-9.5 mt-1 border border-dashed border-[#DFE1E7] rounded-lg text-[12px] font-semibold text-[#0B266E] bg-[#FAFAFA] hover:bg-[#F6F8FA] transition-colors">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="2.5" stroke-linecap="round">
                                     <line x1="12" y1="5" x2="12" y2="19" />
@@ -966,12 +932,12 @@
                                 class="relative w-full text-left" @click.away="dropdownOpen = false">
                                 <input type="hidden" name="status" x-model="editData.status" required>
                                 <button type="button" @click="dropdownOpen = !dropdownOpen"
-                                    class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
+                                    class="w-full py-2 pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-lg"
                                     :class="dropdownOpen ? 'border-[#0B266E] bg-[#EEF1FA] text-[#0B266E]' : 'border-[#DFE1E7] bg-white text-[#353849] hover:bg-[#F6F8FA]'">
                                     <span
                                         x-text="editData.status ? options.find(o => o.value == editData.status)?.label : '— Pilih Status —'"
                                         class="truncate pr-2" :class="!editData.status ? 'text-[#94A3B8]' : ''"></span>
-                                    <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0"
+                                    <svg class="w-4 h-4 transition-transform duration-200 shrink-0"
                                         :class="{'rotate-180': dropdownOpen, 'text-[#0B266E]': dropdownOpen, 'text-[#666D80]': !dropdownOpen}"
                                         viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2"
                                         stroke-linecap="round" stroke-linejoin="round">
@@ -985,16 +951,16 @@
                                     x-transition:leave="transition ease-in duration-75"
                                     x-transition:leave-start="opacity-100 scale-100"
                                     x-transition:leave-end="opacity-0 scale-95"
-                                    class="absolute bottom-[calc(100%+6px)] z-50 w-full bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_-8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-[250px] overflow-y-auto">
+                                    class="absolute bottom-[calc(100%+6px)] z-50 w-full bg-white border border-[#DFE1E7] rounded-[10px] shadow-[0_-8px_30px_rgb(0,0,0,0.12)] p-1.5 max-h-62.5 overflow-y-auto">
                                     <template x-for="option in options" :key="option.value">
                                         <label
-                                            class="flex items-center justify-between px-3 py-2.5 rounded-[6px] cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
+                                            class="flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer text-[13px] transition-colors mb-0.5 last:mb-0"
                                             :class="editData.status == option.value ? 'bg-[#F6F8FA] text-[#0B266E] font-medium' : 'text-[#353849] hover:bg-[#F6F8FA]'">
                                             <input type="radio" :value="option.value" x-model="editData.status"
                                                 @change="dropdownOpen = false" class="hidden">
                                             <span x-text="option.label" class="truncate"></span>
                                             <svg x-show="editData.status == option.value"
-                                                class="w-4 h-4 flex-shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
+                                                class="w-4 h-4 shrink-0 text-[#0B266E]" viewBox="0 0 24 24"
                                                 fill="none" stroke="currentColor" stroke-width="3"
                                                 stroke-linecap="round" stroke-linejoin="round">
                                                 <polyline points="20 6 9 17 4 12"></polyline>
@@ -1014,6 +980,7 @@
         </div>
         @include('eoffice::manajemen-praktikum.admin.partials.status-confirmation')
     </div>
+    </template>
 
     @if($errors->any() && !old('_method'))
         <script>

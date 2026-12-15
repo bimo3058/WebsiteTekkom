@@ -17,6 +17,8 @@ class DaftarAsprakController extends Controller
 
     private function getPeriodeAktif(string $praktikumId, string $jenis): ?PeriodePendaftaran
     {
+        if (!Praktikum::whereKey($praktikumId)->where('status', 'aktif')->where('is_active', true)->exists()) return null;
+        if ($jenis === 'koor' && app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class)->coordinatorSelected($praktikumId)) return null;
         return PeriodePendaftaran::where('praktikum_id', $praktikumId)
             ->where('jenis', $jenis)
             ->where('is_aktif', true)
@@ -32,16 +34,18 @@ class DaftarAsprakController extends Controller
 
         // Muat periode sekaligus agar jumlah query tidak bertambah per praktikum.
         $praktikumDenganPeriode = Praktikum::where('status', 'aktif')
-            ->whereHas('periodeAktif')
-            ->with(['matkul', 'dosens', 'periodeAktif' => fn ($q) => $q->latest('created_at')])
+            ->where('is_active', true)
+            ->whereHas('periodePendaftaran', fn ($q) => $q->whereIn('jenis', ['koor', 'asprak'])
+                ->where(fn ($opened) => $opened->whereNull('dibuka_pada')->orWhere('dibuka_pada', '<=', now())))
+            ->with(['matkul', 'dosens', 'periodePendaftaran' => fn ($q) => $q->latest('id')])
             ->get();
 
         // Cek periode aktif per praktikum (asprak & koor)
         $periodeAktif = [];
         foreach ($praktikumDenganPeriode as $p) {
             $periodeAktif[$p->id] = [
-                'asprak' => $p->periodeAktif->firstWhere('jenis', 'asprak'),
-                'koor'   => $p->periodeAktif->firstWhere('jenis', 'koor'),
+                'asprak' => $p->periodePendaftaran->firstWhere('jenis', 'asprak'),
+                'koor'   => $p->periodePendaftaran->firstWhere('jenis', 'koor'),
             ];
         }
 
@@ -97,13 +101,15 @@ class DaftarAsprakController extends Controller
             'praktikum_id' => 'required|uuid|exists:eo_prak_praktikum,id',
             'ipk'          => 'required|numeric|min:0|max:4',
             'motivasi'     => 'nullable|string|max:1000',
-            'transkrip'    => 'required|file|max:5120|mimes:pdf',
-            'berkas_cerc'  => 'nullable|file|max:5120|mimes:pdf,jpg,jpeg,png,xlsx,csv',
-            'berkas_tambahan' => 'nullable|file|max:5120|mimes:pdf,jpg,jpeg,png',
+            'transkrip'    => 'required|file|max:5120|mimes:pdf|extensions:pdf',
+            'berkas_cerc'  => 'nullable|file|max:5120|mimes:pdf|extensions:pdf',
+            'berkas_tambahan' => 'nullable|file|max:5120|mimes:pdf|extensions:pdf',
         ]);
 
         $user = auth()->user();
 
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $user) {
+        Praktikum::whereKey($request->praktikum_id)->lockForUpdate()->firstOrFail();
         // Cek periode asprak masih terbuka
         $periode = $this->getPeriodeAktif($request->praktikum_id, 'asprak');
         if (!$periode) {
@@ -145,6 +151,7 @@ class DaftarAsprakController extends Controller
         ]);
 
         return back()->with('success', 'Pendaftaran Asisten Praktikum berhasil dikirim! Tunggu konfirmasi dari Koordinator.');
+        });
     }
 
     /**
@@ -156,13 +163,15 @@ class DaftarAsprakController extends Controller
         $request->validate([
             'praktikum_id' => 'required|uuid|exists:eo_prak_praktikum,id',
             'ipk'          => 'required|numeric|min:0|max:4',
-            'transkrip'    => 'required|file|max:5120|mimes:pdf',
-            'berkas_cerc'  => 'nullable|file|max:5120|mimes:pdf,jpg,jpeg,png,xlsx,csv',
-            'berkas_tambahan' => 'nullable|file|max:5120|mimes:pdf,jpg,jpeg,png',
+            'transkrip'    => 'required|file|max:5120|mimes:pdf|extensions:pdf',
+            'berkas_cerc'  => 'nullable|file|max:5120|mimes:pdf|extensions:pdf',
+            'berkas_tambahan' => 'nullable|file|max:5120|mimes:pdf|extensions:pdf',
         ]);
 
         $user = auth()->user();
 
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $user) {
+        Praktikum::whereKey($request->praktikum_id)->lockForUpdate()->firstOrFail();
         // Cek periode koor masih terbuka
         $periode = $this->getPeriodeAktif($request->praktikum_id, 'koor');
         if (!$periode) {
@@ -201,5 +210,6 @@ class DaftarAsprakController extends Controller
         ]);
 
         return back()->with('success', 'Pendaftaran Koordinator berhasil dikirim! Tunggu konfirmasi dari Dosen.');
+        });
     }
 }

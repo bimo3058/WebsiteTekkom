@@ -601,15 +601,20 @@ class DashboardController extends Controller
             ? $this->groupingService->manual($groupCount, $shiftCount)
             : $this->groupingService->automatic($praktikanIds, $groupCount, $shiftCount, $method);
 
-        $praktikum->update([
-            'jumlah_kelompok' => $groupCount,
-            'jumlah_shift' => $shiftCount,
-            'metode_pembagian' => $method,
-            'draft_pembagian' => $draft,
-        ]);
+        DB::transaction(function () use ($praktikum, $groupCount, $shiftCount, $method, $draft) {
+            $praktikum = Praktikum::whereKey($praktikum->id)->lockForUpdate()->firstOrFail();
+            app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumBookingStructureGuard::class)
+                ->assertShiftsUnchanged($praktikum, range(1, $shiftCount));
+            $praktikum->update([
+                'jumlah_kelompok' => $groupCount,
+                'jumlah_shift' => $shiftCount,
+                'metode_pembagian' => $method,
+                'draft_pembagian' => $draft,
+            ]);
+        });
 
         $message = $method === 'manual'
-            ? 'Draft kelompok kosong berhasil dibuat. Silakan susun anggota secara manual atau impor file.'
+            ? 'Draft kelompok kosong berhasil dibuat. Silakan susun anggota secara manual.'
             : 'Draft pembagian berhasil dibuat. Periksa hasilnya sebelum diterapkan.';
 
         return back()->with('success', $message);
@@ -710,6 +715,8 @@ class DashboardController extends Controller
             }
 
             $groupShifts = collect($draft['groups'])->pluck('shift', 'name');
+            app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumBookingStructureGuard::class)
+                ->assertShiftsUnchanged($praktikum, collect($draft['assignments'])->map(fn ($group) => $groupShifts[$group])->values()->all());
             foreach ($praktikans as $praktikan) {
                 $group = $draft['assignments'][(string) $praktikan->id];
                 DaftarPraktikan::whereKey($praktikan->id)->update([
@@ -767,6 +774,9 @@ class DashboardController extends Controller
             ->firstOrFail();
 
         DB::transaction(function () use ($praktikum) {
+            $praktikum = Praktikum::whereKey($praktikum->id)->lockForUpdate()->firstOrFail();
+            app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumBookingStructureGuard::class)
+                ->assertShiftsUnchanged($praktikum, []);
             DaftarPraktikan::where('praktikum_id', $praktikum->id)
                 ->update([
                     'kelompok' => null,

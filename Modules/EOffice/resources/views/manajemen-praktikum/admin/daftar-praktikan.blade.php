@@ -1,17 +1,14 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Daftar Praktikan">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-enrollment-page" :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Daftar Praktikan">
 
 {{-- Page Header --}}
 <div class="mp-page-header">
     <div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-block-end:4px;">
             <h1 class="mp-page-title">Daftar Praktikan</h1>
             <span class="mp-badge error sm"><span class="dot"></span>Admin</span>
         </div>
         <p class="mp-page-sub">Kelola data praktikan per praktikum · {{ now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }}</p>
     </div>
-    <a class="mp-btn secondary md" href="{{ route('eoffice.manprak.admin.pendaftaran-praktikan.index') }}">
-        <x-eoffice::manajemen-praktikum.ui.icon name="file" /> Pendaftaran &amp; Dokumen IRS
-    </a>
 </div>
 
 {{-- Pilih Praktikum --}}
@@ -21,7 +18,7 @@
     <span class="sec-rule"></span>
 </div>
 
-<div class="mp-card flex-shrink-0">
+<div class="mp-card shrink-0">
     <div style="padding:14px 18px;">
         @if($praktikumList->isEmpty())
         <div class="mp-alert warning">Belum ada praktikum aktif. Buat praktikum terlebih dahulu.</div>
@@ -59,12 +56,12 @@
 </div>
 
 {{-- Import Card --}}
-<div class="mp-card flex-shrink-0">
+<div class="mp-card shrink-0">
     <div class="mp-card-header">
         <span class="mp-card-title">Import Data Praktikan dari File</span>
     </div>
-    <div style="padding:18px 20px;border-bottom:1px solid #DFE1E7;">
-        <p style="font-size:12px;color:#666D80;margin-bottom:12px;">
+    <div style="padding:18px 20px;border-block-end:1px solid #DFE1E7;">
+        <p style="font-size:12px;color:#666D80;margin-block-end:12px;">
             Upload file CSV atau XLSX dengan kolom <code style="background:#F6F8FA;padding:2px 6px;border-radius:4px;font-size:11px;">email</code> 
             atau <code style="background:#F6F8FA;padding:2px 6px;border-radius:4px;font-size:11px;">nim</code>. Satu per baris.
         </p>
@@ -73,7 +70,7 @@
             @csrf
             <input type="hidden" name="praktikum_id" value="{{ $praktikum->id }}">
             <div>
-                <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:4px;">Pilih File</label>
+                <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:4px;">Pilih File</label>
                 <input type="file" name="file" class="mp-input" accept=".csv,.xlsx,.xls" required>
             </div>
             <button type="submit" class="mp-btn primary md">
@@ -91,12 +88,12 @@
 </div>
 
 {{-- Search --}}
-<div class="mp-card flex-shrink-0">
+<div class="mp-card shrink-0">
     <div style="padding:14px 18px;">
         <form method="GET" class="flex gap-2 flex-wrap">
             <input type="hidden" name="praktikum_id" value="{{ $praktikum->id }}">
             <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama atau email..."
-                   class="mp-input" style="flex:1;min-width:240px;">
+                   class="mp-input" style="flex:1;min-inline-size:240px;">
             <button type="submit" class="mp-btn primary sm">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 Cari
@@ -110,17 +107,17 @@
 </div>
 
 {{-- Tabel --}}
-<div style="background:#fff; border:1px solid var(--c-border, #DFE1E7); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04); display:flex; flex-direction:column; flex:1; min-height:0;">
-    <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--c-border, #DFE1E7);">
+<div style="background:#fff; border:1px solid var(--c-border, #DFE1E7); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04); display:flex; flex-direction:column; flex:1; min-block-size:0;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-block-end:1px solid var(--c-border, #DFE1E7);">
         <h2 style="font-size:14px; font-weight:700; color:var(--c-fg, #0D0D12); margin:0;">Daftar Praktikan Terdaftar</h2>
     </div>
     <div class="overflow-x-auto flex-1">
-        <table style="width:100%; border-collapse:collapse; min-width:780px;">
+        <table style="inline-size:100%; border-collapse:collapse; min-inline-size:780px;">
             <thead>
-                <tr style="border-bottom:1px solid var(--c-border, #DFE1E7); background:#FAFAFA;">
-                    <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; width:48px;">#</th>
-                    <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">Nama</th>
-                    <th style="padding:11px 16px; text-align:left; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">Email</th>
+                <tr style="border-block-end:1px solid var(--c-border, #DFE1E7); background:#FAFAFA;">
+                    <th style="padding:11px 16px; text-align:start; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap; inline-size:48px;">#</th>
+                    <th style="padding:11px 16px; text-align:start; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">Nama</th>
+                    <th style="padding:11px 16px; text-align:start; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">Email</th>
                     <th style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">Status</th>
                     <th style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">Terdaftar</th>
                     <th style="padding:11px 16px; text-align:center; font-size:11px; font-weight:600; color:var(--c-fg-muted, #666D80); white-space:nowrap;">Aksi</th>
@@ -134,7 +131,7 @@
                     $avColors  = ['sky','navy','green','yellow','violet'];
                     $avColor   = $avColors[crc32($p->user?->email ?? '') % count($avColors)];
                 @endphp
-                <tr style="border-bottom:1px solid #F3F4F6; transition:background .12s;"
+                <tr style="border-block-end:1px solid #F3F4F6; transition:background .12s;"
                     onmouseover="this.style.background='#FAFAFA'" onmouseout="this.style.background='transparent'">
                     <td style="padding:14px 16px; font-size:12px; color:var(--c-fg-muted, #666D80);">{{ $praktikans->firstItem() + $i }}</td>
                     <td style="padding:14px 16px;">
@@ -165,7 +162,7 @@
                              stroke-linecap="round" style="margin:0 auto 12px;display:block;">
                             <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8"/>
                         </svg>
-                        <div style="font-size:14px;font-weight:600;color:var(--c-fg, #0D0D12);margin-bottom:4px;">Tidak Ada Praktikan</div>
+                        <div style="font-size:14px;font-weight:600;color:var(--c-fg, #0D0D12);margin-block-end:4px;">Tidak Ada Praktikan</div>
                         <div style="font-size:12px;color:var(--c-fg-muted, #666D80);">
                             @if($search)
                             Praktikan dengan kata kunci "{{ $search }}" tidak ditemukan.

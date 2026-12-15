@@ -76,6 +76,11 @@ class PeriodePendaftaranController extends Controller
      */
     public function store(Request $request)
     {
+        if ($request->filled('periode_id')) {
+            $request->validate(['periode_id' => 'required|integer']);
+            app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationWindowEditor::class)->edit($request, $request->integer('periode_id'), 'koor');
+            return back()->with('success', 'Perubahan pendaftaran disimpan. Jika tenggat yang telah lewat diperpanjang ke waktu mendatang, pendaftaran dibuka dan diumumkan kembali.');
+        }
         $user = auth()->user();
 
         $request->validate([
@@ -86,6 +91,8 @@ class PeriodePendaftaranController extends Controller
             'judul'        => 'nullable|string|max:255',
             'deskripsi'    => 'nullable|string',
             'nama_berkas_tambahan' => 'nullable|string|max:255',
+            'jenis_berkas_tambahan' => 'nullable|string|max:255',
+            'keterangan_berkas_tambahan' => 'nullable|string|max:1000',
         ]);
 
         // Pastikan praktikum milik dosen ini
@@ -96,6 +103,10 @@ class PeriodePendaftaranController extends Controller
 
         if ($praktikum->koor_id) {
             return back()->with('error', 'Praktikum ini sudah memiliki Koordinator. Pendaftaran tidak diperlukan lagi.');
+        }
+
+        if (PeriodePendaftaran::where('praktikum_id', $praktikum->id)->where('jenis', 'koor')->exists()) {
+            return back()->with('error', 'Pendaftaran sudah tersedia. Gunakan Edit Pendaftaran untuk memperbaruinya.');
         }
 
         // Nonaktifkan periode koor yang lama untuk praktikum ini
@@ -114,6 +125,8 @@ class PeriodePendaftaranController extends Controller
             'judul'        => $request->judul,
             'deskripsi'    => $request->deskripsi,
             'nama_berkas_tambahan' => $request->nama_berkas_tambahan,
+            'jenis_berkas_tambahan' => $request->jenis_berkas_tambahan,
+            'keterangan_berkas_tambahan' => $request->keterangan_berkas_tambahan,
         ]);
 
         $batasTeks = $periode->ditutup_pada
@@ -176,7 +189,7 @@ class PeriodePendaftaranController extends Controller
             return back()->with('error', 'Hanya periode jenis Koordinator yang dapat Anda kelola.');
         }
 
-        $periode->delete();
+        app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationWindowEditor::class)->delete($id, 'koor');
         return back()->with('success', 'Periode dihapus.');
     }
 }

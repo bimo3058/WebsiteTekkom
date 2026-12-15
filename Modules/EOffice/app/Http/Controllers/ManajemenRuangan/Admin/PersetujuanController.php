@@ -73,6 +73,12 @@ class PersetujuanController extends Controller
             $query->where('ruangan_id', $request->ruangan_id);
         }
 
+        if ($request->filled('kategori')) {
+            $query->whereHas('ruangan', function ($rq) use ($request) {
+                $rq->where('kategori', $request->kategori);
+            });
+        }
+
         if ($request->filled('source')) {
             $reqSource = strtolower(trim((string) $request->source));
             if ($reqSource === 'umum') {
@@ -172,6 +178,12 @@ class PersetujuanController extends Controller
             $query->where('ruangan_id', $request->ruangan_id);
         }
 
+        if ($request->filled('kategori')) {
+            $query->whereHas('ruangan', function ($rq) use ($request) {
+                $rq->where('kategori', $request->kategori);
+            });
+        }
+
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $query->whereBetween('tanggal_pinjam', [$request->start_date, $request->end_date]);
         } elseif ($request->filled('start_date')) {
@@ -255,6 +267,12 @@ class PersetujuanController extends Controller
             $query->where('ruangan_id', $request->ruangan_id);
         }
 
+        if ($request->filled('kategori')) {
+            $query->whereHas('ruangan', function ($rq) use ($request) {
+                $rq->where('kategori', $request->kategori);
+            });
+        }
+
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $query->whereBetween('tanggal_pinjam', [$request->start_date, $request->end_date]);
         } elseif ($request->filled('start_date')) {
@@ -312,72 +330,88 @@ class PersetujuanController extends Controller
             'alasan_penolakan' => 'nullable|string'
         ]);
 
-        $peminjaman = Peminjaman::with(['user', 'ruangan', 'replacesPeminjaman'])->findOrFail($id);
-
-        if ($request->status == 'disetujui') {
-            // Re-check Collision - Peminjaman (Race Condition Guard)
-            $isConflict = Peminjaman::where('ruangan_id', $peminjaman->ruangan_id)
-                ->where('tanggal_pinjam', $peminjaman->tanggal_pinjam)
-                ->where('status', 'disetujui')
-                ->where('id', '!=', $peminjaman->id)
-                ->when($peminjaman->replaces_peminjaman_id, function ($q, $repId) {
-                    $q->where('id', '!=', $repId);
-                })
-                ->where(function ($q) use ($peminjaman) {
-                    $q->where('jam_mulai', '<', $peminjaman->jam_selesai)
-                        ->where('jam_selesai', '>', $peminjaman->jam_mulai);
-                })
-                ->exists();
-
-            if ($isConflict) {
-                return redirect()->back()->withErrors(['Bentrok' => 'Gagal menyetujui! Ruangan sudah terlanjur disetujui untuk pihak lain di rentang waktu tersebut.']);
-            }
-
-            // Re-check Collision - Jadwal Internal (Guard against Excel Imports while pending)
-            $dayOfWeek = \Carbon\Carbon::parse($peminjaman->tanggal_pinjam)->format('N');
-            $isInternalConflict = MrJadwalInternal::where('ruangan_id', $peminjaman->ruangan_id)
-                ->where(function ($query) use ($peminjaman, $dayOfWeek) {
-                    $query->where(function ($q) use ($dayOfWeek, $peminjaman) {
-                        $q->where('tipe_jadwal', 'rutin')
-                            ->where('hari', $dayOfWeek)
-                            ->where(function ($tq) use ($peminjaman) {
-                                $tq->whereNull('tgl_mulai_efektif')
-                                    ->orWhere('tgl_mulai_efektif', '<=', $peminjaman->tanggal_pinjam);
-                            })
-                            ->where(function ($tq) use ($peminjaman) {
-                                $tq->whereNull('tgl_selesai_efektif')
-                                    ->orWhere('tgl_selesai_efektif', '>=', $peminjaman->tanggal_pinjam);
-                            });
-                    })->orWhere(function ($q) use ($peminjaman) {
-                        $q->where('tipe_jadwal', 'spesifik')->where('tanggal_spesifik', $peminjaman->tanggal_pinjam);
-                    });
-                })
-                ->where(function ($query) use ($peminjaman) {
-                    $query->where('jam_mulai', '<', $peminjaman->jam_selesai)
-                        ->where('jam_selesai', '>', $peminjaman->jam_mulai);
-                })
-                ->first();
-
-            if ($isInternalConflict) {
-                return redirect()->back()->withErrors(['Sistem Internal' => 'Gagal menyetujui! Ruangan terblokir otomatis oleh Jadwal Akademik: ' . $isInternalConflict->keterangan]);
-            }
-        }
-
-        $originalStatus = $peminjaman->status;
+        $errorBag = null;
+        $peminjaman = null;
+        $originalStatus = null;
         $statusToSave = $request->status;
-        $alasanPenolakan = null;
 
-        if ($request->status == 'ditolak') {
-            if ($originalStatus == 'disetujui') {
-                $statusToSave = 'dibatalkan';
-                $alasanPenolakan = 'Dibatalkan oleh Admin Ruang: ' . ($request->alasan_penolakan ?: 'Hak peminjaman dicabut');
-            } else {
-                $statusToSave = 'ditolak';
-                $alasanPenolakan = 'Ditolak oleh Admin Ruang: ' . ($request->alasan_penolakan ?: 'Pengajuan tidak disetujui');
+        DB::transaction(function () use ($request, $id, &$errorBag, &$peminjaman, &$originalStatus, &$statusToSave) {
+            $peminjaman = Peminjaman::with(['user', 'ruangan', 'replacesPeminjaman'])
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $originalStatus = $peminjaman->status;
+
+            if ($request->status == 'disetujui') {
+                if (in_array($originalStatus, ['ditolak', 'dibatalkan'], true)) {
+                    $errorBag = ['Status Error' => 'Gagal menyetujui! Pengajuan ini sudah berstatus ' . $originalStatus . '.'];
+                    return;
+                }
+
+                // Lock baris ruangan agar dua admin yang menyetujui bersamaan mengantre tertib
+                Ruangan::where('id', $peminjaman->ruangan_id)->lockForUpdate()->first();
+
+                // Re-check Collision - Peminjaman (Race Condition Guard)
+                $isConflict = Peminjaman::where('ruangan_id', $peminjaman->ruangan_id)
+                    ->where('tanggal_pinjam', $peminjaman->tanggal_pinjam)
+                    ->where('status', 'disetujui')
+                    ->where('id', '!=', $peminjaman->id)
+                    ->when($peminjaman->replaces_peminjaman_id, function ($q, $repId) {
+                        $q->where('id', '!=', $repId);
+                    })
+                    ->where(function ($q) use ($peminjaman) {
+                        $q->where('jam_mulai', '<', $peminjaman->jam_selesai)
+                            ->where('jam_selesai', '>', $peminjaman->jam_mulai);
+                    })
+                    ->exists();
+
+                if ($isConflict) {
+                    $errorBag = ['Bentrok' => 'Gagal menyetujui! Ruangan sudah terlanjur disetujui untuk pihak lain di rentang waktu tersebut.'];
+                    return;
+                }
+
+                // Re-check Collision - Jadwal Internal (Guard against Excel Imports while pending)
+                $dayOfWeek = \Carbon\Carbon::parse($peminjaman->tanggal_pinjam)->format('N');
+                $isInternalConflict = MrJadwalInternal::where('ruangan_id', $peminjaman->ruangan_id)
+                    ->where(function ($query) use ($peminjaman, $dayOfWeek) {
+                        $query->where(function ($q) use ($dayOfWeek, $peminjaman) {
+                            $q->where('tipe_jadwal', 'rutin')
+                                ->where('hari', $dayOfWeek)
+                                ->where(function ($tq) use ($peminjaman) {
+                                    $tq->whereNull('tgl_mulai_efektif')
+                                        ->orWhere('tgl_mulai_efektif', '<=', $peminjaman->tanggal_pinjam);
+                                })
+                                ->where(function ($tq) use ($peminjaman) {
+                                    $tq->whereNull('tgl_selesai_efektif')
+                                        ->orWhere('tgl_selesai_efektif', '>=', $peminjaman->tanggal_pinjam);
+                                });
+                        })->orWhere(function ($q) use ($peminjaman) {
+                            $q->where('tipe_jadwal', 'spesifik')->where('tanggal_spesifik', $peminjaman->tanggal_pinjam);
+                        });
+                    })
+                    ->where(function ($query) use ($peminjaman) {
+                        $query->where('jam_mulai', '<', $peminjaman->jam_selesai)
+                            ->where('jam_selesai', '>', $peminjaman->jam_mulai);
+                    })
+                    ->first();
+
+                if ($isInternalConflict) {
+                    $errorBag = ['Sistem Internal' => 'Gagal menyetujui! Ruangan terblokir otomatis oleh Jadwal Akademik: ' . $isInternalConflict->keterangan];
+                    return;
+                }
             }
-        }
 
-        DB::transaction(function () use ($peminjaman, $statusToSave, $alasanPenolakan, $originalStatus, $request) {
+            $alasanPenolakan = null;
+            if ($request->status == 'ditolak') {
+                if ($originalStatus == 'disetujui') {
+                    $statusToSave = 'dibatalkan';
+                    $alasanPenolakan = 'Dibatalkan oleh Admin Ruang: ' . ($request->alasan_penolakan ?: 'Hak peminjaman dicabut');
+                } else {
+                    $statusToSave = 'ditolak';
+                    $alasanPenolakan = 'Ditolak oleh Admin Ruang: ' . ($request->alasan_penolakan ?: 'Pengajuan tidak disetujui');
+                }
+            }
+
             $peminjaman->update([
                 'status' => $statusToSave,
                 'alasan_penolakan' => $alasanPenolakan,
@@ -447,7 +481,11 @@ class PersetujuanController extends Controller
             event(new \Modules\EOffice\Events\RoomBookingStatusChanged($peminjaman, $statusToSave, $originalStatus, $alasanPenolakan));
         });
 
-        if ($peminjaman->user) {
+        if ($errorBag !== null) {
+            return redirect()->back()->withErrors($errorBag);
+        }
+
+        if ($peminjaman && $peminjaman->user) {
             // Hapus notifikasi lama untuk peminjaman ini agar user tidak bingung melihat 2 status ganda di lonceng
             $oldNotifs = $peminjaman->user->notifications()
                 ->where('type', \Modules\EOffice\Notifications\PeminjamanStatusUpdated::class)
@@ -481,72 +519,89 @@ class PersetujuanController extends Controller
             'override_tujuan' => 'required|string|max:255',
         ]);
 
-        $peminjaman = Peminjaman::with(['user', 'ruangan', 'replacesPeminjaman'])->findOrFail($id);
+        $errorBag = null;
+        $peminjaman = null;
 
-        if ($peminjaman->status !== 'disetujui') {
-            return redirect()->back()->withErrors(['Status Error' => 'Hanya peminjaman berstatus disetujui yang dapat di-override.']);
+        DB::transaction(function () use ($request, $id, &$errorBag, &$peminjaman) {
+            // Lock baris ruangan tujuan dan peminjaman untuk mencegah race condition
+            Ruangan::where('id', $request->override_ruangan_id)->lockForUpdate()->first();
+
+            $peminjaman = Peminjaman::with(['user', 'ruangan', 'replacesPeminjaman'])
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            if ($peminjaman->status !== 'disetujui') {
+                $errorBag = ['Status Error' => 'Hanya peminjaman berstatus disetujui yang dapat di-override.'];
+                return;
+            }
+
+            // Re-check Collision - Peminjaman
+            $isConflict = Peminjaman::where('ruangan_id', $request->override_ruangan_id)
+                ->where('tanggal_pinjam', $request->override_tanggal_pinjam)
+                ->where('status', 'disetujui')
+                ->where('id', '!=', $peminjaman->id)
+                ->where(function ($q) use ($request) {
+                    $q->where('jam_mulai', '<', $request->override_jam_selesai)
+                        ->where('jam_selesai', '>', $request->override_jam_mulai);
+                })
+                ->first();
+
+            if ($isConflict) {
+                $range = \Carbon\Carbon::parse($isConflict->jam_mulai)->format('H:i') . ' - ' . \Carbon\Carbon::parse($isConflict->jam_selesai)->format('H:i');
+                $tujuanStr = $isConflict->tujuan ? " ('{$isConflict->tujuan}')" : "";
+                $errorBag = ['Bentrok' => "Gagal mengubah jadwal! Rentang waktu menabrak peminjaman lain$tujuanStr pada jam {$range}."];
+                return;
+            }
+
+            // Re-check Collision - Jadwal Internal (Akademik)
+            $dayOfWeek = \Carbon\Carbon::parse($request->override_tanggal_pinjam)->format('N');
+            $isInternalConflict = MrJadwalInternal::where('ruangan_id', $request->override_ruangan_id)
+                ->where(function ($query) use ($request, $dayOfWeek) {
+                    $query->where(function ($q) use ($dayOfWeek, $request) {
+                        $q->where('tipe_jadwal', 'rutin')
+                            ->where('hari', $dayOfWeek)
+                            ->where(function ($tq) use ($request) {
+                                $tq->whereNull('tgl_mulai_efektif')
+                                    ->orWhere('tgl_mulai_efektif', '<=', $request->override_tanggal_pinjam);
+                            })
+                            ->where(function ($tq) use ($request) {
+                                $tq->whereNull('tgl_selesai_efektif')
+                                    ->orWhere('tgl_selesai_efektif', '>=', $request->override_tanggal_pinjam);
+                            });
+                    })->orWhere(function ($q) use ($request) {
+                        $q->where('tipe_jadwal', 'spesifik')->where('tanggal_spesifik', $request->override_tanggal_pinjam);
+                    });
+                })
+                ->where(function ($query) use ($request) {
+                    $query->where('jam_mulai', '<', $request->override_jam_selesai)
+                        ->where('jam_selesai', '>', $request->override_jam_mulai);
+                })
+                ->first();
+
+            if ($isInternalConflict) {
+                $range = \Carbon\Carbon::parse($isInternalConflict->jam_mulai)->format('H:i') . ' - ' . \Carbon\Carbon::parse($isInternalConflict->jam_selesai)->format('H:i');
+                $errorBag = ['Sistem Internal' => "Gagal mengubah jadwal! Rentang waktu menabrak Jadwal Akademik: {$isInternalConflict->keterangan} pada jam {$range}."];
+                return;
+            }
+
+            $peminjaman->update([
+                'ruangan_id' => $request->override_ruangan_id,
+                'tanggal_pinjam' => $request->override_tanggal_pinjam,
+                'jam_mulai' => $request->override_jam_mulai,
+                'jam_selesai' => $request->override_jam_selesai,
+                'tujuan' => $request->override_tujuan,
+            ]);
+
+            event(new \Modules\EOffice\Events\RoomBookingStatusChanged($peminjaman, 'disetujui', 'disetujui', 'Waktu dan Ruangan diubah oleh Admin Ruang (Override)'));
+        });
+
+        if ($errorBag !== null) {
+            return redirect()->back()->withErrors($errorBag);
         }
 
-        // Re-check Collision - Peminjaman
-        $isConflict = Peminjaman::where('ruangan_id', $request->override_ruangan_id)
-            ->where('tanggal_pinjam', $request->override_tanggal_pinjam)
-            ->where('status', 'disetujui')
-            ->where('id', '!=', $peminjaman->id)
-            ->where(function ($q) use ($request) {
-                $q->where('jam_mulai', '<', $request->override_jam_selesai)
-                    ->where('jam_selesai', '>', $request->override_jam_mulai);
-            })
-            ->first();
-
-        if ($isConflict) {
-            $range = \Carbon\Carbon::parse($isConflict->jam_mulai)->format('H:i') . ' - ' . \Carbon\Carbon::parse($isConflict->jam_selesai)->format('H:i');
-            $tujuanStr = $isConflict->tujuan ? " ('{$isConflict->tujuan}')" : "";
-            return redirect()->back()->withErrors(['Bentrok' => "Gagal mengubah jadwal! Rentang waktu menabrak peminjaman lain$tujuanStr pada jam {$range}."]);
-        }
-
-        // Re-check Collision - Jadwal Internal (Akademik)
-        $dayOfWeek = \Carbon\Carbon::parse($request->override_tanggal_pinjam)->format('N');
-        $isInternalConflict = MrJadwalInternal::where('ruangan_id', $request->override_ruangan_id)
-            ->where(function ($query) use ($request, $dayOfWeek) {
-                $query->where(function ($q) use ($dayOfWeek, $request) {
-                    $q->where('tipe_jadwal', 'rutin')
-                        ->where('hari', $dayOfWeek)
-                        ->where(function ($tq) use ($request) {
-                            $tq->whereNull('tgl_mulai_efektif')
-                                ->orWhere('tgl_mulai_efektif', '<=', $request->override_tanggal_pinjam);
-                        })
-                        ->where(function ($tq) use ($request) {
-                            $tq->whereNull('tgl_selesai_efektif')
-                                ->orWhere('tgl_selesai_efektif', '>=', $request->override_tanggal_pinjam);
-                        });
-                })->orWhere(function ($q) use ($request) {
-                    $q->where('tipe_jadwal', 'spesifik')->where('tanggal_spesifik', $request->override_tanggal_pinjam);
-                });
-            })
-            ->where(function ($query) use ($request) {
-                $query->where('jam_mulai', '<', $request->override_jam_selesai)
-                    ->where('jam_selesai', '>', $request->override_jam_mulai);
-            })
-            ->first();
-
-        if ($isInternalConflict) {
-            $range = \Carbon\Carbon::parse($isInternalConflict->jam_mulai)->format('H:i') . ' - ' . \Carbon\Carbon::parse($isInternalConflict->jam_selesai)->format('H:i');
-            return redirect()->back()->withErrors(['Sistem Internal' => "Gagal mengubah jadwal! Rentang waktu menabrak Jadwal Akademik: {$isInternalConflict->keterangan} pada jam {$range}."]);
-        }
-
-        $peminjaman->update([
-            'ruangan_id' => $request->override_ruangan_id,
-            'tanggal_pinjam' => $request->override_tanggal_pinjam,
-            'jam_mulai' => $request->override_jam_mulai,
-            'jam_selesai' => $request->override_jam_selesai,
-            'tujuan' => $request->override_tujuan,
-        ]);
-
-        if ($peminjaman->user) {
+        if ($peminjaman && $peminjaman->user) {
             $peminjaman->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($peminjaman, false));
         }
-
-        event(new \Modules\EOffice\Events\RoomBookingStatusChanged($peminjaman, 'disetujui', 'disetujui', 'Waktu dan Ruangan diubah oleh Admin Ruang (Override)'));
 
         return redirect()->back()->with('success', 'Override sukses! Waktu dan Ruangan peminjaman tersebut berhasil diubah oleh Admin Ruang.');
     }

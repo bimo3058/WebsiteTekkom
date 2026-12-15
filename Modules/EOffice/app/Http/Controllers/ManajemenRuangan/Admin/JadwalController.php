@@ -232,51 +232,18 @@ class JadwalController extends Controller
                         'pengampu' => $request->pengampu,
                     ]);
 
-                    // Super Override: Pembatalan Otomatis Jadwal Mahasiswa
-                    if ($request->tipe_jadwal === 'spesifik' && $request->kategori !== 'Jadwal Akademik (Kuliah)') {
-                        $peminjamans = \Modules\EOffice\Models\Peminjaman::where('ruangan_id', $r_id)
-                            ->where('tanggal_pinjam', $dateOrHari)
-                            ->whereIn('status', ['menunggu', 'disetujui'])
-                            ->where(function ($q) use ($request) {
-                                $q->where('jam_mulai', '<', $request->jam_selesai)
-                                    ->where('jam_selesai', '>', $request->jam_mulai);
-                            })->get();
-
-                        $kategori = $request->kategori ?: 'Pemeliharaan / Penutupan';
-                        foreach ($peminjamans as $p) {
-                            $prevStatus = $p->status;
-                            $isApprovedBefore = ($prevStatus === 'disetujui');
-                            $newStatus = $isApprovedBefore ? 'dibatalkan' : 'ditolak';
-
-                            $ruanganNama = $p->ruangan ? $p->ruangan->nama : 'Ruangan';
-                            $tglFormatted = \Carbon\Carbon::parse($p->tanggal_pinjam)->translatedFormat('d M Y');
-                            $jamMulai = substr($p->jam_mulai, 0, 5);
-                            $jamSelesai = $p->jam_selesai ? substr($p->jam_selesai, 0, 5) : null;
-                            $waktuFormatted = $jamSelesai ? "{$jamMulai} - {$jamSelesai} WIB" : "{$jamMulai} WIB";
-
-                            if ($isApprovedBefore) {
-                                $alasan = "Dibatalkan oleh Admin: Terjadi perubahan alokasi ruangan mendesak untuk {$kategori}. Hak penggunaan ruangan pada jadwal ini dicabut. Silakan mengajukan jadwal pengganti atau hubungi Admin.";
-                                $notifMsg = "Izin peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} yang sebelumnya telah disetujui, terpaksa dibatalkan oleh Admin karena {$kategori}.";
-                            } else {
-                                $alasan = "Ditolak oleh Admin: Ruangan dialokasikan untuk {$kategori}. Silakan mengajukan permohonan di ruangan atau waktu lain.";
-                                $notifMsg = "Pengajuan peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} telah ditolak oleh Admin karena {$kategori}.";
-                            }
-
-                            $p->update([
-                                'status' => $newStatus,
-                                'alasan_penolakan' => $alasan,
-                                'waktu_approval' => now()
-                            ]);
-
-                            // Kirim notifikasi resmi kepada peminjam
-                            if ($p->user) {
-                                $p->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($p, $isApprovedBefore, $notifMsg));
-                            }
-
-                            // Dispatch Event perubahan status peminjaman untuk modul luar (Praktikum, KP, Capstone)
-                            event(new \Modules\EOffice\Events\RoomBookingStatusChanged($p, $newStatus, $prevStatus, $alasan));
-                        }
-                    }
+                    // Super Override: Pembatalan Otomatis Jadwal Mahasiswa (berlaku untuk jadwal spesifik maupun rutin/akademik)
+                    $isRutinSchedule = ($request->tipe_jadwal === 'rutin' || $request->kategori === 'Jadwal Akademik (Kuliah)');
+                    $this->cancelOverlappingBookings(
+                        $r_id,
+                        $isRutinSchedule,
+                        $dateOrHari,
+                        $request->jam_mulai,
+                        $request->jam_selesai,
+                        (string) $request->kategori,
+                        $request->tgl_mulai_efektif,
+                        $request->tgl_selesai_efektif
+                    );
                 }
             }
 
@@ -364,51 +331,18 @@ class JadwalController extends Controller
                 'pengampu' => $request->pengampu,
             ]);
 
-            // Super Override: Pembatalan Otomatis Jadwal Mahasiswa
-            if ($request->tipe_jadwal === 'spesifik' && $request->kategori !== 'Jadwal Akademik (Kuliah)') {
-                $peminjamans = \Modules\EOffice\Models\Peminjaman::where('ruangan_id', $request->ruangan_id)
-                    ->where('tanggal_pinjam', $request->tanggal_spesifik)
-                    ->whereIn('status', ['menunggu', 'disetujui'])
-                    ->where(function ($q) use ($request) {
-                        $q->where('jam_mulai', '<', $request->jam_selesai)
-                            ->where('jam_selesai', '>', $request->jam_mulai);
-                    })->get();
-
-                $kategori = $request->kategori ?: 'Pemeliharaan / Penutupan';
-                foreach ($peminjamans as $p) {
-                    $prevStatus = $p->status;
-                    $isApprovedBefore = ($prevStatus === 'disetujui');
-                    $newStatus = $isApprovedBefore ? 'dibatalkan' : 'ditolak';
-
-                    $ruanganNama = $p->ruangan ? $p->ruangan->nama : 'Ruangan';
-                    $tglFormatted = \Carbon\Carbon::parse($p->tanggal_pinjam)->translatedFormat('d M Y');
-                    $jamMulai = substr($p->jam_mulai, 0, 5);
-                    $jamSelesai = $p->jam_selesai ? substr($p->jam_selesai, 0, 5) : null;
-                    $waktuFormatted = $jamSelesai ? "{$jamMulai} - {$jamSelesai} WIB" : "{$jamMulai} WIB";
-
-                    if ($isApprovedBefore) {
-                        $alasan = "Dibatalkan oleh Admin: Terjadi perubahan alokasi ruangan mendesak untuk {$kategori}. Hak penggunaan ruangan pada jadwal ini dicabut. Silakan mengajukan jadwal pengganti atau hubungi Admin.";
-                        $notifMsg = "Izin peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} yang sebelumnya telah disetujui, terpaksa dibatalkan oleh Admin karena {$kategori}.";
-                    } else {
-                        $alasan = "Ditolak oleh Admin: Ruangan dialokasikan untuk {$kategori}. Silakan mengajukan permohonan di ruangan atau waktu lain.";
-                        $notifMsg = "Pengajuan peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} telah ditolak oleh Admin karena {$kategori}.";
-                    }
-
-                    $p->update([
-                        'status' => $newStatus,
-                        'alasan_penolakan' => $alasan,
-                        'waktu_approval' => now()
-                    ]);
-
-                    // Kirim notifikasi resmi kepada peminjam
-                    if ($p->user) {
-                        $p->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($p, $isApprovedBefore, $notifMsg));
-                    }
-
-                    // Dispatch Event perubahan status peminjaman untuk modul luar (Praktikum, KP, Capstone)
-                    event(new \Modules\EOffice\Events\RoomBookingStatusChanged($p, $newStatus, $prevStatus, $alasan));
-                }
-            }
+            // Super Override: Pembatalan Otomatis Jadwal Mahasiswa (berlaku untuk jadwal spesifik maupun rutin/akademik)
+            $isRutinSchedule = ($request->tipe_jadwal === 'rutin' || $request->kategori === 'Jadwal Akademik (Kuliah)');
+            $this->cancelOverlappingBookings(
+                $request->ruangan_id,
+                $isRutinSchedule,
+                $isRutinSchedule ? $request->hari : $request->tanggal_spesifik,
+                $request->jam_mulai,
+                $request->jam_selesai,
+                (string) $request->kategori,
+                $request->tgl_mulai_efektif,
+                $request->tgl_selesai_efektif
+            );
 
             \Illuminate\Support\Facades\DB::commit();
 
@@ -730,15 +664,20 @@ class JadwalController extends Controller
                     ->get();
 
                 foreach ($peminjamans as $p) {
-                    $hariPinjam = (int) \Carbon\Carbon::parse($p->tanggal_pinjam)->format('N');
+                    $tglPinjam = $p->tanggal_pinjam instanceof \Carbon\CarbonInterface
+                        ? $p->tanggal_pinjam->format('Y-m-d')
+                        : substr((string) $p->tanggal_pinjam, 0, 10);
+                    $hariPinjam = (int) \Carbon\Carbon::parse($tglPinjam)->format('N');
+                    $jamMulaiPinjam = substr((string) $p->jam_mulai, 0, 5);
+                    $jamSelesaiPinjam = substr((string) $p->jam_selesai, 0, 5);
 
                     $isConflict = false;
                     foreach ($insertBatch as $jadwal) {
                         if ($jadwal['ruangan_id'] == $p->ruangan_id && (int) $jadwal['hari'] === $hariPinjam) {
                             $startEfektif = $jadwal['tgl_mulai_efektif'];
                             $endEfektif = $jadwal['tgl_selesai_efektif'];
-                            if ($p->tanggal_pinjam >= $startEfektif && $p->tanggal_pinjam <= $endEfektif) {
-                                if ($p->jam_mulai < $jadwal['jam_selesai'] && $p->jam_selesai > $jadwal['jam_mulai']) {
+                            if ($tglPinjam >= $startEfektif && $tglPinjam <= $endEfektif) {
+                                if ($jamMulaiPinjam < $jadwal['jam_selesai'] && $jamSelesaiPinjam > $jadwal['jam_mulai']) {
                                     $isConflict = true;
                                     break;
                                 }
@@ -981,5 +920,101 @@ class JadwalController extends Controller
         return response()->json(['conflict' => false]);
     }
 
+    /**
+     * Batalkan/tolak otomatis peminjaman yang bertabrakan dengan jadwal internal (spesifik maupun rutin/akademik).
+     */
+    private function cancelOverlappingBookings(
+        $ruanganId,
+        bool $isRutin,
+        $dateOrHari,
+        string $jamMulai,
+        string $jamSelesai,
+        string $kategori,
+        ?string $tglMulaiEfektif = null,
+        ?string $tglSelesaiEfektif = null
+    ): void {
+        if (!$isRutin) {
+            $peminjamans = \Modules\EOffice\Models\Peminjaman::with(['user', 'ruangan'])
+                ->where('ruangan_id', $ruanganId)
+                ->where('tanggal_pinjam', $dateOrHari)
+                ->whereIn('status', ['menunggu', 'disetujui'])
+                ->where(function ($q) use ($jamMulai, $jamSelesai) {
+                    $q->where('jam_mulai', '<', $jamSelesai)
+                        ->where('jam_selesai', '>', $jamMulai);
+                })
+                ->get();
+        } else {
+            $today = \Carbon\Carbon::today()->format('Y-m-d');
+            $holidayDates = \Modules\EOffice\Models\TanggalLibur::where('tanggal', '>=', $today)
+                ->pluck('tanggal')
+                ->map(fn($d) => $d instanceof \Carbon\CarbonInterface ? $d->format('Y-m-d') : substr((string) $d, 0, 10))
+                ->flip()
+                ->all();
+
+            $candidates = \Modules\EOffice\Models\Peminjaman::with(['user', 'ruangan'])
+                ->where('ruangan_id', $ruanganId)
+                ->where('tanggal_pinjam', '>=', $today)
+                ->whereIn('status', ['menunggu', 'disetujui'])
+                ->where(function ($q) use ($jamMulai, $jamSelesai) {
+                    $q->where('jam_mulai', '<', $jamSelesai)
+                        ->where('jam_selesai', '>', $jamMulai);
+                })
+                ->get();
+
+            $targetHari = (int) $dateOrHari;
+            $peminjamans = $candidates->filter(function ($p) use ($targetHari, $tglMulaiEfektif, $tglSelesaiEfektif, $holidayDates) {
+                $tglPinjam = $p->tanggal_pinjam instanceof \Carbon\CarbonInterface
+                    ? $p->tanggal_pinjam->format('Y-m-d')
+                    : substr((string) $p->tanggal_pinjam, 0, 10);
+
+                if ((int) \Carbon\Carbon::parse($tglPinjam)->format('N') !== $targetHari) {
+                    return false;
+                }
+                if (!empty($tglMulaiEfektif) && $tglPinjam < $tglMulaiEfektif) {
+                    return false;
+                }
+                if (!empty($tglSelesaiEfektif) && $tglPinjam > $tglSelesaiEfektif) {
+                    return false;
+                }
+                if (isset($holidayDates[$tglPinjam])) {
+                    return false;
+                }
+                return true;
+            });
+        }
+
+        $kategoriLabel = $kategori ?: 'Pemeliharaan / Penutupan';
+        foreach ($peminjamans as $p) {
+            $prevStatus = $p->status;
+            $isApprovedBefore = ($prevStatus === 'disetujui');
+            $newStatus = $isApprovedBefore ? 'dibatalkan' : 'ditolak';
+
+            $ruanganNama = $p->ruangan ? $p->ruangan->nama : 'Ruangan';
+            $tglFormatted = \Carbon\Carbon::parse($p->tanggal_pinjam)->translatedFormat('d M Y');
+            $pJamMulai = substr($p->jam_mulai, 0, 5);
+            $pJamSelesai = $p->jam_selesai ? substr($p->jam_selesai, 0, 5) : null;
+            $waktuFormatted = $pJamSelesai ? "{$pJamMulai} - {$pJamSelesai} WIB" : "{$pJamMulai} WIB";
+
+            if ($isApprovedBefore) {
+                $alasan = "Dibatalkan oleh Admin: Terjadi perubahan alokasi ruangan mendesak untuk {$kategoriLabel}. Hak penggunaan ruangan pada jadwal ini dicabut. Silakan mengajukan jadwal pengganti atau hubungi Admin.";
+                $notifMsg = "Izin peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} yang sebelumnya telah disetujui, terpaksa dibatalkan oleh Admin karena {$kategoriLabel}.";
+            } else {
+                $alasan = "Ditolak oleh Admin: Ruangan dialokasikan untuk {$kategoriLabel}. Silakan mengajukan permohonan di ruangan atau waktu lain.";
+                $notifMsg = "Pengajuan peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} telah ditolak oleh Admin karena {$kategoriLabel}.";
+            }
+
+            $p->update([
+                'status' => $newStatus,
+                'alasan_penolakan' => $alasan,
+                'waktu_approval' => now(),
+            ]);
+
+            if ($p->user) {
+                $p->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($p, $isApprovedBefore, $notifMsg));
+            }
+
+            event(new \Modules\EOffice\Events\RoomBookingStatusChanged($p, $newStatus, $prevStatus, $alasan));
+        }
+    }
 
 }

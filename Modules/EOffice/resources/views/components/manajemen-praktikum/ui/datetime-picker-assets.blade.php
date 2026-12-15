@@ -244,12 +244,13 @@
 </style>
 <script>
     window.mpCreateDateTimePicker = function (input, options = {}) {
-        if (!input || typeof window.flatpickr !== 'function') return null;
+        if (!input || input.matches(':disabled') || typeof window.flatpickr !== 'function') return null;
         if (input._flatpickr) return input._flatpickr;
         return window.flatpickr(input, {
             enableTime: true,
             dateFormat: "Y-m-d H:i",
             time_24hr: true,
+            disableMobile: true,
             allowInput: true,
             monthSelectorType: "static",
             ...options,
@@ -343,11 +344,33 @@
             minDate: new Date(),
             appendTo: document.body
         });
-        if (picker) picker.set('minDate', new Date());
+        if (picker) {
+            picker.altInput?.classList.add('mp-pin-date-display');
+            picker.set('minDate', new Date());
+        }
         return picker;
     };
     document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('.flatpickr-input:not([data-mp-picker-lazy])').forEach(input => window.mpCreateDateTimePicker(input));
+        document.querySelectorAll('.flatpickr-input:not([data-mp-picker-lazy])').forEach(input => {
+            if (input.previousElementSibling?._flatpickr?.altInput === input) return;
+            window.mpCreateDateTimePicker(input);
+        });
     });
+    window.mpInitRegistrationDates = function (form) {
+        if (!form) return;
+        form.querySelectorAll('input[name="dibuka_pada"],input[name="ditutup_pada"]').forEach(input => {
+            if (input.matches(':disabled')) return;
+            const picker = window.mpCreateDateTimePicker(input, {appendTo: document.body});
+            if (picker) picker.set('clickOpens', true);
+        });
+    };
+    function openRegistrationDate(event) {
+        const input = event.target.closest?.('input[name="dibuka_pada"],input[name="ditutup_pada"]');
+        if (!input || input.matches(':disabled')) return;
+        window.mpInitRegistrationDates(input.form);
+        input._flatpickr?.open();
+    }
+    document.addEventListener('click', openRegistrationDate);
+    document.addEventListener('focusin', openRegistrationDate);
 </script>
 @endonce

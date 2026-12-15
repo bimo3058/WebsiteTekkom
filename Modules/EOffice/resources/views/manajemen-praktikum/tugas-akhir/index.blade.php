@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum" pageTitle="Tugas Akhir">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-assessment-page mp-lms-page mp-final-project-page" :breadcrumbPraktikum="$praktikum" pageTitle="Tugas Akhir">
     @switch($role)
         @case('koor') <x-eoffice::manajemen-praktikum.koor-header :praktikum="$praktikum" /> @break
         @case('dosen') <x-eoffice::manajemen-praktikum.dosen-header :praktikum="$praktikum" /> @break

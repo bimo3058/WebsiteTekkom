@@ -30,6 +30,12 @@ class NotificationDestination
             str_contains($title,'pendaftaran')=>'pendaftaran-praktikan',
             default=>'dashboard',
         };
+        if ($role === 'mahasiswa' && in_array($section, ['pendaftaran-koor', 'pendaftaran-asprak'], true)) {
+            return route($base.'daftar-asprak.index');
+        }
+        if ($section === 'pendaftaran-praktikan') {
+            return route($base.'dashboard');
+        }
         $route=$base.$section.'.index';
         // Only named routes in the active Practicum role; never redirect to a stored external URL.
         if (!in_array($section,['pengumuman','modul','tugas','pendaftaran-koor','pendaftaran-asprak','pendaftaran-praktikan'],true) || !Route::has($route)) {

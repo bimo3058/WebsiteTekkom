@@ -117,6 +117,13 @@ class Praktikum extends Model
 
     protected static function booted(): void
     {
+        static::deleting(function ($practicum) {
+            if (app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumDeletionPolicy::class)->hasUsage($practicum)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'praktikum'=>\Modules\EOffice\Services\ManajemenPraktikum\PracticumDeletionPolicy::MESSAGE,
+                ]);
+            }
+        });
         static::created(fn($m) => $m->writeAuditLog('create', null, $m->getAttributes()));
         static::updated(fn($m) => $m->writeAuditLog('update', $m->getOriginal(), $m->getChanges()));
         static::deleted(fn($m) => $m->writeAuditLog('delete', $m->getAttributes(), null));
@@ -215,12 +222,4 @@ class Praktikum extends Model
 
     // ─── Helper ───────────────────────────────────────────────────────────────
 
-    public static function generateKode(): string
-    {
-        do {
-            $kode = strtoupper(Str::random(6));
-        } while (static::where('kode', $kode)->exists());
-
-        return $kode;
-    }
 }

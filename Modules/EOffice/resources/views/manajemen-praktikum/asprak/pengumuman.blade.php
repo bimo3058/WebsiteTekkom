@@ -1,13 +1,13 @@
 @php
     $pageTitle = ($praktikum->nama ?? 'Praktikum') . ' / Pengumuman';
 @endphp
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" :pageTitle="$pageTitle">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-assistant-announcements-page" :breadcrumbPraktikum="$praktikum ?? null" :pageTitle="$pageTitle">
     <x-eoffice::manajemen-praktikum.ui.datetime-picker-assets />
 
     <div x-data="pengumumanManager()">
         {{-- Flash Messages --}}
         @if(session('success'))
-            <div class="mp-flash mp-flash-success flex-shrink-0 mb-[16px]">
+            <div class="mp-flash mp-flash-success shrink-0 mb-4">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                     stroke-linecap="round">
                     <polyline points="20 6 9 17 4 12" />
@@ -16,7 +16,7 @@
             </div>
         @endif
         @if(session('error'))
-            <div class="mp-flash mp-flash-error flex-shrink-0 mb-[16px]">
+            <div class="mp-flash mp-flash-error shrink-0 mb-4">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                     stroke-linecap="round">
                     <circle cx="12" cy="12" r="10" />
@@ -32,7 +32,7 @@
         @endif
 
         @if($praktikumList->isEmpty())
-            <div class="mp-alert warning flex-shrink-0">Anda belum terdaftar sebagai asisten praktikum di praktikum manapun.
+            <div class="mp-alert warning shrink-0">Anda belum terdaftar sebagai asisten praktikum di praktikum manapun.
                 Hubungi koordinator untuk aktivasi.</div>
         @else
 
@@ -47,12 +47,12 @@
                             return ['path'=>$path,'name'=>$name,'url'=>app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($path,'eoffice',$name)];
                         })->values()->all():[];
                     @endphp
-                    <div style="min-width:0;max-width:100%;overflow-wrap:anywhere;border:1px solid #DFE1E7; background:#fff; border-radius:14px; padding:15px 24px; position:relative; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition:all 0.2s ease;"
+                    <div style="min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;border:1px solid #DFE1E7; background:#fff; border-radius:14px; padding:15px 24px; position:relative; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition:all 0.2s ease;"
                         onmouseover="this.style.boxShadow='0 4px 14px rgba(17,24,39,0.05)';"
                         onmouseout="this.style.boxShadow='0 2px 4px rgba(0,0,0,0.02)';">
 
                         {{-- Pengarang --}}
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-block-end:10px;">
                             <x-eoffice::manajemen-praktikum.ui.announcement-author :announcement="$p" />
 
                             @if($isMine && $praktikum?->is_active)
@@ -66,7 +66,7 @@
                                         onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengumuman ini?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="mp-delete-button destructive" aria-label="Hapus Pengumuman" title="Hapus Pengumuman"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
+                                        <button type="submit" class="destructive" aria-label="Hapus Pengumuman" title="Hapus Pengumuman"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" />Hapus Pengumuman</button>
                                     </form>
                                 </x-eoffice::manajemen-praktikum.ui.action-menu>
                             @endif
@@ -84,12 +84,12 @@
 
                         {{-- Lampiran if any --}}
                         @if(!empty($p->lampiran))
-                            <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top: 10px;">
+                            <div class="mp-announcement-attachments" style="display:flex; gap:12px; flex-wrap:wrap; margin-block-start: 10px;">
                                 @foreach($p->lampiran as $lamp)
                                     @php $baseName = isset($lamp['name']) ? $lamp['name'] : pathinfo($lamp['path'], PATHINFO_BASENAME); @endphp
                                     <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($lamp['path'], 'eoffice', $baseName) }}"
                                         target="_blank" title="{{ $baseName }}"
-                                        style="display: flex; flex-direction: column; width: 140px; height: 140px; border: 1px solid #DFE1E7; border-radius: 8px; overflow: hidden; text-decoration: none; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition:transform 0.15s, box-shadow 0.15s;"
+                                        style="display: flex; flex-direction: column; inline-size: 140px; block-size: 140px; border: 1px solid #DFE1E7; border-radius: 8px; overflow: hidden; text-decoration: none; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition:transform 0.15s, box-shadow 0.15s;"
                                         onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.05)';"
                                         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none';">
                                         <div
@@ -112,11 +112,11 @@
                         @endif
                     </div>
                 @empty
-                    <div class="mp-card flex-shrink-0"
-                        style="min-height:180px;display:flex;align-items:center;justify-content:center;">
+                    <div class="mp-card shrink-0"
+                        style="min-block-size:180px;display:flex;align-items:center;justify-content:center;">
                         <div style="padding:36px;text-align:center;">
                             <x-eoffice::manajemen-praktikum.ui.empty-icon name="bell" />
-                            <div style="font-size:14px;font-weight:600;color:#0D0D12;margin-bottom:4px;">Belum Ada Pengumuman
+                            <div style="font-size:14px;font-weight:600;color:#0D0D12;margin-block-end:4px;">Belum Ada Pengumuman
                             </div>
                             <div style="font-size:12px;color:#666D80;">Jadilah yang pertama menulis pengumuman untuk praktikum
                                 ini.</div>
@@ -127,7 +127,7 @@
 
             {{-- Floating Buat Pengumuman Button --}}
             <button @click="showModal = true" type="button"
-                style="position:fixed; bottom:32px; right:40px; z-index:50; background:#0B266E; color:white; border:none; border-radius:8px; padding:10px 20px; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); transition:transform 0.2s, background 0.2s;"
+                data-announcement-create style="position:fixed; inset-block-end:32px; inset-inline-end:24px; z-index:50; background:#0B266E; color:white; border:none; border-radius:8px; padding:10px 20px; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); transition:transform 0.2s, background 0.2s;"
                 onmouseover="this.style.transform='translateY(-2px)'; this.style.background='#1F2D59';"
                 onmouseout="this.style.transform='translateY(0)'; this.style.background='#293C79';">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -142,8 +142,8 @@
             <div x-show="showModal" style="display:none;"
                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 transition-all duration-300"
                 x-cloak>
-                <div class="relative bg-white rounded-xl shadow-2xl w-[600px] max-w-[90%] max-h-[90vh] overflow-y-auto"
-                    style="border:1px solid #E5E7EB;" @click.away="showModal = false" x-show="showModal"
+                <div role="dialog" aria-modal="true" aria-label="Buat Pengumuman" tabindex="-1" class="mp-remaining-dialog relative bg-white rounded-xl shadow-2xl w-150 max-w-[90%] max-h-[90vh] overflow-y-auto"
+                    style="border:1px solid #E5E7EB;" @keydown.escape.window="showModal = false" @click.away="showModal = false" x-show="showModal"
                     x-transition:enter="transition ease-out duration-300"
                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
@@ -152,7 +152,7 @@
                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
 
                     <div
-                        style="padding:20px 24px; border-bottom:1px solid #E5E7EB; display:flex; justify-content:space-between; align-items:center;">
+                        style="padding:20px 24px; border-block-end:1px solid #E5E7EB; display:flex; justify-content:space-between; align-items:center;">
                         <h2 style="font-size:18px; font-weight:700; color:#111827; margin:0;">Tulis Pengumuman Baru</h2>
                     </div>
 
@@ -164,33 +164,33 @@
 
                             <div>
                                 <label
-                                    style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#374151;">
+                                    style="display:block; font-size:13px; font-weight:600; margin-block-end:6px; color:#374151;">
                                     Judul Pengumuman <span style="color:#DC2626;">*</span>
                                 </label>
                                 <input name="judul" required placeholder="Masukkan judul..."
-                                    style="width:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827;"
+                                    style="inline-size:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827;"
                                     value="{{ old('judul') }}">
                             </div>
 
                             <div>
                                 <label
-                                    style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#374151;">
+                                    style="display:block; font-size:13px; font-weight:600; margin-block-end:6px; color:#374151;">
                                     Isi Pengumuman <span style="color:#DC2626;">*</span>
                                 </label>
                                 <textarea name="konten" class="mp-announcement-textarea" rows="10" maxlength="1000" required
                                     placeholder="Tulis isi pengumuman... (Maks. 1000 karakter)"
-                                    style="width:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827; resize:vertical; min-height:80px; max-height:120px;">{{ old('konten') }}</textarea>
+                                    style="inline-size:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827; resize:vertical; min-block-size:80px; max-block-size:120px;">{{ old('konten') }}</textarea>
                             </div>
 
                             <div>
                                 <label
-                                    style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#374151;">
+                                    style="display:block; font-size:13px; font-weight:600; margin-block-end:6px; color:#374151;">
                                     Lampiran
                                 </label>
 
-                                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
+                                <div style="display:flex;flex-direction:column;gap:8px;margin-block-end:8px;">
                                     <button type="button" @click="$refs.fileInput.click()"
-                                        style="width:100%; padding:10px; border:1px dashed #D1D5DB; border-radius:8px; background:#F9FAFB; color:#293C79; font-size:13px; font-weight:600; cursor:pointer; display:flex; justify-content:center; align-items:center; gap:8px; transition:all 0.2s;"
+                                        style="inline-size:100%; padding:10px; border:1px dashed #D1D5DB; border-radius:8px; background:#F9FAFB; color:#293C79; font-size:13px; font-weight:600; cursor:pointer; display:flex; justify-content:center; align-items:center; gap:8px; transition:all 0.2s;"
                                         onmouseover="this.style.background='#F3F4F6'; this.style.borderColor='#9CA3AF';"
                                         onmouseout="this.style.background='#F9FAFB'; this.style.borderColor='#D1D5DB';">
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -221,7 +221,7 @@
                                                         d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
                                                 </svg>
                                                 <span x-text="file.name"
-                                                    style="font-size:12px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px;"></span>
+                                                    style="font-size:12px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-inline-size:300px;"></span>
                                             </div>
                                             <button type="button" @click="removeFile(index, 'create')" title="Hapus"
                                                 style="color:#DC2626;background:none;border:none;cursor:pointer;">
@@ -236,7 +236,7 @@
                                 </div>
                             </div>
 
-                            <div class="mp-modal-footer mp-modal-footer-bleed" style="display:flex;justify-content:flex-end; gap:12px; margin-top:8px;">
+                            <div class="mp-modal-footer mp-modal-footer-bleed" style="display:flex;justify-content:flex-end; gap:12px; margin-block-start:8px;">
                                 <button type="button" @click="showModal = false" class="mp-btn secondary md" style="color:#353849;">Batal</button>
                                 <button type="submit" class="mp-btn primary md" style="background:#0B266E;color:#FFFFFF;">Kirim Pengumuman</button>
                             </div>
@@ -249,8 +249,8 @@
             <div x-show="editModal.open" style="display:none;"
                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 transition-all duration-300"
                 x-cloak>
-                <div class="relative bg-white rounded-xl shadow-2xl w-[600px] max-w-[90%] max-h-[90vh] overflow-y-auto"
-                    style="border:1px solid #E5E7EB;" @click.away="editModal.open = false" x-show="editModal.open"
+                <div role="dialog" aria-modal="true" aria-label="Edit Pengumuman" tabindex="-1" class="mp-remaining-dialog relative bg-white rounded-xl shadow-2xl w-150 max-w-[90%] max-h-[90vh] overflow-y-auto"
+                    style="border:1px solid #E5E7EB;" @keydown.escape.window="editModal.open = false" @click.away="editModal.open = false" x-show="editModal.open"
                     x-transition:enter="transition ease-out duration-300"
                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
@@ -259,7 +259,7 @@
                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
 
                     <div
-                        style="padding:20px 24px; border-bottom:1px solid #E5E7EB; display:flex; justify-content:space-between; align-items:center;">
+                        style="padding:20px 24px; border-block-end:1px solid #E5E7EB; display:flex; justify-content:space-between; align-items:center;">
                         <h2 style="font-size:18px; font-weight:700; color:#111827; margin:0;">Edit Pengumuman</h2>
                     </div>
 
@@ -274,42 +274,42 @@
 
                             <div>
                                 <label
-                                    style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#374151;">
+                                    style="display:block; font-size:13px; font-weight:600; margin-block-end:6px; color:#374151;">
                                     Judul Pengumuman <span style="color:#DC2626;">*</span>
                                 </label>
                                 <input name="judul" x-model="editModal.judul" required placeholder="Masukkan judul..."
-                                    style="width:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827;">
+                                    style="inline-size:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827;">
                             </div>
 
                             <div>
                                 <label
-                                    style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#374151;">
+                                    style="display:block; font-size:13px; font-weight:600; margin-block-end:6px; color:#374151;">
                                     Isi Pengumuman <span style="color:#DC2626;">*</span>
                                 </label>
                                 <textarea name="konten" class="mp-announcement-textarea" x-model="editModal.konten" rows="10" maxlength="1000" required
                                     placeholder="Tulis isi pengumuman... (Maks. 1000 karakter)"
-                                    style="width:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827; resize:vertical; min-height:80px; max-height:120px;"></textarea>
+                                    style="inline-size:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827; resize:vertical; min-block-size:80px; max-block-size:120px;"></textarea>
                             </div>
 
                             <div>
                                 <label
-                                    style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#374151;">
+                                    style="display:block; font-size:13px; font-weight:600; margin-block-end:6px; color:#374151;">
                                     Berkas Lampiran
                                 </label>
-                                <div x-show="retainedFiles.length" style="margin-bottom:16px">
-                                    <div style="font-size:13px;font-weight:600;color:#353849;margin-bottom:8px">Berkas Saat Ini:</div>
+                                <div x-show="retainedFiles.length" style="margin-block-end:16px">
+                                    <div style="font-size:13px;font-weight:600;color:#353849;margin-block-end:8px">Berkas Saat Ini:</div>
                                     <template x-for="(file,index) in retainedFiles" :key="file.path">
-                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid #DFE1E7;border-radius:8px;background:#F8F9FB;margin-bottom:6px;min-width:0">
+                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid #DFE1E7;border-radius:8px;background:#F8F9FB;margin-block-end:6px;min-inline-size:0">
                                             <input type="hidden" name="retained_files[]" :value="file.path">
-                                            <a :href="file.url" target="_blank" rel="noopener noreferrer" :title="file.name" style="display:flex;align-items:center;gap:8px;min-width:0;color:#0B266E;font-size:13px;text-decoration:none"><x-eoffice::manajemen-praktikum.ui.icon name="file" size="16" /><span x-text="file.name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></a>
+                                            <a :href="file.url" target="_blank" rel="noopener noreferrer" :title="file.name" style="display:flex;align-items:center;gap:8px;min-inline-size:0;color:#0B266E;font-size:13px;text-decoration:none"><x-eoffice::manajemen-praktikum.ui.icon name="file" size="16" /><span x-text="file.name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></a>
                                             <button type="button" @click="retainedFiles.splice(index,1)" aria-label="Hapus lampiran" style="flex-shrink:0;border:0;background:transparent;color:#DF1C41;cursor:pointer;padding:4px" class="mp-delete-button" title="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
                                         </div>
                                     </template>
                                 </div>
 
-                                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
+                                <div style="display:flex;flex-direction:column;gap:8px;margin-block-end:8px;">
                                     <button type="button" @click="$refs.fileInputEdit.click()"
-                                        style="width:100%; padding:10px; border:1px dashed #D1D5DB; border-radius:8px; background:#F9FAFB; color:#293C79; font-size:13px; font-weight:600; cursor:pointer; display:flex; justify-content:center; align-items:center; gap:8px; transition:all 0.2s;"
+                                        style="inline-size:100%; padding:10px; border:1px dashed #D1D5DB; border-radius:8px; background:#F9FAFB; color:#293C79; font-size:13px; font-weight:600; cursor:pointer; display:flex; justify-content:center; align-items:center; gap:8px; transition:all 0.2s;"
                                         onmouseover="this.style.background='#F3F4F6'; this.style.borderColor='#9CA3AF';"
                                         onmouseout="this.style.background='#F9FAFB'; this.style.borderColor='#D1D5DB';">
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -341,7 +341,7 @@
                                                         d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
                                                 </svg>
                                                 <span x-text="file.name"
-                                                    style="font-size:12px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px;"></span>
+                                                    style="font-size:12px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-inline-size:300px;"></span>
                                             </div>
                                             <button type="button" @click="removeFile(index, 'edit')" title="Hapus"
                                                 style="color:#DC2626;background:none;border:none;cursor:pointer;">
@@ -357,7 +357,7 @@
                             </div>
 
 
-                            <div class="mp-modal-footer mp-modal-footer-bleed" style="display:flex;justify-content:flex-end; gap:12px; margin-top:8px;">
+                            <div class="mp-modal-footer mp-modal-footer-bleed" style="display:flex;justify-content:flex-end; gap:12px; margin-block-start:8px;">
                                 <button type="button" @click="editModal.open = false" class="mp-btn secondary md" style="color:#353849;">Batal</button>
                                 <button type="submit" class="mp-btn primary md" style="background:#0B266E;color:#FFFFFF;">Simpan Perubahan</button>
                             </div>

@@ -2,7 +2,7 @@
 <div class="mp-review-decision" style="padding:16px 20px;border-top:1px solid var(--c-border)" x-data="{decision:'',submitting:false}"
     @keydown.escape.window="if(!submitting)decision=''">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-        <span style="font-size:13px;font-weight:600;color:#353849">Keputusan Admin Praktikum</span>
+        <span style="font-size:13px;font-weight:600;color:#353849">Keputusan Koordinator CERC</span>
         <div style="display:flex;gap:8px">
             <button type="button" class="mp-btn secondary md" style="width:40px;height:40px;padding:0;color:#0B266E"
                 title="Setujui pendaftaran" aria-label="Setujui pendaftaran" @disabled(!$canApprove && !$canOverride)
@@ -27,26 +27,15 @@
                 >
                 <div class="mp-confirm-symbol"><x-eoffice::manajemen-praktikum.ui.icon name="alert-circle" :size="26" /></div>
                 <h2 class="mp-card-title" style="text-align:center" x-text="decision==='reject'?'Tolak Pendaftaran?':'Setujui Pendaftaran?'"></h2>
-                <form method="POST" :action="decision==='reject' ? @js(route('eoffice.manprak.admin.pendaftaran-'.$type.'.reject',$registration->id)) : @js(route('eoffice.manprak.admin.pendaftaran-'.$type.'.approve',$registration->id))"
+                <form method="POST" :action="decision==='reject' ? @js(route('eoffice.manprak.cerc.pendaftaran-'.$type.'.reject',$registration->id)) : @js(route('eoffice.manprak.cerc.pendaftaran-'.$type.'.approve',$registration->id))"
                     @submit="if(submitting){$event.preventDefault()}else{submitting=true}">
                     @csrf
                     <div style="color:#666D80;font-size:13px;line-height:22px">
                         <p>Pendaftaran {{ $registration->user?->name ?? 'mahasiswa' }} untuk {{ $registration->praktikum?->nama ?? 'praktikum ini' }}.</p>
-                        @if($canOverride)
-                        <template x-if="decision==='approve'">
-                            <div style="margin-top:16px;text-align:left">
-                                <input type="hidden" name="override_dosen" value="1">
-                                <p style="margin:0 0 12px">Persetujuan ini mengesampingkan hasil review dosen. Keputusan dosen tetap tercatat.</p>
-                                <label class="mp-review-label" for="decision-override">Alasan override <span style="color:#DF1C41">*</span></label>
-                                <textarea id="decision-override" class="mp-input" name="override_reason" required minlength="10" maxlength="1000" rows="3">{{ old('override_reason') }}</textarea>
-                                <p style="margin:6px 0 0">Minimal 10 karakter. Alasan dicatat dalam riwayat audit.</p>
-                            </div>
-                        </template>
-                        @endif
                         <template x-if="decision==='reject'">
                             <div style="margin-top:16px;text-align:left">
-                                <label class="mp-review-label" for="decision-rejection">Alasan penolakan <span style="color:#DF1C41">*</span></label>
-                                <textarea id="decision-rejection" class="mp-input" name="alasan_penolakan" required maxlength="1000" rows="3">{{ old('alasan_penolakan') }}</textarea>
+                                <label class="mp-review-label" for="decision-rejection">Alasan penolakan (opsional)</label>
+                                <textarea id="decision-rejection" class="mp-input" name="alasan_penolakan" maxlength="1000" rows="3">{{ old('alasan_penolakan') }}</textarea>
                             </div>
                         </template>
                     </div>

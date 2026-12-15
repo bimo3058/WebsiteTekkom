@@ -1,25 +1,25 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" :pageTitle="'Detail Pendaftaran '.$label">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-enrollment-page mp-cerc-registration-page" :breadcrumbPraktikum="$praktikum ?? null" :pageTitle="'Detail Pendaftaran '.$label">
     @php
         $statusLabel = ['pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'];
         $statusTone = ['pending' => 'warning', 'approved' => 'success', 'rejected' => 'error'];
-        $canOverride = $type === 'koor' && $registration->status_dosen !== 'disetujui'
-            && ($registration->status === 'pending' || ($registration->status === 'rejected' && $registration->status_dosen === 'ditolak'));
-        $canApprove = $registration->status === 'pending'
-            && (($type === 'koor' && $registration->status_dosen === 'disetujui') || ($type === 'asprak' && $registration->status_koor === 'disetujui'));
+        $canOverride = false;
+        $canApprove = $registration->status === 'pending';
     @endphp
     <style>
-        .mp-review-grid { display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);gap:18px;align-items:start; }
+        .mp-review-grid { display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);gap:18px;align-items:stretch; }
+        .mp-review-data,.mp-review-result { display:flex;flex-direction:column;min-inline-size:0;margin-block-end:0; }
+        .mp-review-result > .mp-review-pad { flex:1;align-content:start; }
         .mp-review-data { grid-column:1;grid-row:1; }
         .mp-review-result { grid-column:2;grid-row:1; }
         .mp-review-documents { grid-column:1 / -1;grid-row:2; }
-        .mp-review-pad { padding:20px;display:grid;gap:16px;min-width:0; }
+        .mp-review-pad { padding:20px;display:grid;gap:16px;min-inline-size:0; }
         .mp-review-facts { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px; }
-        .mp-review-facts dt,.mp-review-label { display:block;font-size:12px;color:var(--c-fg-sec);margin-bottom:5px; }
+        .mp-review-facts dt,.mp-review-label { display:block;font-size:12px;color:var(--c-fg-sec);margin-block-end:5px; }
         .mp-review-facts dd { font-size:13px;font-weight:600;overflow-wrap:anywhere; }
         .mp-review-copy { font-size:13px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere; }
         .mp-review-doc { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;border:1px solid var(--c-border);border-radius:10px; }
-        @media(max-width:1000px) { .mp-review-grid { grid-template-columns:minmax(0,1fr); } .mp-review-data,.mp-review-result,.mp-review-documents,.mp-review-decision { grid-column:1;grid-row:auto; } }
-        @media(max-width:480px) { .mp-review-facts { grid-template-columns:minmax(0,1fr); } .mp-review-pad { padding:16px; } }
+        @media(width <= 1000px) { .mp-review-grid { grid-template-columns:minmax(0,1fr); } .mp-review-data,.mp-review-result,.mp-review-documents,.mp-review-decision { grid-column:1;grid-row:auto; } }
+        @media(width <= 480px) { .mp-review-facts { grid-template-columns:minmax(0,1fr); } .mp-review-pad { padding:16px; } }
     </style>
     <div class="mp-page-header">
         <div>
@@ -88,15 +88,18 @@
                         <div><dt>Direview oleh</dt><dd>{{ $registration->direviewOleh?->name ?? 'Belum ada reviewer' }}</dd></div>
                         <div><dt>Waktu review</dt><dd>{{ $registration->direview_pada?->format('d M Y, H:i') ?? 'Belum direview' }}</dd></div>
                     </dl>
+                    @if($decisionAudit)
+                    <div class="mp-alert info"><strong>Keputusan akhir</strong><p class="mp-review-copy">{{ $decisionAudit->description }}</p><p>{{ $decisionAudit->user?->name ?? 'Aktor tidak tersedia' }} · {{ $decisionAudit->created_at?->format('d M Y, H:i') }}</p></div>
+                    @endif
                     @if($overrideAudit)
                         <div class="mp-alert info">
                             <strong>Persetujuan melalui override admin</strong>
                             <p class="mp-review-copy">{{ $overrideAudit->new_data['override_reason'] ?? $overrideAudit->description }}</p>
-                            <p style="margin-top:8px;font-size:12px;">{{ $overrideAudit->user?->name ?? 'Admin' }} · {{ $overrideAudit->created_at?->format('d M Y, H:i') }}</p>
+                            <p style="margin-block-start:8px;font-size:12px;">{{ $overrideAudit->user?->name ?? 'Admin' }} · {{ $overrideAudit->created_at?->format('d M Y, H:i') }}</p>
                         </div>
                     @endif
                 </div>
-            @if(auth()->user()->hasAnyRole(['superadmin','admin_praktikum']) && $reviewStatus !== 'menunggu' && ($canOverride || $canApprove || ($type !== 'praktikan' && $registration->status === 'pending')))
+            @if(request()->routeIs('eoffice.manprak.cerc.*') && auth()->user()->hasAnyRole(['superadmin','koordinator_cerc']) && $canApprove)
                 <x-eoffice::manajemen-praktikum.ui.registration-decision :registration="$registration" :type="$type" :can-override="$canOverride" :can-approve="$canApprove" />
             @endif
             </section>

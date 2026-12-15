@@ -136,7 +136,7 @@ class EOfficeController extends Controller
 
         // Pengumuman Manajemen Praktikum
         $praktikumIds = $semuaPraktikan->pluck('praktikum_id')->all();
-        $mpPengumuman = \Modules\EOffice\Models\Pengumuman::with('praktikum')
+        $mpPengumuman = \Modules\EOffice\Models\Pengumuman::with(['praktikum', 'periode'])
             ->where('is_published', true)
             ->where(function($q) use ($praktikumIds) {
                 $q->whereIn('tipe_sistem', ['buka', 'tutup']);
@@ -147,6 +147,7 @@ class EOfficeController extends Controller
             ->orderByDesc('created_at')
             ->limit(5)
             ->get()
+            ->filter(fn ($p) => $p->tipe_sistem !== 'buka' || $p->periode?->isSedangBuka())
             ->map(function($p) {
                 $url = null;
                 if ($p->tipe_sistem === 'buka') {
@@ -164,6 +165,14 @@ class EOfficeController extends Controller
             });
 
         // Gabungkan pengumuman KP dan MP, urutkan berdasarkan waktu terbaru
+        $mpPengumuman = $mpPengumuman->concat(
+            app(\Modules\EOffice\Services\ManajemenPraktikum\RegistrationResults::class)->announcements(auth()->id())
+                ->map(fn ($p) => (object) [
+                    'judul' => $p->judul, 'konten' => $p->konten,
+                    'date' => $p->created_at?->diffForHumans(), 'url' => $p->url,
+                    'ts' => $p->created_at?->timestamp ?? 0,
+                ])
+        );
         $pengumuman = $kpPengumuman->concat($mpPengumuman)
             ->sortByDesc('ts')
             ->take(5)

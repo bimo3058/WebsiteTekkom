@@ -174,31 +174,25 @@ class PracticumAdministrationTest extends TestCase
         $this->assertStringContainsString('Belum ditunjuk', $empty);
     }
 
-    public function test_final_registration_decisions_belong_to_admin_not_cerc(): void
+    public function test_final_registration_decisions_belong_to_cerc_and_legacy_admin_endpoints_are_blocked(): void
     {
         $admin = $this->account('admin_praktikum');
         $cerc = $this->account('koordinator_cerc', true);
-        foreach (['koor' => 'eo_prak_pendaftaran_koordinator', 'asprak' => 'eo_prak_pendaftaran_asprak'] as $type => $table) {
-            Schema::create($table, function (Blueprint $t) {
-                $t->id();
-                $t->string('praktikum_id');
-                $t->softDeletes();
-            });
-            DB::table($table)->insert(['id' => 1, 'praktikum_id' => 'active']);
+        foreach (['koor', 'asprak'] as $type) {
             foreach (['approve', 'reject'] as $action) {
                 $route = 'eoffice.manprak.admin.pendaftaran-'.$type.'.'.$action;
-                $this->assertSame(200, $this->boundary($route, $admin, ['id' => 1])->getStatusCode());
-                try {
-                    $this->boundary($route, $cerc, ['id' => 1]);
-                    $this->fail('CERC accepted a final registration decision.');
-                } catch (HttpException $e) {
-                    $this->assertSame(403, $e->getStatusCode());
+                foreach ([$admin, $cerc] as $actor) {
+                    try { $this->boundary($route, $actor, ['id' => 1]); $this->fail('Legacy decision accepted'); }
+                    catch (HttpException $e) { $this->assertSame(403, $e->getStatusCode()); }
                 }
+                $definition = Route::getRoutes()->getByName('eoffice.manprak.cerc.pendaftaran-'.$type.'.'.$action);
+                $this->assertContains('role:superadmin|koordinator_cerc', $definition->gatherMiddleware());
+                $this->assertSame($type, $definition->defaults['type']);
             }
         }
         foreach (['pendaftaran-koor', 'pendaftaran-asprak', 'pendaftaran-detail'] as $view) {
             $source = file_get_contents(base_path('Modules/EOffice/resources/views/manajemen-praktikum/admin/'.$view.'.blade.php'));
-            $this->assertStringContainsString("hasAnyRole(['superadmin','admin_praktikum'])", $source);
+            $this->assertStringContainsString("hasAnyRole(['superadmin','koordinator_cerc'])", $source);
             $this->assertNotEmpty(token_get_all(app('blade.compiler')->compileString($source), TOKEN_PARSE));
         }
         $decision = file_get_contents(base_path('Modules/EOffice/resources/views/components/manajemen-praktikum/ui/registration-decision.blade.php'));
@@ -206,7 +200,7 @@ class PracticumAdministrationTest extends TestCase
         $this->assertStringContainsString('aria-label="Setujui pendaftaran"', $decision);
         $this->assertStringContainsString('aria-label="Tolak pendaftaran"', $decision);
         $this->assertStringContainsString('role="dialog"', $decision);
-        $this->assertStringContainsString('name="override_reason" required minlength="10"', $decision);
+        $this->assertStringNotContainsString('name="override_reason"', $decision);
     }
 
     public function test_cerc_activity_history_combines_operations_and_preserves_other_audits(): void
@@ -364,6 +358,46 @@ class PracticumAdministrationTest extends TestCase
             $t->softDeletes();
         });
         (require base_path('Modules/EOffice/database/migrations/2026_11_09_000001_add_pin_expiry_to_practicum_announcements.php'))->up();
+    }
+
+    public function test_lecturer_sees_assistant_pinned_announcements_first_only_in_assigned_practicum(): void
+    {
+        $this->announcementSchema();
+        Role::firstOrCreate(['name' => 'dosen', 'guard_name' => 'web'], ['module' => 'eoffice']);
+        $lecturer = $this->account('dosen');
+        $assistant = $this->account('asprak', true);
+        DB::table('eo_prak_praktikum_dosen')->insert(['praktikum_id' => 'active', 'dosen_id' => $lecturer->id]);
+        $make = fn ($title, $extra = []) => Pengumuman::forceCreate(array_merge([
+            'praktikum_id' => 'active', 'user_id' => $assistant->id,
+            'judul' => $title, 'konten' => str_repeat('a', 500), 'is_published' => true,
+            'created_at' => now()->subDays(2), 'updated_at' => now(),
+        ], $extra));
+        $normal = $make('Terbaru', ['created_at' => now()]);
+        $pinned = $make('Sematan Asisten', ['pinned_until' => now()->addDay()]);
+        $draft = $make('Draf', ['is_published' => false, 'pinned_until' => now()->addDay()]);
+        $other = $make('Praktikum lain', ['praktikum_id' => 'archived', 'pinned_until' => now()->addDay()]);
+        $this->actingAs($lecturer);
+        $request = Request::create('/eoffice/manprak/dosen/pengumuman', 'GET', ['praktikum_id' => 'active']);
+        app()->instance('request', $request);
+        $controller = app(\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Dosen\PengumumanController::class);
+        $rows = $controller->index($request)->getData()['pengumumans'];
+        $this->assertSame([$pinned->id, $normal->id], $rows->modelKeys());
+        $this->assertNotContains($draft->id, $rows->modelKeys());
+        $this->assertNotContains($other->id, $rows->modelKeys());
+        $this->assertStringContainsString('praktikum_id=active', $rows->url(2));
+        // Cards open PraktikumController::show, not the standalone announcement index.
+        $detail = app(\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Dosen\PraktikumController::class)->show('active');
+        $this->assertSame('eoffice::manajemen-praktikum.dosen.praktikum-detail', $detail->name());
+        $this->assertSame([$pinned->id, $normal->id], $detail->getData()['pengumumans']->modelKeys());
+        $detailSource = file_get_contents(base_path('Modules/EOffice/resources/views/manajemen-praktikum/dosen/praktikum-detail.blade.php'));
+        $this->assertStringContainsString('white-space:pre-line; overflow-wrap:anywhere;', $detailSource);
+        $this->assertStringContainsString('ui.announcement-pin-badge', $detailSource);
+        $this->assertNotEmpty(token_get_all(app('blade.compiler')->compileString($detailSource), TOKEN_PARSE));
+        $badge = \Illuminate\Support\Facades\Blade::render('<x-eoffice::manajemen-praktikum.ui.announcement-pin-badge :announcement="$post" />', ['post' => $pinned]);
+        $this->assertStringContainsString('Disematkan', $badge);
+        $source = file_get_contents(base_path('Modules/EOffice/resources/views/manajemen-praktikum/dosen/pengumuman.blade.php'));
+        $this->assertStringContainsString('white-space:pre-line; overflow-wrap:anywhere;', $source);
+        $this->assertNotEmpty(token_get_all(app('blade.compiler')->compileString($source), TOKEN_PARSE));
     }
 
     public function test_dashboard_announcements_have_no_total_limit_and_use_creation_date_or_active_pin(): void
@@ -677,6 +711,31 @@ class PracticumAdministrationTest extends TestCase
         $this->assertNull($result->koor_id);
         $this->assertSame(0, $result->dosens()->count());
         $this->assertSame(0, AsprakPraktikum::where('praktikum_id', 'active')->count());
+    }
+
+    public function test_used_practicum_locks_period_but_allows_name_and_lecturer_updates(): void
+    {
+        Schema::create('eo_prak_daftar_praktikan', function (Blueprint $table) {
+            $table->string('praktikum_id');
+            $table->integer('user_id');
+        });
+        DB::table('eo_prak_praktikum')->where('id', 'active')->update(['tahun_ajaran'=>'2026/2027', 'semester'=>'Ganjil']);
+        $student = $this->account('mahasiswa', true);
+        Role::firstOrCreate(['name'=>'dosen', 'guard_name'=>'web'], ['module'=>'eoffice']);
+        $lecturer = $this->account('dosen');
+        DB::table('eo_prak_daftar_praktikan')->insert(['praktikum_id'=>'active', 'user_id'=>$student->id]);
+        $service = app(PracticumLifecycle::class);
+        foreach ([['tahun_ajaran'=>'2027/2028'], ['semester'=>'Genap']] as $change) {
+            try {
+                $service->save('active', $change, null, false, 'aktif');
+                $this->fail('Used practicum period was changed.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('tahun_ajaran', $exception->errors());
+            }
+        }
+        $result = $service->save('active', ['nama'=>'Nama baru', 'tahun_ajaran'=>'2026/2027', 'semester'=>'Ganjil'], [$lecturer->id], false, 'aktif');
+        $this->assertSame('Nama baru', $result->nama);
+        $this->assertSame([$lecturer->id], $result->dosens()->pluck('users.id')->all());
     }
 
     public function test_status_change_requires_confirmation_and_cerc_cannot_change_status(): void
@@ -1106,6 +1165,27 @@ class PracticumAdministrationTest extends TestCase
         $this->assertContains('role:superadmin|koordinator_cerc', Route::getRoutes()->getByName('eoffice.manprak.cerc.kelola-role.assign')->gatherMiddleware());
     }
 
+    public function test_responsive_foundation_is_shared_by_every_practicum_role_without_changing_navigation(): void
+    {
+        $this->withoutVite();
+        view()->share('errors', new ViewErrorBag);
+        foreach (['superadmin' => 'admin', 'admin_praktikum' => 'admin', 'dosen' => 'dosen', 'koor_prak' => 'koor', 'asprak' => 'asprak', 'mahasiswa' => 'mahasiswa', 'koordinator_cerc' => 'cerc'] as $role => $section) {
+            Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+            $this->actingAs($this->account($role));
+            $request = Request::create('/responsive-fixture');
+            $request->setRouteResolver(fn () => Route::getRoutes()->getByName("eoffice.manprak.{$section}.dashboard"));
+            app()->instance('request', $request);
+            $html = Blade::render('<x-eoffice::manajemen-praktikum.layout pageTitle="Uji fondasi responsive"><h1>Konten tetap tersedia</h1></x-eoffice::manajemen-praktikum.layout>');
+            $this->assertStringContainsString('practicum-responsive.css?v=', $html, $role);
+            $this->assertStringContainsString('practicum-responsive.js?v=', $html, $role);
+            $this->assertStringContainsString(route("eoffice.manprak.{$section}.dashboard"), $html, $role);
+            $this->assertStringContainsString('Konten tetap tersedia', $html, $role);
+            if ($role === 'superadmin') {
+                $this->assertStringContainsString(route('eoffice.manprak.cerc.dashboard'), $html);
+            }
+        }
+    }
+
     public function test_cerc_and_admin_pages_render_their_own_navigation(): void
     {
         $this->withoutMiddleware(CheckModuleActive::class);
@@ -1177,8 +1257,8 @@ class PracticumAdministrationTest extends TestCase
         DB::table('eo_prak_praktikum_dosen')->insert(['praktikum_id' => 'active', 'dosen_id' => $teacher->id]);
         DB::table('eo_prak_praktikum')->where('id', 'active')->update(['koor_id' => $cerc->id]);
         $this->get($url)->assertOk()->assertSee('Daftar Praktikum Aktif')->assertSee('Lihat Detail')->assertSee('Kelola Koordinator &amp; Asisten', false)->assertSee('KOORDINATOR PRAKTIKUM')->assertSee('Dosen Pengampu Contoh')->assertSee('2026/2027 / Semester')->assertSee('mp-av', false)->assertDontSee('Pendaftaran Koordinator &amp; Asisten', false)->assertDontSee('Tambah Role')->assertDontSee('Arsip');
-        $this->assertFalse(Route::has('eoffice.manprak.cerc.pendaftaran-koor.index'));
-        $this->assertFalse(Route::has('eoffice.manprak.cerc.pendaftaran-asprak.approve'));
+        $this->assertTrue(Route::has('eoffice.manprak.cerc.pendaftaran-koor.index'));
+        $this->assertTrue(Route::has('eoffice.manprak.cerc.pendaftaran-asprak.approve'));
         $this->get($url.'?q=tidak-ada')->assertOk()->assertSee('Data tidak ditemukan.')->assertDontSee('Lihat Detail');
         AsprakPraktikum::create(['praktikum_id' => 'active', 'user_id' => $cerc->id, 'role' => 'asprak']);
         $this->get($url.'?praktikum_id=active')->assertOk()->assertSee('Anggota Terdaftar')->assertSee('Tambah Role')->assertSee('Cabut Role')->assertSee($cerc->email)->assertDontSee('Pilih Praktikum...')->assertDontSee('Simpan Dosen');
@@ -1207,6 +1287,7 @@ class PracticumAdministrationTest extends TestCase
             $this->boundary('eoffice.manprak.cerc.kelola-role.restore', $cerc, ['id' => $old->id], [], fn () => $controller->restoreRole($old->id));
             $this->fail('Old coordinator replaced current coordinator');
         } catch (ValidationException $e) {
+            $this->assertSame('Cabut role koordinator saat ini untuk melakukan perubahan', $e->errors()['role'][0]);
             $this->assertSame($second->id, Praktikum::find('active')->koor_id);
         }
         $assistant = AsprakPraktikum::where('user_id', $first->id)->where('role', 'asprak')->firstOrFail();
@@ -1272,6 +1353,27 @@ class PracticumAdministrationTest extends TestCase
         $this->assertNull(DB::table('eo_audit_logs')->where('id', $unrelated)->value('cerc_deleted_at'));
         $this->withoutMiddleware(CheckModuleActive::class);
         $this->actingAs($student)->deleteJson(route('eoffice.manprak.admin.cerc.history.destroy'), ['before_id' => $unrelated])->assertForbidden();
+    }
+
+    public function test_cerc_reassignment_recognizes_numeric_and_string_json_ids(): void
+    {
+        $admin=$this->account('admin_praktikum');
+        $student=$this->account('mahasiswa',true);
+        $this->actingAs($admin);
+        $service=app(CercCoordinator::class);
+        foreach ([$student->id,(string)$student->id] as $historicalId) {
+            DB::table('eo_audit_logs')->insert([
+                'action'=>'UPDATE','description'=>'Pergantian Koordinator CERC',
+                'new_data'=>json_encode(['user_id'=>$historicalId]),'created_at'=>now(),
+            ]);
+            $service->replace($student);
+            $latest=DB::table('eo_audit_logs')->orderByDesc('id')->first();
+            $this->assertSame('restored',json_decode($latest->new_data,true)['assignment_event']);
+            $service->replace(null);
+        }
+        $grammar=new \Illuminate\Database\Query\Grammars\PostgresGrammar(DB::connection());
+        $selector=$grammar->wrap('new_data->user_id');
+        $this->assertSame('"new_data"->>\'user_id\'',$selector);
     }
 
     public function test_unchanged_cerc_assignment_does_not_add_history(): void

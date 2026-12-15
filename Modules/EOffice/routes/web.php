@@ -9,14 +9,12 @@ use Modules\EOffice\Http\Controllers\KoordinatorController;
 use Modules\EOffice\Http\Controllers\MahasiswaKpController;
 
 // ── ManajemenPraktikum Admin ─────────────────────────────────────────────────
-use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\AsprakController as AdminAsprakController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\DaftarPraktikanController as AdminDaftarPraktikanController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\DashboardController as AdminManprakDashboard;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\DosenController as AdminDosenPrakController;
 
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\PendaftaranAsprakController as AdminPendaftaranAsprakController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\PendaftaranKoorController as AdminPendaftaranKoorController;
-use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\PeriodePraktikanController as AdminPeriodePraktikanController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\KelolRoleController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\PraktikumController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\MatkulPraktikumController;
@@ -26,7 +24,6 @@ use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\PraktikumDetailCon
 
 // ── ManajemenPraktikum Dosen ─────────────────────────────────────────────────
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Dosen\AsprakController as DosenAsprakController;
-use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Dosen\DaftarPraktikanController as DosenDaftarPraktikanController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Dosen\DashboardController as DosenManprakDashboard;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Dosen\PraktikumController as DosenPraktikumController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Dosen\ModulController as DosenModulController;
@@ -44,7 +41,6 @@ use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Koordinator\ModulControl
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Koordinator\NilaiController as KoorNilaiController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Koordinator\PendaftaranAsprakController as KoorPendaftaranAsprakController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Koordinator\PendaftaranPraktikanController as KoorPendaftaranPraktikanController;
-use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Koordinator\PengumumanController as KoorPengumumanController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Koordinator\PeriodePendaftaranController as KoorPeriodePendaftaranController;
 use Modules\EOffice\Http\Controllers\ManajemenPraktikum\Koordinator\PengajuanModulController as KoorPengajuanModulController;
 
@@ -125,6 +121,7 @@ Route::middleware(['auth', 'module.active:eoffice'])->group(function () {
                 Route::get('periode-pelaksanaan',[\Modules\EOffice\Http\Controllers\ManajemenPraktikum\PracticumScheduleController::class,'periods'])->name('schedule-periods.index');
                 Route::post('periode-pelaksanaan',[\Modules\EOffice\Http\Controllers\ManajemenPraktikum\PracticumScheduleController::class,'savePeriod'])->name('schedule-periods.store');
                 Route::put('periode-pelaksanaan/{id}',[\Modules\EOffice\Http\Controllers\ManajemenPraktikum\PracticumScheduleController::class,'savePeriod'])->name('schedule-periods.update');
+                Route::delete('periode-pelaksanaan/{id}',[\Modules\EOffice\Http\Controllers\ManajemenPraktikum\PracticumScheduleController::class,'deletePeriod'])->name('schedule-periods.destroy');
                 Route::get('skema-predikat',[\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\GradePolicyController::class,'index'])->name('grade-policies.index');
                 Route::post('skema-predikat',[\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\GradePolicyController::class,'store'])->name('grade-policies.store');
                 Route::post('skema-predikat/angkatan/{student}',[\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\GradePolicyController::class,'verify'])->name('grade-policies.verify');
@@ -137,6 +134,7 @@ Route::middleware(['auth', 'module.active:eoffice'])->group(function () {
 
                 // CRUD Praktikum
                 Route::resource('praktikum', PraktikumController::class)
+                    ->except(['create', 'edit'])
                     ->names('praktikum');
                 Route::patch('praktikum/{id}/toggle-active', [PraktikumController::class, 'toggleActive'])
                     ->name('praktikum.toggle-active');
@@ -154,8 +152,7 @@ Route::middleware(['auth', 'module.active:eoffice'])->group(function () {
                     ->name('dosen.index');
 
                 // Asisten Praktikum (lihat per praktikum)
-                Route::get('asprak', [AdminAsprakController::class, 'index'])
-                    ->name('asprak.index');
+                // Assistant information is available in Praktikum Detail.
 
                 // Daftar Praktikan (tambah/import/hapus)
                 Route::get('daftar-praktikan', [AdminDaftarPraktikanController::class, 'index'])
@@ -166,6 +163,8 @@ Route::middleware(['auth', 'module.active:eoffice'])->group(function () {
                     ->name('praktikum.import-complete');
                 Route::delete('daftar-praktikan/{id}', [AdminDaftarPraktikanController::class, 'destroy'])
                     ->name('daftar-praktikan.destroy');
+                Route::delete('praktikum/{id}/praktikan/semua', [AdminDaftarPraktikanController::class, 'destroyAll'])
+                    ->name('praktikum.praktikan.destroy-all');
 
                 // Pendaftaran Asprak
                 Route::get('pendaftaran-asprak', [AdminPendaftaranAsprakController::class, 'index'])
@@ -183,15 +182,7 @@ Route::middleware(['auth', 'module.active:eoffice'])->group(function () {
                 Route::post('pendaftaran-koor/{id}/reject', [AdminPendaftaranKoorController::class, 'reject'])
                     ->name('pendaftaran-koor.reject');
 
-                // Periode pendaftaran praktikan
-                Route::get('periode-praktikan', [AdminPeriodePraktikanController::class, 'index'])
-                    ->name('periode-praktikan.index');
-                Route::post('periode-praktikan', [AdminPeriodePraktikanController::class, 'store'])
-                    ->name('periode-praktikan.store');
-                Route::post('periode-praktikan/{id}/tutup', [AdminPeriodePraktikanController::class, 'tutup'])
-                    ->name('periode-praktikan.tutup');
-                Route::delete('periode-praktikan/{id}', [AdminPeriodePraktikanController::class, 'destroy'])
-                    ->name('periode-praktikan.destroy');
+                // Student enrollment uses manual assignment/CSV, not registration periods.
 
 
                 // Mata Kuliah Praktikum (CRUD)
@@ -208,29 +199,28 @@ Route::middleware(['auth', 'module.active:eoffice'])->group(function () {
 
 
 
-                // Kelola Role (assign/revoke asprak & koor per praktikum)
-                Route::get('kelola-role', [KelolRoleController::class, 'index'])
-                    ->middleware('role:superadmin')
-                    ->name('kelola-role.index');
-                Route::post('kelola-role/assign', [KelolRoleController::class, 'assignRole'])
-                    ->name('kelola-role.assign');
-                Route::put('kelola-role/{praktikumId}/dosen', [KelolRoleController::class, 'updateDosen'])
-                    ->name('kelola-role.dosen.update');
-                Route::delete('kelola-role/{id}', [KelolRoleController::class, 'revokeRole'])
-                    ->name('kelola-role.revoke');
-                Route::post('kelola-role/revoke-all/{praktikumId}', [KelolRoleController::class, 'revokeAll'])
-                    ->name('kelola-role.revokeAll');
-                Route::post('kelola-role/restore/{id}', [KelolRoleController::class, 'restoreRole'])
-                    ->name('kelola-role.restore');
-                Route::post('kelola-role/revoke-all/{praktikumId}', [KelolRoleController::class, 'revokeAll'])
-                    ->name('kelola-role.revokeAll');
-                Route::post('kelola-role/restore/{id}', [KelolRoleController::class, 'restoreRole'])
-                    ->name('kelola-role.restore');
+                // Legacy Admin Kelola Role routes retired. Staff assignment uses the
+                // CERC routes; lecturer assignment and bulk revocation use Praktikum.
             });
 
 
+        Route::get('module-history/{praktikum}/{source}', [\Modules\EOffice\Http\Controllers\ManajemenPraktikum\ModuleHistoryController::class, 'show'])->whereUuid(['praktikum', 'source'])->middleware('role:superadmin|koor_prak|dosen')->name('module-history.show');
+        Route::get('module-history/{praktikum}/{source}/documents/{materi}', [\Modules\EOffice\Http\Controllers\ManajemenPraktikum\ModuleHistoryController::class, 'document'])->whereUuid(['praktikum', 'source'])->whereNumber('materi')->middleware('role:superadmin|koor_prak|dosen')->name('module-history.document');
+        Route::get('module-draft-files/{item}/{index}', [\Modules\EOffice\Http\Controllers\ManajemenPraktikum\ModuleDraftFileController::class, 'show'])->whereNumber(['item', 'index'])->middleware('role:superadmin|koor_prak|dosen')->name('module-draft-files.show');
+        // Pengajuan hanya judul/urutan. Route mutasi berkas draft ditutup.
+
         // CERC only manages staffing of active practicums. Room approval remains with room administrators.
         Route::middleware('role:superadmin|koordinator_cerc')->prefix('cerc')->name('cerc.')->group(function () {
+            Route::get('pendaftaran-koor', [AdminPendaftaranKoorController::class, 'index'])->name('pendaftaran-koor.index');
+            Route::get('pendaftaran-asprak', [AdminPendaftaranAsprakController::class, 'index'])->name('pendaftaran-asprak.index');
+            Route::get('pendaftaran/{type}/{id}', [\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\RegistrationReviewController::class, 'show'])->whereIn('type', ['koor', 'asprak'])->whereNumber('id')->name('pendaftaran.show');
+            Route::get('pendaftaran/{type}/{id}/dokumen/{document}', [\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Admin\RegistrationReviewController::class, 'document'])->whereIn('type', ['koor', 'asprak'])->name('pendaftaran.document');
+            foreach (['koor', 'asprak'] as $type) {
+                foreach (['approve', 'reject'] as $decision) {
+                    Route::post('pendaftaran-'.$type.'/{id}/'.$decision, [\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Cerc\RegistrationDecisionController::class, $decision])
+                        ->defaults('type', $type)->whereNumber('id')->name('pendaftaran-'.$type.'.'.$decision);
+                }
+            }
             Route::get('dashboard',[\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Cerc\DashboardController::class,'index'])->name('dashboard');
             $schedule=\Modules\EOffice\Http\Controllers\ManajemenPraktikum\PracticumScheduleController::class;
             Route::get('peminjaman',$schedule.'@index')->name('scheduling.index');
@@ -281,9 +271,7 @@ Route::middleware(['auth', 'module.active:eoffice'])->group(function () {
                 Route::get('asprak', [DosenAsprakController::class, 'index'])
                     ->name('asprak.index');
 
-                // Daftar Praktikan (lihat per praktikum)
-                Route::get('daftar-praktikan', [DosenDaftarPraktikanController::class, 'index'])
-                    ->name('daftar-praktikan.index');
+                // Daftar praktikan lama ditutup; gunakan tab Anggota (asprak.index).
 
                 // Pengumuman (lihat)
                 Route::get('pengumuman', [DosenPengumumanController::class, 'index'])
@@ -350,15 +338,11 @@ Route::middleware(['auth', 'module.active:eoffice'])->group(function () {
                     ->name('praktikum.cover.destroy');
 
 
-                // Daftar Praktikan (lihat + export + import kelompok/shift)
+                // Daftar Praktikan (lihat + export; impor kelompok/shift sudah ditutup)
                 Route::get('praktikan', [KoorManprakDashboard::class, 'praktikan'])
                     ->name('praktikan.index');
                 Route::get('praktikan/export', [KoorManprakDashboard::class, 'exportPraktikan'])
                     ->name('praktikan.export');
-                Route::get('praktikan/template', [KoorManprakDashboard::class, 'downloadTemplatePraktikan'])
-                    ->name('praktikan.template');
-                Route::post('praktikan/import', [KoorManprakDashboard::class, 'importPraktikan'])
-                    ->name('praktikan.import');
                 Route::post('praktikan/settings', [KoorManprakDashboard::class, 'updatePlotSettings'])
                     ->name('praktikan.settings');
                 Route::post('praktikan/auto-plot', [KoorManprakDashboard::class, 'autoPlot'])
@@ -435,14 +419,7 @@ Route::middleware(['auth', 'module.active:eoffice'])->group(function () {
                     ->name('periode-pendaftaran.destroy');
 
                 // Pengumuman
-                Route::get('pengumuman', [KoorPengumumanController::class, 'index'])
-                    ->name('pengumuman.index');
-                Route::post('pengumuman', [KoorPengumumanController::class, 'store'])
-                    ->name('pengumuman.store');
-                Route::patch('pengumuman/{id}/sematan', [\Modules\EOffice\Http\Controllers\ManajemenPraktikum\AnnouncementPinController::class,'update'])
-                    ->defaults('announcementRole','koor')->name('pengumuman.pin');
-                Route::delete('pengumuman/{id}', [KoorPengumumanController::class, 'destroy'])
-                    ->name('pengumuman.destroy');
+                // Pengumuman koordinator dikelola melalui role Asisten; endpoint koor ditutup.
 
                 // Nilai (approve koor → kirim ke dosen untuk publikasi)
                 Route::post('komponen-modul', [\Modules\EOffice\Http\Controllers\ManajemenPraktikum\Koordinator\KomponenModulController::class, 'update'])->name('komponen-modul.update');
@@ -496,8 +473,6 @@ Route::middleware(['auth', 'module.active:eoffice'])->group(function () {
                     ->name('absensi.show');
                 Route::post('absensi/{modulId}', [AbsensiController::class, 'store'])
                     ->name('absensi.store');
-                Route::post('absensi/{modulId}/nilai', [AbsensiController::class, 'saveNilai'])
-                    ->name('absensi.nilai');
                 Route::put('absensi/{id}', [AbsensiController::class, 'update'])
                     ->name('absensi.update');
                 Route::delete('absensi/{id}', [AbsensiController::class, 'destroy'])

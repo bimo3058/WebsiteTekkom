@@ -16,10 +16,11 @@ class PengajuanModulController extends Controller
         private NotifikasiService $notifikasi,
     ) {}
 
-    public function create()
+    public function create(Request $request)
     {
         $praktikum = DashboardController::resolvePraktikum() ?? abort(404);
-        $pengajuan = $this->service->buatDraft($praktikum, auth()->id());
+        $data = $request->validate(['source_praktikum_id' => 'nullable|uuid']);
+        $pengajuan = $this->service->buatDraft($praktikum, auth()->id(), $data['source_praktikum_id'] ?? null);
 
         return back()->with('success', $pengajuan->items->isEmpty()
             ? 'Draft pengajuan modul berhasil dibuat.'
@@ -28,72 +29,91 @@ class PengajuanModulController extends Controller
 
     public function storeItem(Request $request, PengajuanModul $pengajuan)
     {
-        $this->pastikanMilikKoordinator($pengajuan);
-        abort_unless($pengajuan->dapatDiedit(), 422, 'Pengajuan tidak dapat diubah.');
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $pengajuan) {
+            $pengajuan = PengajuanModul::lockForUpdate()->findOrFail($pengajuan->id);
+            $this->pastikanMilikKoordinator($pengajuan);
+            PengajuanModulItem::ensureSnapshotSchema();
+            abort_unless($pengajuan->dapatDiedit(), 422, 'Pengajuan tidak dapat diubah.');
 
-        $data = $request->validate(['nama' => ['required', 'string', 'max:255'], 'urutan' => ['required', 'integer', 'min:1', 'max:' . ($pengajuan->items()->where('aksi', '!=', 'hapus')->count() + 1)]]);
-        $item = $pengajuan->items()->create([
-            'aksi' => 'tambah',
-            'nama_baru' => $data['nama'],
-            'urutan_baru' => $data['urutan'],
-        ]);
+            $data = $request->validate(['nama' => ['required', 'string', 'max:255'], 'urutan' => ['required', 'integer', 'min:1', 'max:2147483647']]);
+            abort_if($pengajuan->praktikum->started_at || $pengajuan->praktikum->status_pelaksanaan === 'berjalan', 422, 'Struktur modul sudah dikunci.');
+            $item = $pengajuan->items()->create([
+                'aksi' => 'tambah',
+                'file_snapshot' => [],
+                'nama_baru' => $data['nama'],
+                'urutan_baru' => $data['urutan'],
+            ]);
 
-        $this->service->susunUrutan($pengajuan, $item, (int) $data['urutan']);
 
-        return back()->with('success', 'Modul ditambahkan ke draft.');
+            return back()->with('success', 'Modul ditambahkan ke draft.');
+        });
     }
 
     public function updateItem(Request $request, PengajuanModulItem $item)
     {
-        $item->load('pengajuan.praktikum');
-        $this->pastikanMilikKoordinator($item->pengajuan);
-        abort_unless($item->pengajuan->dapatDiedit(), 422, 'Pengajuan tidak dapat diubah.');
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $item) {
+            PengajuanModul::whereKey($item->pengajuan_modul_id)->lockForUpdate()->firstOrFail();
+            $item = PengajuanModulItem::lockForUpdate()->findOrFail($item->id);
+            $item->load('pengajuan.praktikum');
+            $this->pastikanMilikKoordinator($item->pengajuan);
+            abort_unless($item->pengajuan->dapatDiedit(), 422, 'Pengajuan tidak dapat diubah.');
 
-        $data = $request->validate(['nama' => ['required', 'string', 'max:255'], 'urutan' => ['required', 'integer', 'min:1', 'max:' . $item->pengajuan->items()->where('aksi', '!=', 'hapus')->count()]]);
-        $aksi = $item->modul_sumber_id
-            ? (($item->nama_lama === $data['nama'] && (int) $item->urutan_lama === (int) $data['urutan']) ? 'tetap' : 'ubah')
-            : 'tambah';
+            $data = $request->validate(['nama' => ['required', 'string', 'max:255'], 'urutan' => ['required', 'integer', 'min:1', 'max:2147483647']]);
+            abort_if($item->pengajuan->praktikum->started_at || $item->pengajuan->praktikum->status_pelaksanaan === 'berjalan' || $item->aksi === 'hapus', 422, 'Modul tidak dapat diubah.');
+            $aksi = $item->modul_sumber_id
+                ? (($item->nama_lama === $data['nama'] && (int) $item->urutan_lama === (int) $data['urutan']) ? 'tetap' : 'ubah')
+                : 'tambah';
 
-        $item->update([
-            'nama_baru' => $data['nama'],
-            'aksi' => $aksi,
-        ]);
+            $item->update([
+                'nama_baru' => $data['nama'],
+                'urutan_baru' => $data['urutan'],
+                'aksi' => $aksi,
+            ]);
 
-        $this->service->susunUrutan($item->pengajuan, $item, (int) $data['urutan']);
+            if ($request->expectsJson()) return response()->json(['message' => 'Tersimpan']);
 
-        return back()->with('success', 'Draft modul berhasil diperbarui.');
+            return back()->with('success', 'Draft modul berhasil diperbarui.');
+        });
     }
 
     public function destroyItem(PengajuanModulItem $item)
     {
-        $item->load('pengajuan.praktikum');
-        $this->pastikanMilikKoordinator($item->pengajuan);
-        abort_unless($item->pengajuan->dapatDiedit(), 422, 'Pengajuan tidak dapat diubah.');
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($item) {
+            PengajuanModul::whereKey($item->pengajuan_modul_id)->lockForUpdate()->firstOrFail();
+            $item = PengajuanModulItem::lockForUpdate()->findOrFail($item->id);
+            $item->load('pengajuan.praktikum');
+            $this->pastikanMilikKoordinator($item->pengajuan);
+            abort_unless($item->pengajuan->dapatDiedit(), 422, 'Pengajuan tidak dapat diubah.');
 
-        if ($item->modul_sumber_id) {
-            $item->update(['aksi' => 'hapus', 'nama_baru' => null, 'urutan_baru' => null]);
-        } else {
-            $item->delete();
-        }
+            if ($item->modul_sumber_id) {
+                $item->update(['aksi' => 'hapus', 'nama_baru' => null, 'urutan_baru' => null]);
+            } else {
+                $item->delete();
+            }
 
-        $this->service->susunUrutan($item->pengajuan);
-        return back()->with('success', 'Perubahan penghapusan disimpan dalam draft.');
+            $this->service->susunUrutan($item->pengajuan);
+            return back()->with('success', 'Perubahan penghapusan disimpan dalam draft.');
+        });
     }
 
     public function restoreItem(PengajuanModulItem $item)
     {
-        $item->load('pengajuan.praktikum');
-        $this->pastikanMilikKoordinator($item->pengajuan);
-        abort_unless($item->pengajuan->dapatDiedit(), 422, 'Pengajuan tidak dapat diubah.');
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($item) {
+            PengajuanModul::whereKey($item->pengajuan_modul_id)->lockForUpdate()->firstOrFail();
+            $item = PengajuanModulItem::lockForUpdate()->findOrFail($item->id);
+            $item->load('pengajuan.praktikum');
+            $this->pastikanMilikKoordinator($item->pengajuan);
+            abort_unless($item->pengajuan->dapatDiedit(), 422, 'Pengajuan tidak dapat diubah.');
 
-        $item->update([
-            'aksi' => 'tetap',
-            'nama_baru' => $item->nama_lama,
-            'urutan_baru' => $item->urutan_lama,
-        ]);
+            $item->update([
+                'aksi' => 'tetap',
+                'nama_baru' => $item->nama_lama,
+                'urutan_baru' => $item->urutan_lama,
+            ]);
 
-        $this->service->susunUrutan($item->pengajuan, $item, min((int) $item->urutan_lama, $item->pengajuan->items()->where('aksi', '!=', 'hapus')->count()));
-        return back()->with('success', 'Modul dikembalikan ke dalam draft.');
+            $this->service->susunUrutan($item->pengajuan, $item, min((int) $item->urutan_lama, $item->pengajuan->items()->where('aksi', '!=', 'hapus')->count()));
+            return back()->with('success', 'Modul dikembalikan ke dalam draft.');
+        });
     }
 
     public function submit(Request $request, PengajuanModul $pengajuan)
@@ -114,10 +134,8 @@ class PengajuanModulController extends Controller
 
     public function usePrevious(Request $request, PengajuanModul $pengajuan)
     {
-        $this->pastikanMilikKoordinator($pengajuan);
-        $request->validate(['external_approval_confirmed'=>'required|accepted']);
-        $this->service->pakaiModulTetap($pengajuan,auth()->id());
-        return back()->with('success','Modul periode sebelumnya berhasil digunakan tanpa perubahan.');
+        // Keep the legacy endpoint safe: reuse still goes through the standard review workflow.
+        return $this->submit($request, $pengajuan);
     }
 
     public function cancel(PengajuanModul $pengajuan)

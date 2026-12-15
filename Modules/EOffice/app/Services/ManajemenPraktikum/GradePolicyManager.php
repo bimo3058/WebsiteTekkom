@@ -18,11 +18,11 @@ class GradePolicyManager
     public function create(array $data): PracticumGradePolicy
     {
         $rules = collect($data['rules'])->sortBy('from')->values()->all();
-        $next = 2000;
+        $next = 2008;
         foreach ($rules as &$rule) {
             $rule['from'] = (int) $rule['from'];
             $rule['to'] = blank($rule['to'] ?? null) ? null : (int) $rule['to'];
-            $this->check($next !== null && $rule['from'] === $next && ($rule['to'] === null || $rule['to'] >= $rule['from']), 'Rentang angkatan harus berurutan mulai 2000, tanpa tumpang tindih atau celah.');
+            $this->check($next !== null && $rule['from'] === $next && ($rule['to'] === null || $rule['to'] >= $rule['from']), 'Rentang angkatan harus berurutan mulai 2008, tanpa tumpang tindih atau celah.');
             $next = $rule['to'] === null ? null : $rule['to'] + 1;
             $bands = collect($rule['bands'])->sort(fn ($a, $b) => BigRational::of($b['minimum'])->compareTo($a['minimum']))->values()->all();
             $this->check(count($bands) >= 2 && BigRational::of(end($bands)['minimum'])->isEqualTo(0), 'Batas nilai terakhir harus 0 agar seluruh nilai memiliki predikat.');

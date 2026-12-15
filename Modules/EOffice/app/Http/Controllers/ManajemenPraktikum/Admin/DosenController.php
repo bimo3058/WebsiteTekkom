@@ -15,9 +15,9 @@ class DosenController extends Controller
 
         if ($search = $request->input('search')) {
             $query->whereHas('user', fn($q) =>
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-            )->orWhere('employee_number', 'like', "%{$search}%");
+                $q->whereLike('name', "%{$search}%")
+                  ->orWhereLike('email', "%{$search}%")
+            )->orWhereLike('employee_number', "%{$search}%");
         }
 
         $perPage = $request->input('per_page', 10);

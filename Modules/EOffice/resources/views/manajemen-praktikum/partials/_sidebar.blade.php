@@ -63,10 +63,12 @@
         @endforeach
     </nav>
     <div class="mp-sidebar-footer">
+        @unless($user->hasRole('admin_praktikum') && !$user->hasRole('superadmin'))
         <a href="{{ route('eoffice.dashboard') }}" class="mp-nav-link" title="Kembali ke E-Office" aria-label="Kembali ke E-Office">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iBack }}"/></svg>
             <span x-show="sidebarOpen">Kembali ke E-Office</span>
         </a>
+        @endunless
         <a href="{{ route('profile.edit') }}" class="mp-nav-link" title="Pengaturan profil" aria-label="Pengaturan profil">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iGear }}"/></svg>
             <span x-show="sidebarOpen">Pengaturan Profil</span>

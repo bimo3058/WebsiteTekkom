@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Dashboard">
+<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" contentClass="mp-admin-dashboard-page" pageTitle="Dashboard">
 @php
     /** @var \Illuminate\Database\Eloquent\Collection|\Modules\EOffice\Models\Praktikum[] $praktikums */
     /** @var \Illuminate\Database\Eloquent\Collection|\Modules\EOffice\Models\Pengumuman[] $pengumumanTerbaru */
@@ -14,7 +14,7 @@
     <div>
         <div style="display:flex; align-items:center; gap:8px; margin-block-end:3px;">
             <h1 style="font-size:22px; font-weight:700; color:var(--c-fg); letter-spacing:-0.02em; line-height:1.2;">Dashboard</h1>
-            <span style="font-size:10px; font-weight:600; color:var(--c-primary); background:var(--c-primary-subtle); border:1px solid var(--c-primary-border); padding:2px 8px; border-radius:9999px; letter-spacing:0.03em;">{{ auth()->user()->hasRole('superadmin') ? 'Superadmin' : 'Admin E-Office' }}</span>
+            <span style="font-size:10px; font-weight:600; color:var(--c-primary); background:var(--c-primary-subtle); border:1px solid var(--c-primary-border); padding:2px 8px; border-radius:9999px; letter-spacing:0.03em;">{{ auth()->user()->hasRole('superadmin') ? 'Superadmin' : (auth()->user()->hasRole('admin_praktikum') ? 'Admin Praktikum' : 'Admin E-Office') }}</span>
         </div>
         <p style="font-size:12px; color:var(--c-fg-muted);">
             Selamat datang, <span style="color:var(--c-fg); font-weight:600;">{{ $firstName }}</span>
@@ -57,18 +57,30 @@
         <div class="mp-stat-sub" style="font-size:13px;">Terdaftar di Sistem</div>
     </div>
 
-    {{-- Pendaftaran --}}
-    <div class="mp-stat" style="border:1px solid var(--c-border); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-        <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
-            <div class="mp-stat-icon yellow">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-                </svg>
-            </div>
-            <div class="mp-stat-label" style="font-size:14px; color:var(--c-fg);">Pendaftaran</div>
+    {{-- Koordinator CERC --}}
+    <div class="mp-stat mp-cerc-coordinator-card" style="border:1px solid var(--c-border); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
+        <div class="mp-cerc-coordinator-heading" style="display:flex;align-items:center;gap:12px;margin-block-end:12px;">
+            <div class="mp-stat-icon sky"><x-eoffice::manajemen-praktikum.ui.icon name="person" size="20" /></div>
+            <h2 class="mp-stat-label" style="font-size:14px;color:var(--c-fg);margin:0;">Koordinator CERC</h2>
         </div>
-        <div class="mp-stat-value" style="font-size:32px; color:#0B266E;">{{ ($totalAsprakPending ?? 0) + ($totalKoorPending ?? 0) }}</div>
-        <div class="mp-stat-sub" style="font-size:13px;">Perlu Peninjauan</div>
+        @if($cercCoordinator)
+            <div class="mp-cerc-coordinator-person">
+                <div class="mp-av sky mp-cerc-coordinator-avatar">
+                    @if($cercCoordinator->avatar_url)
+                        <img src="{{ $cercCoordinator->avatar_url }}" alt="" style="inline-size:100%;block-size:100%;object-fit:cover;">
+                    @else
+                        {{ strtoupper(collect(explode(' ',$cercCoordinator->name))->filter()->take(2)->map(fn($part)=>mb_substr($part,0,1))->implode('')) }}
+                    @endif
+                </div>
+                <div class="mp-cerc-coordinator-details">
+                    <div class="mp-cerc-coordinator-name">{{ $cercCoordinator->name }}</div>
+                    <div class="mp-cerc-coordinator-meta">{{ $cercCoordinator->email }}</div>
+                    <div class="mp-cerc-coordinator-meta">{{ $cercCoordinator->student?->student_number ?? '-' }}</div>
+                </div>
+            </div>
+        @else
+            <span class="mp-badge error">Belum ditunjuk</span>
+        @endif
     </div>
 
 </div>
@@ -79,18 +91,18 @@
 <div class="mp-content-grid">
 
     {{-- Panel Daftar Praktikum --}}
-    <div style="background:#fff; border:1px solid var(--c-border); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04);">
+    <div id="dashboard-daftar-praktikum" style="background:#fff; border:1px solid var(--c-border); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04);">
         <div class="mp-dashboard-panel-heading" style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-block-end:1px solid var(--c-border);">
             <div style="font-size:15px; font-weight:700; color:var(--c-fg);">Daftar Praktikum</div>
             <a href="{{ route('eoffice.manprak.admin.praktikum.index') }}"
                style="font-size:12px; font-weight:600; color:var(--c-primary); text-decoration:none;">Lihat Semua &rarr;</a>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 100px; padding:12px 20px; border-block-end:1px solid var(--c-border); background:#FAFAFA;">
+        <div class="mp-dashboard-practicum-columns" style="display:grid; grid-template-columns:1fr 100px; padding:12px 20px; border-block-end:1px solid var(--c-border); background:#FAFAFA;">
             <div style="font-size:12px; font-weight:600; color:var(--c-fg-sec);">Nama Praktikum</div>
             <div style="font-size:12px; font-weight:600; color:var(--c-fg-sec); text-align:end;">Status</div>
         </div>
         @forelse($praktikums ?? [] as $p)
-        <div style="display:grid; grid-template-columns:1fr 100px; padding:14px 20px; border-block-end:1px solid var(--c-border); align-items:center;">
+        <div class="mp-dashboard-practicum-row" style="display:grid; grid-template-columns:1fr 100px; padding:14px 20px; border-block-end:1px solid var(--c-border); align-items:center;">
             <div style="font-size:13px; font-weight:600; color:var(--c-fg);">{{ $p->nama }}</div>
             <div style="text-align:end;">
                 @if($p->status === 'aktif')
@@ -109,60 +121,11 @@
             <span style="font-size:13px; font-weight:500; color:var(--c-fg-muted); max-inline-size:280px; line-height:1.5;">Daftar Praktikum Aktif belum tersedia</span>
         </div>
         @endforelse
+        <x-eoffice::manajemen-praktikum.ui.pagination :paginator="$praktikums" :options="[5, 10, 20]" per-page-name="dashboard_practicum_per_page" fragment="dashboard-daftar-praktikum" />
     </div>
 
-    {{-- Panel Pendaftaran --}}
-    <div style="background:#fff; border:1px solid var(--c-border); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-block-end:1px solid var(--c-border);">
-            <div style="font-size:15px; font-weight:700; color:var(--c-fg);">Pendaftaran</div>
-        </div>
-        <div class="mp-registration-columns" style="display:grid; grid-template-columns:1.5fr 1fr auto; gap:16px; padding:12px 20px; border-block-end:1px solid var(--c-border); background:#FAFAFA;">
-            <div style="font-size:12px; font-weight:600; color:var(--c-fg-sec);">Nama Praktikum</div>
-            <div style="font-size:12px; font-weight:600; color:var(--c-fg-sec);">Masa Pendaftaran</div>
-            <div style="font-size:12px; font-weight:600; color:var(--c-fg-sec); text-align:end;">Jenis Pendaftaran</div>
-        </div>
-        @php
-            $listPendaftaran = [];
-            if(isset($periodeBuka)) {
-                foreach($periodeBuka as $periode) {
-                    $isKoor = $periode->jenis === 'koor';
-                    $isPraktikan = $periode->jenis === 'praktikan';
-                    $mulai = \Carbon\Carbon::parse($periode->dibuka_pada)->locale('id')->isoFormat('D MMMM YYYY');
-                    $selesai = \Carbon\Carbon::parse($periode->ditutup_pada)->locale('id')->isoFormat('D MMMM YYYY');
-                    $listPendaftaran[] = [
-                        'nama' => $periode->praktikum?->nama ?? 'Praktikum', 
-                        'masa' => $mulai . ' - ' . $selesai,
-                        'jenis' => $isKoor ? 'Koordinator Praktikum' : ($isPraktikan ? 'Praktikan' : 'Asisten Praktikum'),
-                        'badge_class' => $isKoor ? 'is-koor' : ($isPraktikan ? 'is-praktikan' : 'is-asprak'),
-                    ];
-                }
-            }
-        @endphp
-        @forelse(array_slice($listPendaftaran, 0, 5) as $pend)
-        <div class="mp-registration-record" style="display:grid; grid-template-columns:1.5fr 1fr auto; gap:16px; padding:14px 20px; border-block-end:1px solid var(--c-border); align-items:center;">
-            <div data-label="Praktikum" style="font-size:13px; font-weight:600; color:var(--c-fg);">{{ $pend['nama'] }}</div>
-            <div data-label="Masa pendaftaran" style="font-size:13px; color:var(--c-fg-muted);">{{ $pend['masa'] }}</div>
-            <div data-label="Jenis pendaftaran" style="text-align:end;">
-                <span class="mp-registration-badge {{ $pend['badge_class'] }}">{{ $pend['jenis'] }}</span>
-            </div>
-        </div>
-        @empty
-        <div style="padding:40px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--c-border-strong)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
-                <path d="M14 3v5h5M16 13H8M16 17H8M10 9H8"/>
-            </svg>
-            <span style="font-size:13px; font-weight:500; color:var(--c-fg-muted); max-inline-size:280px; line-height:1.5;">Pendaftaran Koordinator Praktikum dan Asisten Praktikum belum tersedia</span>
-        </div>
-        @endforelse
-    </div>
-
-</div>
-
-{{-- ═══════════════════════════════════════════════
-     BOTTOM ROW: Daftar Dosen
-═══════════════════════════════════════════════ --}}
-<div id="daftar-dosen" style="margin-block-start:24px; background:#fff; border:1px solid var(--c-border); border-radius:14px; overflow:visible; box-shadow:0 1px 3px rgba(0,0,0,.04); flex-shrink:0;">
+    {{-- Panel Daftar Dosen --}}
+<div id="daftar-dosen" style="background:#fff; border:1px solid var(--c-border); border-radius:14px; overflow:visible; box-shadow:0 1px 3px rgba(0,0,0,.04); flex-shrink:0;min-inline-size:0;">
     <div class="mp-dashboard-panel-heading" style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-block-end:1px solid var(--c-border);">
         <div style="font-size:15px; font-weight:700; color:var(--c-fg);">Daftar Dosen</div>
         
@@ -233,4 +196,5 @@
     @endif
 </div>
 
+</div>{{-- /mp-content-grid: Praktikum and Dosen --}}
 </x-eoffice::manajemen-praktikum.layout>

@@ -6,6 +6,16 @@ use Tests\TestCase;
 
 class PracticumPresentationTest extends TestCase
 {
+    public function test_dashboards_eager_load_registration_period_before_reading_announcement_status(): void
+    {
+        $main = file_get_contents(base_path('app/Http/Controllers/DashboardController.php'));
+        $this->assertMatchesRegularExpression("/Pengumuman::query\\(\\)\\s*->with\\('periode'\\)/", $main);
+        foreach (['EOfficeController.php', 'ManajemenPraktikum/Mahasiswa/DashboardController.php'] as $controller) {
+            $source = file_get_contents(module_path('EOffice', 'app/Http/Controllers/'.$controller));
+            $this->assertStringContainsString("with(['praktikum', 'periode'])", $source);
+        }
+    }
+
     public function test_grade_breadcrumb_titles_and_assistant_announcement_actions_are_consistent(): void
     {
         foreach (['dosen', 'mahasiswa'] as $role) {
@@ -13,7 +23,8 @@ class PracticumPresentationTest extends TestCase
             $this->assertStringContainsString(':pageTitle="\'Absensi & Nilai\'"', $source);
         }
         $source = file_get_contents(base_path('Modules/EOffice/resources/views/manajemen-praktikum/asprak/pengumuman.blade.php'));
-        $this->assertMatchesRegularExpression('/@if\(\$isMine\)\s*<x-eoffice::manajemen-praktikum.ui.action-menu>/', $source);
+        // Archived practicums remain readable, but author mutation actions require an active practicum.
+        $this->assertMatchesRegularExpression('/@if\(\$isMine && \$praktikum\?->is_active\)\s*<x-eoffice::manajemen-praktikum.ui.action-menu>/', $source);
         foreach (['openEditModal(', 'pengumuman.destroy', 'Edit Pengumuman', 'Hapus Pengumuman'] as $text) {
             $this->assertStringContainsString($text, $source);
         }

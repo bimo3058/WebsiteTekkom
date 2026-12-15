@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null"
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-assessment-page mp-student-assessment-page" :breadcrumbPraktikum="$praktikum ?? null"
     :pageTitle="'Absensi & Nilai'">
     @if(isset($praktikum) && $praktikum)
         <x-eoffice::manajemen-praktikum.mhs-header :praktikum="$praktikum" />
@@ -7,14 +7,14 @@
 @if($praktikumList->isEmpty())
 
 {{-- Belum terdaftar di praktikum apapun --}}
-<div class="mp-card flex-shrink-0" style="padding:48px;text-align:center;">
-    <div style="width:56px;height:56px;border-radius:14px;background:#F4F6F8;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+<div class="mp-card shrink-0" style="padding:48px;text-align:center;">
+    <div style="inline-size:56px;block-size:56px;border-radius:14px;background:#F4F6F8;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A4ABB8" stroke-width="1.5" stroke-linecap="round">
             <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6M9 12h6M9 15h4"/>
         </svg>
     </div>
-    <div style="font-size:15px;font-weight:600;color:#0D0D12;margin-bottom:6px;">Belum Terdaftar di Praktikum</div>
-    <div style="font-size:13px;color:#666D80;max-width:280px;margin:0 auto;line-height:1.6;">
+    <div style="font-size:15px;font-weight:600;color:#0D0D12;margin-block-end:6px;">Belum Terdaftar di Praktikum</div>
+    <div style="font-size:13px;color:#666D80;max-inline-size:280px;margin:0 auto;line-height:1.6;">
         Anda belum terdaftar di praktikum manapun. Daftarkan diri melalui menu Pendaftaran.
     </div>
 
@@ -23,18 +23,18 @@
 @else
 
 @if(!$praktikum)
-<div class="mp-alert info flex-shrink-0">Silakan pilih praktikum terlebih dahulu.</div>
+<div class="mp-alert info shrink-0">Silakan pilih praktikum terlebih dahulu.</div>
 @elseif(!$isPublished)
 
 {{-- Nilai belum dipublikasikan --}}
-<div class="mp-card flex-shrink-0 mp-unpublished-grades" style="padding:48px 24px;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
-    <div style="width:56px;height:56px;border-radius:14px;background:rgba(211,156,61,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+<div class="mp-card shrink-0 mp-unpublished-grades" style="padding:48px 24px;min-block-size:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+    <div style="inline-size:56px;block-size:56px;border-radius:14px;background:rgba(211,156,61,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#D39C3D" stroke-width="1.5" stroke-linecap="round">
             <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
         </svg>
     </div>
-    <div style="font-size:15px;font-weight:600;color:#0D0D12;margin-bottom:6px;">Nilai Belum Dipublikasikan</div>
-    <div style="font-size:13px;color:#666D80;max-width:340px;margin:0 auto;line-height:1.6;">
+    <div style="font-size:15px;font-weight:600;color:#0D0D12;margin-block-end:6px;">Nilai Belum Dipublikasikan</div>
+    <div style="font-size:13px;color:#666D80;max-inline-size:340px;margin:0 auto;line-height:1.6;">
         Nilai untuk <strong>{{ $praktikum->nama }}</strong> belum dipublikasikan. Nilai akan tampil setelah disetujui oleh Koordinator dan Dosen.
     </div>
 </div>
@@ -61,33 +61,37 @@
 
             {{-- Outer card wraps filter row + all accordions --}}
             <div
-                style="background:#fff; border:1px solid #DFE1E7; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,0.04); margin-bottom:24px; overflow:hidden;">
+                style="background:#fff; border:1px solid #DFE1E7; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,0.04); margin-block-end:24px; overflow:hidden;">
 
                 {{-- Filter Header Row --}}
-                <div
-                    style="padding:16px 20px; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:16px; border-bottom:1px solid #DFE1E7;">
+                <div class="mp-assessment-toolbar"
+                    style="padding:16px 20px; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:16px; border-block-end:1px solid #DFE1E7;">
 
                     <div style="font-size: 15px; font-weight: 700; color: #0D0D12; white-space: nowrap; flex-shrink: 0;">
                         Absensi &amp; Nilai
                     </div>
 
-                    <div
+                    <div class="mp-standard-grade-controls"
                         style="display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 10px; flex-shrink: 0;">
 
-                        <div style="position: relative;">
+                        <div class="mp-attendance-search-row" style="position: relative;">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A4ABB8" stroke-width="2"
                                 stroke-linecap="round" stroke-linejoin="round"
-                                style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events:none;">
+                                style="position: absolute; inset-inline-start: 10px; inset-block-start: 50%; transform: translateY(-50%); pointer-events:none;">
                                 <circle cx="11" cy="11" r="8" />
                                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
                             </svg>
                             <input type="text" x-model="globalSearch" placeholder="Cari nama / NIM..." class="mp-input"
-                                style="padding-left: 32px; height: 36px; width: 210px; font-size: 13px;">
+                                style="padding-inline-start: 32px; block-size: 36px; inline-size: 210px; font-size: 13px;">
                         </div>
 
+                        <div class="mp-attendance-filter-row">
                         <x-eoffice::manajemen-praktikum.ui.grade-group-filter model="globalKelompok" label="Semua Kelompok" searchPlaceholder="Cari kelompok..." />
                         <x-eoffice::manajemen-praktikum.ui.grade-group-filter model="globalShift" label="Semua Shift" searchPlaceholder="Cari shift..." />
+                        </div>
+                        <div class="mp-attendance-action-row">
                         <x-eoffice::manajemen-praktikum.ui.nilai-csv-picker :praktikum="$praktikum" :moduls="$moduls" role="mahasiswa" />
+                        </div>
 
                     </div>
                 </div>
@@ -146,13 +150,13 @@
                                                                                                                                                                                                                                                                                                                                                 return count;
                                                                                                                                                                                                                                                                                                                                             }
                                                                                                                                                                                                                                                                                                                                         }"
-                        style="border-bottom:1px solid #DFE1E7;">
+                        style="border-block-end:1px solid #DFE1E7;">
                         <div style="padding:16px 20px; cursor:pointer; display:flex; justify-content:space-between; align-items:center;"
-                            @click="expanded = !expanded" onmouseover="this.style.background='#F9FAFB'"
+                            role="button" tabindex="0" :aria-expanded="expanded" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()" @click="expanded = !expanded" onmouseover="this.style.background='#F9FAFB'"
                             onmouseout="this.style.background='transparent'">
                             <div>
                                 <div style="font-size:15px; font-weight:700; color:#0D0D12;">{{ $modul->nama }}</div>
-                                <div style="font-size:13px; color:#666D80; margin-top:3px;">Asisten:
+                                <div style="font-size:13px; color:#666D80; margin-block-start:3px;">Asisten:
                                     {{ $modul->asprak->pluck('user.name')->join(', ') ?: '-' }}
                                 </div>
                             </div>
@@ -164,45 +168,45 @@
                         </div>
 
                         <x-eoffice::manajemen-praktikum.ui.grade-accordion state="expanded">
-                            <div style="overflow-x:auto;">
-                                <table class="mp-table" style="min-width:1200px;">
+                            <div class="mp-student-assessment-scroll" style="overflow-x:auto;">
+                                <table class="mp-table" style="min-inline-size:1200px;">
                                     <thead>
                                         <tr style="background:#F9FAFB;">
-                                            <th class="mp-th text-left" style="padding:12px 16px;width:50px;text-align:center;">NO</th>
-                                            <th class="mp-th text-left" style="padding:12px 16px;width:250px;">NAMA MAHASISWA
+                                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:50px;text-align:center;">NO</th>
+                                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:250px;">NAMA MAHASISWA
                                             </th>
-                                            <th class="mp-th text-left" style="padding:12px 16px;width:150px;">NIM</th>
+                                            <th class="mp-th text-left" style="padding:12px 16px;inline-size:150px;">NIM</th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:100px;text-align:center;">KELOMPOK
+                                                style="padding:12px 16px;inline-size:100px;text-align:center;">KELOMPOK
                                             </th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:100px;text-align:center;">SHIFT</th>
-                                            <th class="mp-th text-center" style="padding:12px 16px;width:100px;text-align:center;">KEHADIRAN</th>
+                                                style="padding:12px 16px;inline-size:100px;text-align:center;">SHIFT</th>
+                                            <th class="mp-th text-center" style="padding:12px 16px;inline-size:100px;text-align:center;">KEHADIRAN</th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:95px;border-left:1px solid #DFE1E7;background:#EEF2FF;color:#4338CA;text-align: center;">
+                                                style="padding:12px 16px;inline-size:95px;border-inline-start:1px solid #DFE1E7;background:#EEF2FF;color:#4338CA;text-align: center;">
                                                 Tugas Pendahuluan<br><span
                                                     style="font-size:11px;font-weight:600;">{{ $praktikum->bobot_tp ?? 10 }}%</span>
                                             </th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:95px;background:#F0FDF4;color:#15803D;text-align: center;">
+                                                style="padding:12px 16px;inline-size:95px;background:#F0FDF4;color:#15803D;text-align: center;">
                                                 Praktikum<br><span
                                                     style="font-size:11px;font-weight:600;">{{ $praktikum->bobot_praktikum ?? 30 }}%</span>
                                             </th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:95px;background:#FEFCE8;color:#A16207;text-align: center;">
+                                                style="padding:12px 16px;inline-size:95px;background:#FEFCE8;color:#A16207;text-align: center;">
                                                 {{ $praktikum->laporanLabel() }}<br><span
                                                     style="font-size:11px;font-weight:600;">{{ $praktikum->bobot_laporan ?? 30 }}%</span>
                                             </th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;width:95px;border-right:1px solid #DFE1E7;background:#FFF7ED;color:#C2410C;text-align: center;">
+                                                style="padding:12px 16px;inline-size:95px;border-inline-end:1px solid #DFE1E7;background:#FFF7ED;color:#C2410C;text-align: center;">
                                                 Responsi<br><span
                                                     style="font-size:11px;font-weight:600;">{{ $praktikum->bobot_responsi ?? 30 }}%</span>
                                             </th>
                                             @include('eoffice::manajemen-praktikum.partials.module-extra-headers', ['extraMode'=>'mahasiswa'])
                                             <th class="mp-th text-left"
-                                                style="padding:12px 16px;border-left:1px solid #DFE1E7;">KETERANGAN</th>
+                                                style="padding:12px 16px;border-inline-start:1px solid #DFE1E7;">KETERANGAN</th>
                                             <th class="mp-th text-center"
-                                                style="padding:12px 16px;border-left:1px solid #DFE1E7;">RATA-RATA</th>
+                                                style="padding:12px 16px;border-inline-start:1px solid #DFE1E7;">RATA-RATA</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -212,21 +216,21 @@
                                                 $statusAbsen = $absensi?->status;
                                                 $njMap = $nilaiJenisMap[$modul->id][$dp_item->id] ?? [];
                                             @endphp
-                                            <tr class="mp-tr group" style="border-bottom:1px solid #DFE1E7;"
+                                            <tr class="mp-tr group" style="border-block-end:1px solid #DFE1E7;"
                                                 x-show="paginatedRows.some(r => r.id === {{ $idx }})">
                                                 <td class="group-hover:bg-gray-50 transition-all"
                                                     style="padding:12px 16px; color:#666D80; font-size:13px;text-align:center;font-weight:700;">{{ $idx + 1 }}</td>
                                                 <td class="group-hover:bg-gray-50 transition-all" style="padding:12px 16px;">
                                                     <div style="display:flex;align-items:center;gap:10px;">
                                                         <div class="mp-av sky"
-                                                            style="width:28px;height:28px;font-size:11px;flex-shrink:0;">
+                                                            style="inline-size:28px;block-size:28px;font-size:11px;flex-shrink:0;">
                                                             {{ strtoupper(substr($dp_item->user?->name ?? 'M', 0, 2)) }}
                                                         </div>
                                                         <div>
                                                             <div style="font-weight:600;color:#0D0D12;font-size:13px;">
                                                                 {{ $dp_item->user?->name ?? '-' }}
                                                             </div>
-                                                            <div style="font-size:11.5px;color:#666D80;margin-top:2px;">
+                                                            <div style="font-size:11.5px;color:#666D80;margin-block-start:2px;">
                                                                 {{ $dp_item->user?->email ?? '-' }}
                                                             </div>
                                                         </div>
@@ -296,12 +300,12 @@
                                             @include('eoffice::manajemen-praktikum.partials.module-extra-cells', ['extraMode'=>'mahasiswa'])
                                                 {{-- Keterangan --}}
                                                 <td class="group-hover:bg-gray-50 transition-all"
-                                                    style="padding:12px 16px;font-size:12px;color:#666D80;border-left:1px solid #DFE1E7;">
+                                                    style="padding:12px 16px;font-size:12px;color:#666D80;border-inline-start:1px solid #DFE1E7;">
                                                     {{ $absensi?->keterangan ?? '—' }}
                                                 </td>
                                                 {{-- RATA-RATA --}}
                                                 <td class="group-hover:bg-gray-50 transition-all"
-                                                    style="padding:12px 16px;text-align:center;color:#0D0D12;font-size:13px;font-weight:600;border-left:1px solid #DFE1E7;"
+                                                    style="padding:12px 16px;text-align:center;color:#0D0D12;font-size:13px;font-weight:600;border-inline-start:1px solid #DFE1E7;"
                                                     x-data="{
                                                                                                                                                                                                                             get rataRata() {
 let totalBobot = Number(bobot_tp || 0) + Number(bobot_praktikum || 0) + Number(bobot_laporan || 0) + Number(bobot_responsi || 0) + Object.values(extraWeights).reduce((sum,w)=>sum+Number(w||0),0);

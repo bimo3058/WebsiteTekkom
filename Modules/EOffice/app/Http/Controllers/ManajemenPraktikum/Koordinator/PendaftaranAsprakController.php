@@ -33,6 +33,8 @@ class PendaftaranAsprakController extends Controller
         $sort = $request->input('sort', 'terbaru');
         if ($sort === 'ipk_tertinggi') {
             $query->orderByDesc('ipk');
+        } elseif ($sort === 'ipk_terendah') {
+            $query->orderBy('ipk');
         } else {
             $query->orderByDesc('created_at');
         }
@@ -41,7 +43,7 @@ class PendaftaranAsprakController extends Controller
             $query->where('status', $status);
         }
         if ($search = $request->input('search')) {
-            $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%"));
+            $query->whereHas('user', fn($q) => $q->whereLike('name', "%{$search}%"));
         }
 
         $perPage = request('per_page', 10);
@@ -78,25 +80,29 @@ class PendaftaranAsprakController extends Controller
         if ($pendaftaran->praktikum?->koor_id !== $user->id) {
             return back()->with('error', 'Anda tidak berhak mengelola pendaftaran ini.');
         }
-        if ($pendaftaran->status_koor !== 'menunggu') {
+        if ($pendaftaran->status !== 'pending' || $pendaftaran->status_koor !== 'menunggu') {
             return back()->with('error', 'Pendaftaran ini sudah diproses.');
         }
 
-        $pendaftaran->update([
+        $updated = PendaftaranAsprak::whereKey($id)->where('status', 'pending')->where('status_koor', 'menunggu')->update([
             'status_koor' => 'disetujui',
-            'catatan_koor' => $request->input('catatan_koor'),
             'direview_oleh' => $user->id,
             'direview_pada' => now(),
             // status tetap 'pending' menunggu admin final approve
         ]);
 
+        if (!$updated) return back()->with('error', 'Pendaftaran sudah diproses. Muat ulang halaman.');
+
         $this->notif->kirim(
             $pendaftaran->user_id,
             'Pendaftaran Asprak Disetujui Koordinator',
-            "Selamat! Pendaftaran Anda sebagai Asisten Praktikum {$pendaftaran->praktikum?->nama} telah disetujui Koordinator. Menunggu persetujuan akhir dari Admin."
+            "Selamat! Pendaftaran Anda sebagai Asisten Praktikum {$pendaftaran->praktikum?->nama} telah disetujui Koordinator. Menunggu persetujuan akhir dari Koordinator CERC."
         );
 
-        return back()->with('success', "Pendaftaran {$pendaftaran->user?->name} disetujui. Admin akan melakukan final approval.");
+        $cercIds = \App\Models\User::whereHas('roles', fn ($q) => $q->whereIn('name', ['superadmin', 'koordinator_cerc']))->pluck('id');
+        $this->notif->kirimBulk($cercIds, 'Pendaftaran Asprak Siap Diproses',
+            "Koordinator telah mereview pendaftaran asisten untuk {$pendaftaran->praktikum?->nama}.", 'cerc', ['section' => 'pendaftaran-asprak']);
+        return back()->with('success', "Pendaftaran {$pendaftaran->user?->name} disetujui. Koordinator CERC akan melakukan keputusan akhir.");
     }
 
     /**
@@ -110,18 +116,19 @@ class PendaftaranAsprakController extends Controller
         if ($pendaftaran->praktikum?->koor_id !== $user->id) {
             return back()->with('error', 'Anda tidak berhak mengelola pendaftaran ini.');
         }
-        if ($pendaftaran->status_koor !== 'menunggu') {
+        if ($pendaftaran->status !== 'pending' || $pendaftaran->status_koor !== 'menunggu') {
             return back()->with('error', 'Pendaftaran ini sudah diproses.');
         }
 
-        $pendaftaran->update([
+        $updated = PendaftaranAsprak::whereKey($id)->where('status', 'pending')->where('status_koor', 'menunggu')->update([
             'status_koor' => 'ditolak',
             'status' => 'rejected',
             'alasan_penolakan' => $request->input('alasan_penolakan'),
-            'catatan_koor' => $request->input('catatan_koor'),
             'direview_oleh' => $user->id,
             'direview_pada' => now(),
         ]);
+
+        if (!$updated) return back()->with('error', 'Pendaftaran sudah diproses. Muat ulang halaman.');
 
         $this->notif->kirim(
             $pendaftaran->user_id,
@@ -142,7 +149,9 @@ class PendaftaranAsprakController extends Controller
             return back()->with('error', 'Anda tidak berhak menghapus pendaftaran ini.');
         }
 
-        $pendaftaran->delete();
+        if ($pendaftaran->status === 'approved' || !PendaftaranAsprak::whereKey($id)->where('status', '!=', 'approved')->delete()) {
+            return back()->with('error', 'Pendaftaran yang sudah disetujui CERC tidak dapat dihapus.');
+        }
         return back()->with('success', 'Pendaftaran dihapus.');
     }
 }

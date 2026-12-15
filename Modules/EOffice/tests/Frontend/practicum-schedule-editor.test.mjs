@@ -10,6 +10,19 @@ function editor(){
     value.$nextTick=callback=>callback();value.init();return value;
 }
 const slot={date:'2026-11-18',weekday:3,roomId:'2',roomName:'Lab B',start:'09:00',end:'10:00'};
+test('practicum badges reflect final grouping and available modules without changing selection',()=>{
+    const value=editor();value.catalog[0].grouping_ready=true;
+    assert.equal(value.practicumReadiness.practicum.ready,true);
+    assert.equal(value.practicumReadiness.practicum.counts,'2 shift · 1 modul');
+    value.catalog[0].grouping_ready=false;
+    assert.equal(value.practicumReadiness.practicum.ready,false);
+    assert.match(value.practicumReadiness.practicum.description,/belum final/);
+    value.catalog[0].modules=[];
+    assert.match(value.practicumReadiness.practicum.description,/Modul belum tersedia/);
+    value.catalog[0].shifts=[{shift:'',participants:2},{shift:'1',participants:0}];
+    assert.equal(value.practicumReadiness.practicum.counts,'0 shift · 0 modul');
+    assert.equal(value.visiblePlans.length,1);assert.equal(value.plans[0].selected,false);
+});
 test('minute precision is preserved when saving a calendar selection',()=>{
     const value=editor();choose(value,{...slot,availableSlots:[{...slot,start:'09:00',end:'11:00'}]});value.slotStart='09:13';value.slotEnd='10:47';value.applyCalendarSlot();
     assert.equal(value.slotOpen,false);assert.equal(value.payload.plans[0].slots[0].starts_at,'09:13');assert.equal(value.payload.plans[0].slots[0].ends_at,'10:47');
@@ -21,6 +34,17 @@ test('time selector offers every minute and clamps the campus opening and closin
     assert.equal(Object.keys(value.timeMinuteOptions).length,60);value.timeMinute='17';assert.equal(value.timeValue,'09:17');
     value.timeHour='07';assert.equal(value.timeValue,'07:17');assert.equal(value.timeMinuteOptions['12'],undefined);
     value.timeValue='09:59';value.timeHour='23';assert.equal(value.timeValue,'23:47');assert.equal(value.timeMinuteOptions['48'],undefined);
+});
+test('editable time fields select current digits and validate typed hour and minute',()=>{
+    const template=readFileSync(new URL('../../resources/views/components/manajemen-praktikum/ui/time-select.blade.php',import.meta.url),'utf8');
+    const expression=template.match(/x-data="([\s\S]*?)" x-modelable/)[1].replace('@js($min)',"'07:13'").replace('@js($max)',"'23:47'");
+    const value=vm.runInNewContext('('+expression+')');value.timeValue='09:30';
+    const input={value:'8',error:'',setCustomValidity(message){this.error=message},reportValidity(){}};
+    value.commitTimePart(input,'hour');assert.equal(value.timeValue,'08:30');assert.equal(input.value,'08');
+    input.value='5';value.commitTimePart(input,'minute');assert.equal(value.timeValue,'08:05');
+    input.value='60';value.commitTimePart(input,'minute');assert.notEqual(input.error,'');assert.equal(value.timeValue,'08:05');
+    input.value='abc';value.commitTimePart(input,'hour');assert.notEqual(input.error,'');
+    assert.ok(template.includes('@focus="$el.select()"'));assert.ok(template.includes('@click="$el.select()"'));
 });
 test('searchable dropdown filters names and minute entries stay in numeric order',()=>{
     const template=readFileSync(new URL('../../resources/views/components/manajemen-praktikum/ui/ta-select.blade.php',import.meta.url),'utf8');

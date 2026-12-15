@@ -9,7 +9,7 @@
             <div><strong style="font-size:13px;color:#353849;">Notifikasi</strong><p style="font-size:11px;color:#666D80;margin-top:2px;">Aktivitas terkini</p></div>
             <button type="button" x-show="items.some(i=>i.unread)" :disabled="loading" style="border:0;background:none;color:#0B266E;font-size:12px;font-weight:600;cursor:pointer;" @click="loading=true;error=false;fetch($el.closest('[x-data]').dataset.readUrl,{method:'POST',headers:{'X-CSRF-TOKEN':@js(csrf_token()),Accept:'application/json'}}).then(r=>{if(!r.ok)throw new Error();items.forEach(i=>i.unread=false);$el.closest('[x-data]').querySelector('.mp-notification-badge')?.remove();}).catch(()=>error=true).finally(()=>loading=false)">Tandai semua dibaca</button>
         </header>
-        <div style="max-height:min(420px,65vh);overflow:auto;overscroll-behavior:contain;">
+        <div class="mp-notification-list" style="max-height:min(420px,65vh);overflow:auto;overscroll-behavior:contain;">
             <p x-show="loading" class="mp-notification-state">Memuat notifikasi...</p>
             <p x-show="!loading && error" class="mp-notification-state">Notifikasi belum dapat dimuat. Tutup dan coba lagi.</p>
             <p x-show="!loading && !error && !items.length" class="mp-notification-state">Belum ada notifikasi terbaru.</p>

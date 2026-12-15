@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Dashboard Asisten">
+<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" contentClass="mp-assistant-dashboard-page" pageTitle="Dashboard Asisten">
 
     @php
         /** @var \Modules\EOffice\Models\AsistenPraktikum $asprak */
@@ -14,9 +14,9 @@
 
     {{-- Page Header --}}
     <x-slot name="header">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+        <div class="mp-assistant-dashboard-header" style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
             <div>
-                <div style="display:flex; align-items:center; gap:8px; margin-bottom:3px;">
+                <div style="display:flex; align-items:center; gap:8px; margin-block-end:3px;">
                     <h1
                         style="font-size:22px; font-weight:700; color:var(--c-fg, #0D0D12); letter-spacing:-0.02em; line-height:1.2; margin:0;">
                         Dashboard Asisten</h1>
@@ -25,9 +25,9 @@
                 </div>
                 <p style="font-size:12px; color:var(--c-fg-muted, #666D80); margin:0;">
                     Halo, <span style="color:var(--c-fg, #0D0D12); font-weight:600;">{{ $firstName }}</span>
-                    <span style="margin-left:4px; color:var(--c-fg-placeholder, #A4ABB8);">·</span>
+                    <span style="margin-inline-start:4px; color:var(--c-fg-placeholder, #A4ABB8);">·</span>
                     <span
-                        style="margin-left:4px; color:var(--c-fg-muted, #666D80);">{{ now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
+                        style="margin-inline-start:4px; color:var(--c-fg-muted, #666D80);">{{ now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
                         · {{ $semesterLabel }}</span>
                 </p>
             </div>
@@ -70,8 +70,8 @@
 
 
     @if(!isset($asprak) || !$asprak)
-        <div class="mp-alert warning flex-shrink-0">
-            <div style="font-size:13px;font-weight:600;margin-bottom:4px;">Status asisten praktikum Anda belum aktif.</div>
+        <div class="mp-alert warning shrink-0">
+            <div style="font-size:13px;font-weight:600;margin-block-end:4px;">Status asisten praktikum Anda belum aktif.</div>
             <div style="font-size:12px;">Hubungi koordinator untuk mengaktifkan akun asisten praktikum Anda.</div>
         </div>
     @else
@@ -83,7 +83,7 @@
         <div class="mp-stats-grid cols-4">
             <div class="mp-stat"
                 style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                     <div class="mp-stat-icon navy">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -99,7 +99,7 @@
 
             <div class="mp-stat"
                 style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                     <div class="mp-stat-icon sky">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -116,7 +116,7 @@
 
             <div class="mp-stat"
                 style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                     <div class="mp-stat-icon green">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -136,7 +136,7 @@
 
             <div class="mp-stat"
                 style="border:1px solid var(--c-border, #DFE1E7); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.04);">
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-block-end:12px;">
                     <div class="mp-stat-icon yellow">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -157,31 +157,31 @@
         {{-- Section: Modul Diampu Header Removed --}}
 
         @if(!isset($modulDiampu) || $modulDiampu->isEmpty())
-            <div class="mp-card flex-shrink-0"
-                style="background:#fff; border:1px solid var(--c-border, #DFE1E7); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04); margin-bottom:24px;">
+            <div class="mp-card shrink-0"
+                style="background:#fff; border:1px solid var(--c-border, #DFE1E7); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04); margin-block-end:24px;">
                 <div style="padding:40px;text-align:center;">
                     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#A4ABB8" stroke-width="1.5"
                         stroke-linecap="round" style="margin:0 auto 12px;display:block;">
                         <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
                     </svg>
                     <div style="font-size:13px;font-weight:500;color:#666D80;">Belum ada modul yang diampu.</div>
-                    <div style="font-size:12px;color:#808897;margin-top:4px;">Hubungi koordinator untuk pendistribusian modul.
+                    <div style="font-size:12px;color:#808897;margin-block-start:4px;">Hubungi koordinator untuk pendistribusian modul.
                     </div>
                 </div>
             </div>
         @else
-            <div style="display:flex; flex-direction:column; margin-bottom:24px;">
+            <div style="display:flex; flex-direction:column; margin-block-end:24px;">
                 @php
-                    $cbCheck = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="flex-shrink:0; margin-right:8px;"><rect width="18" height="18" rx="4" fill="#293C79" /><path d="M12.5 6L7 11.5L5 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
-                    $cbUncheck = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="flex-shrink:0; margin-right:8px;"><rect x="1" y="1" width="16" height="16" rx="4" stroke="#DFE1E7" stroke-width="2" fill="white" /></svg>';
+                    $cbCheck = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="flex-shrink:0; margin-inline-end:8px;"><rect width="18" height="18" rx="4" fill="#293C79" /><path d="M12.5 6L7 11.5L5 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+                    $cbUncheck = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="flex-shrink:0; margin-inline-end:8px;"><rect x="1" y="1" width="16" height="16" rx="4" stroke="#DFE1E7" stroke-width="2" fill="white" /></svg>';
                 @endphp
                 @foreach($modulDiampu as $m)
                     <div
-                        style="border:1px solid #DFE1E7; background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04); margin-bottom: 24px;">
+                        style="border:1px solid #DFE1E7; background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04); margin-block-end: 24px;">
 
                         {{-- Optional: Modul Title --}}
-                        <div style="padding:12px 16px; border-bottom:1px solid #DFE1E7;">
-                            <div style="font-weight:700; font-size:16px; color:#0D0D12; margin-bottom: 2px;">
+                        <div style="padding:12px 16px; border-block-end:1px solid #DFE1E7;">
+                            <div style="font-weight:700; font-size:16px; color:#0D0D12; margin-block-end: 2px;">
                                 {{ $m->nama ?? 'Modul' }}
                             </div>
                             <div style="font-size:12px; color:#374151;">
@@ -190,23 +190,23 @@
                             </div>
                         </div>
 
-                        <div style="display:grid; grid-template-columns: repeat(3, 1fr);">
+                        <div class="mp-assistant-module-progress" style="display:grid; grid-template-columns: repeat(3, 1fr);">
 
                             {{-- Column 1: Modul --}}
-                            <div style="padding:16px; border-right:1px solid #DFE1E7;">
-                                <div style="font-size:14px; font-weight:700; margin-bottom:16px; color:#0D0D12;">Modul</div>
+                            <div style="padding:16px; border-inline-end:1px solid #DFE1E7;">
+                                <div style="font-size:14px; font-weight:700; margin-block-end:16px; color:#0D0D12;">Modul</div>
                                 @php
                                     $modulUnggah = $m->materi && $m->materi->count() > 0;
                                 @endphp
                                 <div style="display:flex; align-items:center;">
                                     {!! $modulUnggah ? $cbCheck : $cbUncheck !!}
-                                    <span style="font-size:13px; color:#353849;">Modul Unggah</span>
+                                    <span style="font-size:13px; color:#353849;">Unggah Modul</span>
                                 </div>
                             </div>
 
                             {{-- Column 2: Tugas --}}
-                            <div style="padding:16px; border-right:1px solid #DFE1E7;">
-                                <div style="font-size:14px; font-weight:700; margin-bottom:16px; color:#0D0D12;">Tugas</div>
+                            <div style="padding:16px; border-inline-end:1px solid #DFE1E7;">
+                                <div style="font-size:14px; font-weight:700; margin-block-end:16px; color:#0D0D12;">Tugas</div>
                                 @php
                                     $tp = $m->tugas->firstWhere('jenis_tugas', 'tugas_pendahuluan');
                                     $laporan = $m->tugas->firstWhere('jenis_tugas', 'laporan');
@@ -235,7 +235,7 @@
 
                             {{-- Column 3: Beri Nilai --}}
                             <div style="padding:16px;">
-                                <div style="font-size:14px; font-weight:700; margin-bottom:16px; color:#0D0D12;">Beri Nilai
+                                <div style="font-size:14px; font-weight:700; margin-block-end:16px; color:#0D0D12;">Beri Nilai
                                 </div>
                                 @php
                                     $isDinilai = function ($t) {

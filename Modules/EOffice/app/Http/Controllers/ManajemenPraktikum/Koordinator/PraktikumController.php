@@ -3,24 +3,29 @@
 namespace Modules\EOffice\Http\Controllers\ManajemenPraktikum\Koordinator;
 
 use Illuminate\Routing\Controller;
+use Illuminate\Http\Request;
 use Modules\EOffice\Models\Praktikum;
 use Modules\EOffice\Models\Pengumuman;
+
+use Modules\EOffice\Services\ManajemenPraktikum\PracticumListQuery;
 
 class PraktikumController extends Controller
 {
     /**
      * Menampilkan daftar semua praktikum yang dikoordinasikan.
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
 
-        $praktikums = Praktikum::with(['dosens', 'modul', 'asistenPraktikum'])
+        $query = Praktikum::with(['dosens', 'modul', 'asistenPraktikum'])
             ->where('koor_id', $user->id)
             ->withCount(['daftarPraktikan', 'modul', 'asprakPraktikum'])
+;
+        $praktikums = PracticumListQuery::apply($query, $request, false)
             ->orderByDesc('status') // 'aktif' di atas
             ->orderByDesc('created_at')
-            ->get();
+            ->orderBy('id')->paginate(PracticumListQuery::perPage($request))->withQueryString();
 
         $currentYear = now()->year;
         $currentSemester = now()->month <= 6 ? 'Genap' : 'Ganjil';

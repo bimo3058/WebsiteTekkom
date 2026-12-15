@@ -2,7 +2,7 @@
 
 <div class="mp-page-header">
     <div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-block-end:4px;">
             <h1 class="mp-page-title">Periode Pendaftaran Praktikan</h1>
             <span class="mp-badge info sm"><span class="dot"></span>Admin</span>
         </div>
@@ -11,14 +11,14 @@
 </div>
 
 @if(session('success'))
-<div class="mp-alert success flex-shrink-0" style="margin-bottom:16px;">{{ session('success') }}</div>
+<div class="mp-alert success shrink-0" style="margin-block-end:16px;">{{ session('success') }}</div>
 @endif
 @if(session('error'))
-<div class="mp-alert error flex-shrink-0" style="margin-bottom:16px;">{{ session('error') }}</div>
+<div class="mp-alert error shrink-0" style="margin-block-end:16px;">{{ session('error') }}</div>
 @endif
 @if($errors->any())
-<div class="mp-alert error flex-shrink-0" style="margin-bottom:16px;">
-    <ul style="margin:0;padding-left:18px;">
+<div class="mp-alert error shrink-0" style="margin-block-end:16px;">
+    <ul style="margin:0;padding-inline-start:18px;">
         @foreach($errors->all() as $error)
         <li>{{ $error }}</li>
         @endforeach
@@ -32,7 +32,7 @@
     <span class="sec-rule"></span>
 </div>
 
-<div class="mp-card flex-shrink-0">
+<div class="mp-card shrink-0">
     <div class="mp-card-header">
         <span class="mp-card-title">Praktikum Aktif</span>
     </div>
@@ -52,7 +52,7 @@
                     ];
                 })->values()->all();
             @endphp
-            <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:4px;">Mata Kuliah / Praktikum</label>
+            <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:4px;">Mata Kuliah / Praktikum</label>
             <x-eoffice::manajemen-praktikum.ui.select
                 name="praktikum_id"
                 :options="$praktikumOptions"
@@ -64,8 +64,8 @@
         </form>
 
         @if($praktikumDipilih)
-        <div style="display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 16px;border-radius:10px;background:#EEF2FF;flex-wrap:wrap;">
-            <div style="flex:1;min-width:220px;font-size:13px;font-weight:600;color:#0D0D12;">{{ $praktikumDipilih->nama }}</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-block-start:16px;padding:12px 16px;border-radius:10px;background:#EEF2FF;flex-wrap:wrap;">
+            <div style="flex:1;min-inline-size:220px;font-size:13px;font-weight:600;color:#0D0D12;">{{ $praktikumDipilih->nama }}</div>
             @if($praktikumDipilih->matkul)
             <span style="font-size:11px;color:#666D80;">{{ $praktikumDipilih->matkul->kode }} · {{ $praktikumDipilih->matkul->nama }}</span>
             @endif
@@ -79,55 +79,55 @@
 @if($praktikumDipilih)
 @php $periodeAktif = $periodeList->firstWhere('is_aktif', true); @endphp
 
-<div class="sec-head" style="margin-top:24px;">
+<div class="sec-head" style="margin-block-start:24px;">
     <span class="sec-bar"></span>
     <span class="sec-title">Buka Pendaftaran Praktikan</span>
     <span class="sec-rule"></span>
 </div>
 
-<div class="mp-card flex-shrink-0">
+<div class="mp-card shrink-0">
     <div class="mp-card-header">
         <span class="mp-card-title">{{ $praktikumDipilih->nama }}</span>
     </div>
     <div style="padding:24px;">
         @if($periodeAktif && $periodeAktif->isSedangBuka())
-        <div class="mp-alert success" style="margin-bottom:16px;">
+        <div class="mp-alert success" style="margin-block-end:16px;">
             <div style="font-weight:600;">Pendaftaran sedang dibuka</div>
-            <div style="font-size:12px;margin-top:4px;">
+            <div style="font-size:12px;margin-block-start:4px;">
                 {{ $periodeAktif->nama }}
                 @if($periodeAktif->ditutup_pada)
                 · ditutup {{ $periodeAktif->ditutup_pada->locale('id')->isoFormat('D MMM YYYY, HH:mm') }}
                 @endif
             </div>
-            <form method="POST" action="{{ route('eoffice.manprak.admin.periode-praktikan.tutup', $periodeAktif->id) }}" style="margin-top:12px;" onsubmit="return confirm('Tutup periode pendaftaran praktikan sekarang?')">
+            <form method="POST" action="{{ route('eoffice.manprak.admin.periode-praktikan.tutup', $periodeAktif->id) }}" style="margin-block-start:12px;" onsubmit="return confirm('Tutup periode pendaftaran praktikan sekarang?')">
                 @csrf
                 <button type="submit" class="mp-btn error sm">Tutup Periode</button>
             </form>
         </div>
         @elseif($periodeAktif)
-        <div class="mp-alert warning" style="margin-bottom:16px;">Periode sudah dijadwalkan dan akan dibuka pada {{ $periodeAktif->dibuka_pada?->locale('id')->isoFormat('D MMM YYYY, HH:mm') ?? 'sekarang' }}.</div>
+        <div class="mp-alert warning" style="margin-block-end:16px;">Periode sudah dijadwalkan dan akan dibuka pada {{ $periodeAktif->dibuka_pada?->locale('id')->isoFormat('D MMM YYYY, HH:mm') ?? 'sekarang' }}.</div>
         @endif
 
         <form method="POST" action="{{ route('eoffice.manprak.admin.periode-praktikan.store') }}">
             @csrf
             <input type="hidden" name="praktikum_id" value="{{ $praktikumDipilih->id }}">
-            <div class="mp-form-grid" style="margin-bottom:16px;">
+            <div class="mp-form-grid" style="margin-block-end:16px;">
                 <div>
-                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:4px;">Nama Periode <span style="font-weight:400;color:#666D80;">(opsional)</span></label>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:4px;">Nama Periode <span style="font-weight:400;color:#666D80;">(opsional)</span></label>
                     <input type="text" name="nama" class="mp-input w-full" value="{{ old('nama') }}" placeholder="Pendaftaran Praktikan Semester Ganjil">
                 </div>
                 <div style="font-size:12px;color:#666D80;padding:10px;background:#F6F8FA;border-radius:8px;align-self:end;">
                     Membuka periode baru otomatis menutup periode praktikan sebelumnya untuk mata kuliah ini.
                 </div>
             </div>
-            <div class="mp-form-grid" style="margin-bottom:20px;">
+            <div class="mp-form-grid" style="margin-block-end:20px;">
                 <div>
-                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:4px;">Dibuka Pada</label>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:4px;">Dibuka Pada</label>
                     <input type="datetime-local" name="dibuka_pada" class="mp-input w-full" value="{{ old('dibuka_pada', now()->format('Y-m-d\TH:i')) }}">
-                    <p style="font-size:11px;color:#666D80;margin-top:4px;">Kosongkan untuk langsung dibuka.</p>
+                    <p style="font-size:11px;color:#666D80;margin-block-start:4px;">Kosongkan untuk langsung dibuka.</p>
                 </div>
                 <div>
-                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-bottom:4px;">Ditutup Pada <span style="color:#DF1C41;">*</span></label>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#353849;margin-block-end:4px;">Ditutup Pada <span style="color:#DF1C41;">*</span></label>
                     <input type="datetime-local" name="ditutup_pada" class="mp-input w-full" value="{{ old('ditutup_pada') }}" required>
                 </div>
             </div>
@@ -137,12 +137,12 @@
 </div>
 
 @if($periodeList->isNotEmpty())
-<div class="sec-head" style="margin-top:24px;">
+<div class="sec-head" style="margin-block-start:24px;">
     <span class="sec-bar"></span>
     <span class="sec-title">Riwayat Periode</span>
     <span class="sec-rule"></span>
 </div>
-<div class="mp-card flex-shrink-0">
+<div class="mp-card shrink-0">
     <div class="overflow-x-auto">
         <table class="mp-table">
             <thead><tr><th>Nama</th><th>Dibuka</th><th>Ditutup</th><th>Status</th><th>Aksi</th></tr></thead>

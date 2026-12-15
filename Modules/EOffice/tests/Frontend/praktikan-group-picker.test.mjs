@@ -35,7 +35,7 @@ test('removed members are searchable again', () => {
     p.selectedMembers = p.selectedMembers.filter(id => id !== '299');
     p.searchQuery = 'NIM299';
     assert.equal(p.availableSections[0].items[0].id, '299');
-    assert.ok(source.includes('max-height:216px'));
+    assert.ok(source.includes('max-block-size:216px'));
     assert.ok(!source.includes('BELUM MEMILIKI KELOMPOK'));
 });
 

@@ -1,14 +1,14 @@
 @php
     $pageTitle = ($praktikum->nama ?? 'Praktikum') . ' / Modul';
 @endphp
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" :pageTitle="$pageTitle">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-lms-page" :breadcrumbPraktikum="$praktikum ?? null" :pageTitle="$pageTitle">
     <style>
 </style>
     <div x-data="modulManager()">
 
         {{-- Flash Messages --}}
         @if(session('success'))
-            <div class="mp-flash mp-flash-success flex-shrink-0 mb-[16px]">
+            <div class="mp-flash mp-flash-success shrink-0 mb-4">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                     stroke-linecap="round">
                     <polyline points="20 6 9 17 4 12" />
@@ -17,7 +17,7 @@
             </div>
         @endif
         @if(session('error'))
-            <div class="mp-flash mp-flash-error flex-shrink-0 mb-[16px]">
+            <div class="mp-flash mp-flash-error shrink-0 mb-4">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                     stroke-linecap="round">
                     <circle cx="12" cy="12" r="10" />
@@ -33,7 +33,7 @@
         @endif
 
         @if($praktikumList->isEmpty())
-            <div class="mp-alert warning flex-shrink-0">Anda belum terdaftar sebagai asisten praktikum di praktikum manapun.
+            <div class="mp-alert warning shrink-0">Anda belum terdaftar sebagai asisten praktikum di praktikum manapun.
                 Hubungi koordinator untuk aktivasi.</div>
         @else
 
@@ -41,17 +41,17 @@
             <div style="display:flex; flex-direction:column; gap:24px;">
                 @forelse($moduls as $modul)
                     @php $isMine = $assignedModulIds->contains($modul->id); @endphp
-                    <div x-data="{ modulOpen: false }"
-                        style="border: 1px solid var(--c-border); border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); background:#fff; overflow: hidden; @if(!$isMine) opacity:0.8; @endif">
+                    <div class="{{ $isMine ? '' : 'opacity-80' }}" x-data="{ modulOpen: false }"
+                        style="border: 1px solid var(--c-border); border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); background:#fff; overflow: hidden;">
 
                         {{-- Header Modul --}}
-                        <div @click="modulOpen = !modulOpen" style="display:flex; justify-content:space-between; align-items:center; padding: 16px 24px; cursor: pointer; transition: background 0.15s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
-                            <div style="flex:1; min-width:0; display:flex; align-items: center; justify-content: space-between;">
+                        <div role="button" tabindex="0" :aria-expanded="modulOpen.toString()" @keydown.enter="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @keydown.space="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @click="modulOpen = !modulOpen" style="display:flex; justify-content:space-between; align-items:center; padding: 16px 24px; cursor: pointer; transition: background 0.15s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
+                            <div style="flex:1; min-inline-size:0; display:flex; align-items: center; justify-content: space-between;">
                                 <div>
                                 <div style="font-size:16px; font-weight:700; color:#111827; margin:0 0 4px 0;">
                                     {{ $modul->nama }}
                                 </div>
-                                <div style="font-size:13px; color:#666D80; font-weight:400; margin-bottom:4px;">
+                                <div style="font-size:13px; color:#666D80; font-weight:400; margin-block-end:4px;">
                                     Asisten:
                                     @forelse($modul->modulAsprak as $ma)
                                         <span>{{ $ma->asprak?->user?->name ?? '—' }}</span>@if(!$loop->last), @endif
@@ -67,7 +67,7 @@
                                 @endphp
 
                                 @if($sudahAdaInteraksi)
-                                    <div style="font-size:12px; color:#6B7280; font-weight:400; margin-top:4px;">
+                                    <div style="font-size:12px; color:#6B7280; font-weight:400; margin-block-start:4px;">
                                         {{ \Carbon\Carbon::parse($baseTime)->locale('id')->translatedFormat('d M Y, H:i') }}
                                         @if($modul->updated_at->timestamp - $baseTime->timestamp > 3)
                                             <span style="font-style:italic;">(Diedit
@@ -85,7 +85,7 @@
                                         @click.stop="openEditModal($el.dataset.modulId, $el.dataset.modulNama, $el.dataset.modulDeskripsi, {{ json_encode($modul->materi->map(function ($m) {
                                 return ['id' => $m->id, 'name' => $m->judul ?? basename($m->file_path ?? 'File'), 'url' => app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($m->file_path, 'eoffice', $m->judul ?? basename($m->file_path))]; })) }})"
                                         title="Edit Modul"
-                                        style="background:transparent; border:none; padding:4px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:opacity 0.2s; flex-shrink:0; margin-left:12px; outline:none;"
+                                        style="background:transparent; border:none; padding:4px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:opacity 0.2s; flex-shrink:0; margin-inline-start:12px; outline:none;"
                                         onmouseover="this.style.opacity='0.7'" onmouseout="this.style.opacity='1'">
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#293C79" stroke-width="1.5"
                                             stroke-linecap="round" stroke-linejoin="round">
@@ -93,7 +93,7 @@
                                         </svg>
                                     </button>
                                 @endif
-                                <div style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; color: #666D80;">
+                                <div style="display: flex; align-items: center; justify-content: center; inline-size: 28px; block-size: 28px; border-radius: 6px; color: #666D80;">
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :style="modulOpen ? 'transform: rotate(180deg); transition: transform 0.2s;' : 'transform: rotate(0deg); transition: transform 0.2s;'">
                                         <polyline points="6 9 12 15 18 9"></polyline>
                                     </svg>
@@ -103,20 +103,20 @@
 
                         {{-- Expanded Content --}}
                         <x-eoffice::manajemen-praktikum.ui.grade-accordion state="modulOpen">
-                            <div style="padding: 20px 24px 24px 24px; background: #fff; border-top: 1px solid var(--c-border);">
+                            <div style="padding: 20px 24px 24px 24px; background: #fff; border-block-start: 1px solid var(--c-border);">
                                 @if($modul->materi->isEmpty())
                                     <div style="font-size: 14px; color: #6B7280; font-style: italic;">Modul belum diunggah</div>
                                 @else
                                     {{-- Deskripsi --}}
                                     @if($modul->deskripsi)
-                                        <div style="font-size: 14px; color: #374151; margin-bottom: 20px; line-height: 1.5; text-align: left; margin-left: 0;">{!! nl2br(e(trim($modul->deskripsi))) !!}</div>
+                                        <div style="font-size: 14px; color: #374151; margin-block-end: 20px; line-height: 1.5; text-align:start; margin-inline-start: 0;">{!! nl2br(e(trim($modul->deskripsi))) !!}</div>
                                     @endif
 
                                     <div style="display:flex; gap:16px; flex-wrap:wrap;">
                                         @foreach($modul->materi as $materi)
                                             <a rel="noopener noreferrer" href="{{ $materi->file_path ? app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($materi->file_path, 'eoffice', ($materi->judul ?? basename($materi->file_path))) : '#' }}"
                                                 target="_blank"
-                                                style="display:flex; flex-direction:column; width:140px; height:140px; border:1px solid #DFE1E7; border-radius:8px; overflow:hidden; text-decoration:none; background:#fff; transition:transform 0.15s, box-shadow 0.15s;"
+                                                style="display:flex; flex-direction:column; inline-size:140px; block-size:140px; border:1px solid #DFE1E7; border-radius:8px; overflow:hidden; text-decoration:none; background:#fff; transition:transform 0.15s, box-shadow 0.15s;"
                                                 onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.05)';"
                                                 onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none';">
 
@@ -131,7 +131,7 @@
 
                                                 {{-- Bottom Name Area --}}
                                                 <div style="background:#0B266E; padding:12px 14px; display:flex; align-items:center;">
-                                                    <span style="color:#FFF; font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%;"
+                                                    <span style="color:#FFF; font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; inline-size:100%;"
                                                         title="{{ $materi->judul ?? basename($materi->file_path ?? 'File') }}">
                                                         {{ $materi->judul ?? basename($materi->file_path ?? 'File') }}
                                                     </span>
@@ -145,10 +145,10 @@
                     </div>
                 @empty
                     <div
-                        style="min-height:180px;display:flex;align-items:center;justify-content:center;border:1px dashed #DFE1E7;border-radius:12px;">
+                        style="min-block-size:180px;display:flex;align-items:center;justify-content:center;border:1px dashed #DFE1E7;border-radius:12px;">
                         <div style="padding:36px;text-align:center;">
                             <x-eoffice::manajemen-praktikum.ui.empty-icon name="book" />
-                            <div style="font-size:14px;font-weight:600;color:#111827;margin-bottom:4px;">Belum Ada Modul</div>
+                            <div style="font-size:14px;font-weight:600;color:#111827;margin-block-end:4px;">Belum Ada Modul</div>
                             <div style="font-size:12px;color:#6B7280;">Belum ada modul yang di-assign ke Anda.</div>
                         </div>
                     </div>
@@ -164,7 +164,7 @@
                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 transition-all duration-300"
                 x-cloak>
 
-                <div class="relative bg-white rounded-xl shadow-2xl w-[600px] max-w-[90%] max-h-[90vh] overflow-y-auto"
+                <div class="relative bg-white rounded-xl shadow-2xl w-150 max-w-[90%] max-h-[90vh] overflow-y-auto"
                     style="border:1px solid #E5E7EB;" @click.away="editModal.open = false" x-show="editModal.open"
                     x-transition:enter="transition ease-out duration-300"
                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
@@ -174,7 +174,7 @@
                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
 
                     <div
-                        style="padding:20px 24px; border-bottom:1px solid #E5E7EB; display:flex; justify-content:space-between; align-items:center;">
+                        style="padding:20px 24px; border-block-end:1px solid #E5E7EB; display:flex; justify-content:space-between; align-items:center;">
                         <h2 style="font-size:18px; font-weight:700; color:#111827; margin:0;">Edit Modul</h2>
                     </div>
 
@@ -188,11 +188,11 @@
 
                             <div>
                                 <label
-                                    style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#374151;">
+                                    style="display:block; font-size:13px; font-weight:600; margin-block-end:6px; color:#374151;">
                                     Nama Modul <span style="color:#DF1C41;">*</span>
                                 </label>
                                 <select name="nama_display" disabled
-                                    style="width:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827; background:#F9FAFB; appearance:none; background-image:url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%236B7280%22 stroke-width=%222%22><polyline points=%226 9 12 15 18 9%22/></svg>'); background-repeat:no-repeat; background-position:right 12px center; background-size:16px; cursor:not-allowed;">
+                                    style="inline-size:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827; background:#F9FAFB; appearance:none; background-image:url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%236B7280%22 stroke-width=%222%22><polyline points=%226 9 12 15 18 9%22/></svg>'); background-repeat:no-repeat; background-position:right 12px center; background-size:16px; cursor:not-allowed;">
                                     @foreach($moduls as $modul)
                                         @if($assignedModulIds->contains($modul->id))
                                             <option value="{{ $modul->id }}">{{ $modul->nama }}</option>
@@ -205,25 +205,25 @@
                             {{-- Deskripsi --}}
                             <div>
                                 <label
-                                    style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#374151;">
+                                    style="display:block; font-size:13px; font-weight:600; margin-block-end:6px; color:#374151;">
                                     Deskripsi <span style="font-weight:400; color:#9CA3AF;">(Opsional, maks. 500
                                         karakter)</span>
                                 </label>
                                 <textarea name="deskripsi" rows="3" maxlength="500" placeholder="Deskripsi singkat..."
                                     x-model="editModal.deskripsi"
-                                    style="width:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827; resize:vertical; min-height:80px; max-height:120px; box-sizing:border-box;"></textarea>
+                                    style="inline-size:100%; padding:10px 14px; border:1px solid #D1D5DB; border-radius:8px; font-size:14px; color:#111827; resize:vertical; min-block-size:80px; max-block-size:120px; box-sizing:border-box;"></textarea>
                             </div>
 
                             {{-- Lampiran Berkas --}}
                             <div>
                                 <label
-                                    style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#374151;">
+                                    style="display:block; font-size:13px; font-weight:600; margin-block-end:6px; color:#374151;">
                                     Berkas Lampiran <span style="color:#DF1C41;">*</span>
                                 </label>
 
-                                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
+                                <div style="display:flex;flex-direction:column;gap:8px;margin-block-end:8px;">
                                     <button type="button" @click="$refs.fileInputEdit.click()"
-                                        style="width: 100%; border: 1px dashed var(--c-border); border-radius: 8px; padding: 14px; background: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; color: #293C79; cursor: pointer; transition: background 0.15s;"
+                                        style="inline-size: 100%; border: 1px dashed var(--c-border); border-radius: 8px; padding: 14px; background: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; color: #293C79; cursor: pointer; transition: background 0.15s;"
                                         onmouseover="this.style.background='#F6F8FA'"
                                         onmouseout="this.style.background='#fff'">
                                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -234,7 +234,7 @@
                                         Tambah Berkas
                                     </button>
                                     <div
-                                        style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#9CA3AF;">
+                                        class="mp-attachment-limit-note" style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#9CA3AF;">
                                         <span x-text="'Batas akumulasi maksimal lampiran adalah 3 file per tugas.'"></span>
                                         <span>Maks. 5MB per file</span>
                                     </div>
@@ -248,7 +248,7 @@
                                 <div style="display:flex;flex-direction:column;gap:6px;">
                                     <template x-for="(file, index) in editFiles" :key="index">
                                         <div
-                                            style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid var(--c-border); border-radius: 6px; background: #F9FAFB; margin-bottom: 5px;">
+                                            style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid var(--c-border); border-radius: 6px; background: #F9FAFB; margin-block-end: 5px;">
                                             <div
                                                 style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #111827;">
                                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280"
@@ -258,7 +258,7 @@
                                                     <polyline points="13 2 13 9 20 9"></polyline>
                                                 </svg>
                                                 <span x-text="file.name"
-                                                    style="max-width:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+                                                    style="max-inline-size:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
                                             </div>
                                             <button type="button" @click="removeFile(index, 'edit')" title="Hapus"
                                                 style="color:#DF1C41; background:none; border:none; cursor:pointer; outline:none;" class="mp-delete-button" aria-label="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
@@ -268,14 +268,14 @@
 
                                 {{-- Existing Files Preview --}}
                                 <template x-if="editModal.existingFiles.filter(f => !f.deleted).length > 0">
-                                    <div style="margin-top:10px;">
-                                        <div style="font-size:13px; font-weight:600; color:#374151; margin-bottom:6px;">
+                                    <div style="margin-block-start:10px;">
+                                        <div style="font-size:13px; font-weight:600; color:#374151; margin-block-end:6px;">
                                             Berkas Saat Ini:</div>
                                         <div style="display:flex;flex-direction:column;gap:6px;">
                                             <template x-for="(file, index) in editModal.existingFiles" :key="index">
                                                 <div x-show="!file.deleted">
                                                     <div
-                                                        style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid var(--c-border); border-radius: 6px; background: #F9FAFB; margin-bottom: 5px;">
+                                                        style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid var(--c-border); border-radius: 6px; background: #F9FAFB; margin-block-end: 5px;">
                                                         <div
                                                             style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #111827;">
                                                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -287,7 +287,7 @@
                                                                 <polyline points="13 2 13 9 20 9"></polyline>
                                                             </svg>
                                                             <a :href="file.url" target="_blank"
-                                                                style="font-size:13px;color:#293C79;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;"
+                                                                style="font-size:13px;color:#293C79;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-inline-size:0;"
                                                                 x-text="file.name"></a>
                                                         </div>
                                                         <button type="button" @click="removeExistingFile(index)"
@@ -305,7 +305,7 @@
                                 </template>
                             </div>
 
-                            <div class="mp-modal-footer mp-modal-footer-bleed" style="display:flex;justify-content:flex-end; gap:12px; margin-top:8px;">
+                            <div class="mp-modal-footer mp-modal-footer-bleed" style="display:flex;justify-content:flex-end; gap:12px; margin-block-start:8px;">
                                 <button type="button" @click="editModal.open = false" class="mp-btn secondary md" style="color:#353849;">Batal</button>
                                 <button type="submit" class="mp-btn primary md" style="background:#0B266E;color:#FFFFFF;">Simpan</button>
                             </div>

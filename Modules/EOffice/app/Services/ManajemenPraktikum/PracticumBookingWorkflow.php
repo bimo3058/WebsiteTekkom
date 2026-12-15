@@ -48,11 +48,11 @@ class PracticumBookingWorkflow
         return DB::transaction(function()use($id,$version,$data){
             $package=Package::lockForUpdate()->find($id);
             if(($package?->kind??'new')==='new' && !empty($data['plans'])){
-                $ids=array_unique(array_column($data['plans'],'praktikum_id'));$practicums=Praktikum::whereIn('id',$ids)->get();$periods=Period::all();$resolved=[];
+                $ids=array_unique(array_column($data['plans'],'praktikum_id'));$practicums=Praktikum::whereIn('id',$ids)->get();$periods=Period::orderBy('id')->lockForUpdate()->get();$resolved=[];
                 $this->check($practicums->count()===count($ids),'Praktikum tidak ditemukan. Muat ulang daftar praktikum aktif.');
                 foreach($practicums as $practicum){
                     $this->check((bool)$practicum->is_active,$practicum->nama.': hanya praktikum aktif yang dapat ditambahkan.');
-                    $period=$periods->first(fn($p)=>(string)$p->tahun_ajaran===(string)$practicum->getRawOriginal('tahun_ajaran') && strcasecmp($p->semester,$practicum->semester)===0);
+                    $period=$periods->first(fn($p)=>trim((string)$p->tahun_ajaran)===trim((string)$practicum->getRawOriginal('tahun_ajaran')) && strcasecmp(trim($p->semester),trim($practicum->semester))===0);
                     $this->check($period!==null,$practicum->nama.': pengaturan jadwal belum lengkap. Admin Praktikum perlu melengkapi batas pelaksanaan semester.');$resolved[$period->id]=true;
                 }
                 $data['period_id']=array_key_first($resolved);
@@ -117,7 +117,16 @@ class PracticumBookingWorkflow
     {
         $package->setRelation('period',$package->period()->firstOrFail());
         $rows=$this->rows($package);$errors=$package->plan['generation_errors']??[];
-        if(!$rows)$errors[]='Rancangan belum memiliki pertemuan. Lengkapi rancangan.';
+        if(!$rows && $package->kind==='new' && !empty($package->plan['plans'])){
+            $generated=$this->planner->generate($package->period,$package->plan['plans'],$package->plan['overrides']??[],$package->plan['excluded_meetings']??[]);
+            $errors=array_merge($errors,$generated['errors']);
+            if($generated['meetings']){
+                $preview=$this->planner->inspect($package->period,$generated['meetings'],[],$package->id,false,$approval);
+                $errors=array_merge($errors,$preview['errors']);
+                if(!$errors)$errors[]='Pertemuan hasil rancangan belum tersimpan. Simpan ulang rancangan sebelum mengirim pengajuan.';
+            }
+        }
+        if(!$rows && !$errors)$errors[]='Belum ada pertemuan dalam rancangan. Pilih slot pada kalender, tambahkan praktikum beserta modul dan shift, lalu simpan rancangan.';
         if($package->kind!=='new')$errors[]='Reschedule ditunda sampai layanan Manajemen Ruang dikonfirmasi.';
         $inspection=$this->planner->inspect($package->period,$rows,[],$package->id,false,$approval);
         if($package->fingerprint && !hash_equals($package->fingerprint,$this->planner->fingerprint($package->period,$rows)))$errors[]='Periode, pembagian shift, modul, atau ketentuan ruang berubah. Simpan dan tinjau ulang rancangan.';

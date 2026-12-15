@@ -1,10 +1,10 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Pendaftaran Koordinator Praktikum">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-enrollment-page mp-cerc-registration-page" :breadcrumbPraktikum="$praktikum ?? null" pageTitle="Pendaftaran Koordinator Praktikum">
 
 <div class="flex flex-col gap-5 mb-2">
     {{-- Page Header --}}
-    <div class="mp-page-header" style="margin-bottom: 0;">
+    <div class="mp-page-header" style="margin-block-end: 0;">
         <div>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-block-end:4px;">
                 <h1 class="mp-page-title">Pendaftaran</h1>
             </div>
             <p class="mp-page-sub">Kelola seleksi pendaftaran Koordinator dan Asisten &bull; {{ now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }}</p>
@@ -13,6 +13,7 @@
 
     @include('eoffice::manajemen-praktikum.admin.partials.registration-tabs', ['activeRegistrationTab' => 'koor'])
 </div>
+@include('eoffice::manajemen-praktikum.admin.partials.registration-windows')
 
 <div id="daftar-pendaftaran" class="mp-card" style="font-family:'Inter Tight',system-ui,sans-serif;">
     {{-- Toolbar: Filter & Search --}}
@@ -56,29 +57,29 @@
             <x-eoffice::manajemen-praktikum.ui.select 
                 name="status"
                 :options="[
-                    ['value' => '', 'label' => 'Status Admin'],
+                    ['value' => '', 'label' => 'Status CERC'],
                     ['value' => 'pending', 'label' => 'Menunggu'],
                     ['value' => 'approved', 'label' => 'Disetujui'],
                     ['value' => 'rejected', 'label' => 'Ditolak']
                 ]"
                 :selected="request('status', '')"
-                placeholder="Status Admin"
+                placeholder="Status CERC"
                 onChange="$event.target.form.submit()"
                 minWidth="140px"
             />
-            <div class="relative flex-1 min-w-[150px]">
+            <div class="relative flex-1 min-w-37.5">
                 <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
                 <input type="text" name="search" value="{{ request('search') }}"
                        placeholder="Cari mahasiswa..."
-                       class="w-full pl-9 pr-3 py-2 text-[13px] border border-[#DFE1E7] rounded-[8px] focus:outline-none focus:border-[#0B266E]"
+                       class="w-full pl-9 pr-3 py-2 text-[13px] border border-[#DFE1E7] rounded-lg focus:outline-none focus:border-[#0B266E]"
                        oninput="doLiveSearch(this.value)"
                        onkeydown="if(event.key==='Enter') event.preventDefault()">
             </div>
             @if(request()->anyFilled(['search','status_dosen','status','praktikum_id']))
             <a href="{{ route('eoffice.manprak.'.(request()->routeIs('eoffice.manprak.cerc.*')?'cerc':'admin').'.pendaftaran-koor.index') }}"
-               class="mp-btn secondary md px-4" style="height:38px; text-decoration:none; flex-shrink: 0; display:flex; align-items:center; gap:6px;">
+               class="mp-btn secondary md px-4" style="block-size:38px; text-decoration:none; flex-shrink: 0; display:flex; align-items:center; gap:6px;">
                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                Reset
             </a>
@@ -88,7 +89,7 @@
 
     <div id="table_and_pagination">
     <div class="mp-card-body p-0 overflow-x-auto">
-        <div style="min-width: max-content;">
+        <div style="min-inline-size: max-content;">
         {{-- Header Tabel --}}
         <div class="grid gap-4 px-5 py-3 bg-[#FAFAFA] border-b border-[#DFE1E7] items-center"
              style="grid-template-columns:44px 260px 150px 280px 70px 200px 160px 120px 190px;">
@@ -99,7 +100,7 @@
             <div class="text-[11px] font-semibold text-[#666D80] tracking-[0.06em] uppercase text-center whitespace-nowrap">IPK</div>
             <div class="text-[11px] font-semibold text-[#666D80] tracking-[0.06em] uppercase whitespace-nowrap">Berkas Tambahan</div>
             <div class="text-[11px] font-semibold text-[#666D80] tracking-[0.06em] uppercase text-center whitespace-nowrap">Status Dosen</div>
-            <div class="text-[11px] font-semibold text-[#666D80] tracking-[0.06em] uppercase text-center">Status Admin</div>
+            <div class="text-[11px] font-semibold text-[#666D80] tracking-[0.06em] uppercase text-center">Status CERC</div>
             <div class="text-[11px] font-semibold text-[#666D80] tracking-[0.06em] uppercase text-center">Aksi</div>
         </div>
 
@@ -112,15 +113,15 @@
             $avColor = $avColors[crc32($p->user?->email ?? '') % count($avColors)];
         @endphp
         <div class="grid gap-4 px-5 py-4 border-b border-[#F6F8FA] hover:bg-[#FAFAFA] transition-colors items-center"
-             style="grid-template-columns:44px 260px 150px 280px 70px 200px 160px 120px 190px; min-height:76px;">
+             style="grid-template-columns:44px 260px 150px 280px 70px 200px 160px 120px 190px; min-block-size:76px;">
             {{-- No --}}
             <div class="text-[12px] font-semibold text-[#666D80]">
                 {{ $loop->iteration + ($pendaftaran->firstItem() ?? 1) - 1 }}
             </div>
 
             {{-- Mahasiswa --}}
-            <div class="flex items-center gap-[10px] pr-3">
-                <div class="mp-av {{ $avColor }} flex-shrink-0">{{ $initials }}</div>
+            <div class="flex items-center gap-2.5 pr-3">
+                <div class="mp-av {{ $avColor }} shrink-0">{{ $initials }}</div>
                 <div class="min-w-0">
                     <div class="text-[13px] font-semibold text-[#0D0D12] leading-5">{{ $p->user?->name ?? '—' }}</div>
                     <div class="text-[11px] text-[#666D80] leading-4 break-all">{{ $p->user?->email ?? '—' }}</div>
@@ -177,7 +178,7 @@
                 <a class="mp-btn secondary sm" href="{{ route('eoffice.manprak.'.(request()->routeIs('eoffice.manprak.cerc.*')?'cerc':'admin').'.pendaftaran.show', ['type' => 'koor', 'id' => $p->id]) }}">
                     <x-eoffice::manajemen-praktikum.ui.icon name="file" /> Detail &amp; Dokumen
                 </a>
-                @if(auth()->user()->hasAnyRole(['superadmin','admin_praktikum']) && $p->status === 'pending' && $p->status_dosen === 'disetujui')
+                @if(request()->routeIs('eoffice.manprak.cerc.*') && auth()->user()->hasAnyRole(['superadmin','koordinator_cerc']) && $p->status === 'pending')
                 <div class="flex gap-2 justify-center" x-data="{ alasan: '' }">
                     <form method="POST" action="{{ route('eoffice.manprak.'.(request()->routeIs('eoffice.manprak.cerc.*')?'cerc':'admin').'.pendaftaran-koor.approve', $p->id) }}">
                         @csrf
@@ -189,7 +190,7 @@
                     <form method="POST" action="{{ route('eoffice.manprak.'.(request()->routeIs('eoffice.manprak.cerc.*')?'cerc':'admin').'.pendaftaran-koor.reject', $p->id) }}">
                         @csrf
                         <input type="hidden" name="alasan_penolakan" :value="alasan">
-                        <button type="button" @click="let r = prompt('Alasan Penolakan:'); if(r!==null){ alasan=r; $el.closest('form').submit(); }" class="mp-btn" style="padding:6px 8px; background:rgba(223, 28, 65, 0.15); color:#DF1C41;" title="Tolak">
+                        <button type="submit" class="mp-btn" style="padding:6px 8px; background:rgba(223, 28, 65, 0.15); color:#DF1C41;" title="Tolak">
                             <span>Tolak</span>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                         </button>
@@ -198,10 +199,10 @@
                 @endif
                 </x-eoffice::manajemen-praktikum.ui.action-menu>
                 @if($p->status === 'pending' && $p->status_dosen === 'menunggu')
-                <span class="text-[11px] text-[#666D80]">Override tersedia di detail</span>
+                <span class="text-[11px] text-[#666D80]">Keputusan tersedia di detail</span>
                 @elseif($p->status === 'rejected' && $p->status_dosen === 'ditolak')
-                <span class="text-[11px] text-[#666D80]">Override tersedia di detail</span>
-                @elseif(!($p->status === 'pending' && $p->status_dosen === 'disetujui'))
+                <span class="text-[11px] text-[#666D80]">Keputusan tersedia di detail</span>
+                @elseif(!($p->status === 'pending' && $p->status_dosen !== 'ditolak'))
                 <span class="text-[11px] text-[#666D80]">Selesai</span>
                 @endif
             </div>

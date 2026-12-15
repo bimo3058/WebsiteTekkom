@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout pageTitle="Kelola Koordinator & Asisten">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-enrollment-page" pageTitle="Kelola Koordinator & Asisten">
     <x-eoffice::manajemen-praktikum.ui.staffing-styles />
     <x-eoffice::manajemen-praktikum.ui.practicum-list-frame />
     <div class="mp-practicum-list-frame">
@@ -10,7 +10,7 @@
             <h2 class="mp-card-title">Daftar Praktikum Aktif</h2>
             <form method="GET" role="search" class="mp-staffing-list-search"><x-eoffice::manajemen-praktikum.ui.icon name="search" /><label class="sr-only" for="staffing-search">Cari praktikum</label><input id="staffing-search" class="mp-input" type="search" name="q" value="{{ request('q') }}" placeholder="Cari praktikum..." maxlength="100"><button type="submit" class="sr-only">Cari</button></form>
         </div>
-        <div class="mp-data-scroll"><table class="mp-table mp-settings-table" style="min-width:850px;table-layout:fixed">
+        <div class="mp-data-scroll"><table class="mp-table mp-settings-table" style="min-inline-size:850px;table-layout:fixed">
             <thead><tr><th class="mp-th">NAMA PRAKTIKUM</th><th class="mp-th">DOSEN PENGAMPU</th><th class="mp-th">KOORDINATOR PRAKTIKUM</th><th class="mp-th" style="text-align:center">AKSI</th></tr></thead>
             <tbody>@forelse($praktikums as $prak)<tr class="mp-tr">
                 <td style="white-space:normal"><div class="text-[13px] font-semibold text-[#353849]" style="white-space:normal;overflow-wrap:anywhere;line-height:1.45">{{ $prak->nama }}</div><div class="text-[11px] text-[#666D80] mt-1">{{ $prak->tahun_ajaran }} / Semester {{ $prak->semester }}</div></td>

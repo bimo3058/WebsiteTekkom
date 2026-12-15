@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$praktikum ?? null" pageTitle="{{ $praktikum ? $praktikum->nama : 'Belum Ada Praktikum' }} / Daftar Praktikan">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-enrollment-page mp-koor-participants-page" :breadcrumbPraktikum="$praktikum ?? null" pageTitle="{{ $praktikum ? $praktikum->nama : 'Belum Ada Praktikum' }} / Daftar Praktikan">
     @if(isset($praktikum) && $praktikum)
         <x-eoffice::manajemen-praktikum.koor-header :praktikum="$praktikum" />
     @endif
@@ -42,11 +42,11 @@
     {{-- â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     
 
-<x-eoffice::manajemen-praktikum.ui.practicum-schedule :praktikum="$praktikum" role="koor" />
+<x-eoffice::manajemen-praktikum.ui.practicum-shift-summary :praktikum="$praktikum" role="koor" />
     <div class="mp-card shrink-0" style="overflow:visible">
         <x-eoffice::manajemen-praktikum.ui.participants-header :search="$search" :praktikum="$praktikum" :export-url="route('eoffice.manprak.koor.praktikan.export')" />
 
-        <div style="overflow-x:auto;">
+        <div class="mp-koor-participants-scroll" style="overflow-x:auto;">
             @php
                 $shiftRowspan = [];
                 $kelompokRowspan = [];
@@ -117,7 +117,7 @@
                             {{ $praktikans->firstItem() + $idx }}
                         </td>
                         <td style="padding:12px 16px;">
-                            <div class="flex items-center gap-2.5">
+                            <div class="mp-koor-participant-person flex items-center gap-2.5">
                                 <div class="mp-av yellow" style="inline-size:28px;block-size:28px;font-size:11px;">{{ strtoupper(substr($p->user?->name ?? 'M', 0, 2)) }}</div>
                                 <div>
                                     <div style="font-weight:600;color:#0D0D12;font-size:13px;">{{ $p->user?->name ?? '-' }}</div>
@@ -185,7 +185,6 @@
     
     
     @if($groupingLocked)
-        <div class="mp-alert warning" style="margin-block-start:24px;">{{ \Modules\EOffice\Services\PracticumGroupingLock::MESSAGE }}</div>
     @else
     <div class="mp-card" style="margin-block-start: 24px; margin-block-end: 24px;">
         <div style="padding: 24px;">
@@ -226,11 +225,11 @@
                     <input type="hidden" name="praktikum_id" value="{{ $praktikum->id }}">
                     <input type="hidden" name="remaining_only" value="1">
                     <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;">
-                        <div style="flex:1;min-width:220px;">
+                        <div style="flex:1;min-inline-size:220px;">
                             <div style="font-size:14px;font-weight:600;color:#353849;">Bagikan Sisa Praktikan</div>
                             <p style="font-size:12px;color:#666D80;margin:4px 0 0;">Anggota yang sudah ditempatkan tidak dipindahkan. Sisanya mengisi kelompok dengan anggota paling sedikit.</p>
                         </div>
-                        <div style="min-width:180px;">
+                        <div style="min-inline-size:180px;">
                             <label class="block text-[12px] font-semibold text-[#353849] mb-1">Metode untuk sisa praktikan</label>
                             <x-eoffice::manajemen-praktikum.ui.select name="method" :options="[['value' => 'urutan_sistem', 'label' => 'Berurutan'], ['value' => 'acak', 'label' => 'Acak']]" selected="urutan_sistem" />
                         </div>
@@ -248,7 +247,7 @@
                     @endif
                 </div>
             @endif
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-block-end:16px;">
+            <div class="mp-enrollment-group-heading" style="display:flex; justify-content:space-between; align-items:flex-end; margin-block-end:16px;">
                         <div>
                             <div style="font-weight:700; font-size:15px; color:#0D0D12;">Kelola Manual Anggota Kelompok</div>
                             <div style="font-size:12px; color:#666D80; margin-block-start:2px;">Klik ikon pensil pada kelompok untuk mengubah anggota.</div>
@@ -262,7 +261,7 @@
                     </div>
 
                     @if($draftGroups->isNotEmpty())
-                      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:16px;">
+                      <div class="mp-group-grid" style="display:grid;gap:16px;">
                           @foreach($draftGroups as $draftGroup)
                               @php
                                   $groupName = $draftGroup['name'];
@@ -287,27 +286,29 @@
                       </div>
                   @endif
 
+            <div class="mp-grouping-action-bar">
             @if($hasDraft)
-                <div style="margin-block-start:20px;display:flex;justify-content:flex-end;gap:8px;">
                     <form action="{{ route('eoffice.manprak.koor.praktikan.discard-draft') }}" method="POST" onsubmit="return confirm('Batalkan draft? Pembagian aktif tidak akan berubah.');">
                         @csrf
                         <input type="hidden" name="praktikum_id" value="{{ $praktikum->id }}">
                         <button type="submit" class="mp-btn secondary md">Batalkan Draft</button>
                     </form>
-                    <form action="{{ route('eoffice.manprak.koor.praktikan.apply-plot') }}" method="POST" onsubmit="return confirm('Terapkan draft ini sebagai pembagian aktif? Nilai, absensi, dan pengumpulan tugas setiap praktikan tidak akan dihapus.');">
+                    <form action="{{ route('eoffice.manprak.koor.praktikan.apply-plot') }}" method="POST" onsubmit="return confirm('Terapkan draft ini sebagai pembagian aktif?');">
                         @csrf
                         <input type="hidden" name="praktikum_id" value="{{ $praktikum->id }}">
                         <button type="submit" class="mp-btn primary md" @disabled(!empty($draftErrors))>Terapkan Pembagian</button>
                     </form>
-                </div>
             @endif
 
-            <div style="margin-block-start:24px;">
-                <form action="{{ route('eoffice.manprak.koor.praktikan.reset-plot') }}" method="POST" onsubmit="return confirm('YAKIN INGIN MENGOSONGKAN SELURUH ANGGOTA DARI SEMUA KELOMPOK? Data mahasiswa tidak akan hilang, hanya pembagian kelompoknya saja yang direset menjadi kosong.');">
+            @if(!$hasDraft && $praktikansSemua->contains(fn($p) => filled($p->kelompok) || filled($p->shift)))
+            <div class="mp-grouping-reset">
+                <form action="{{ route('eoffice.manprak.koor.praktikan.reset-plot') }}" method="POST" onsubmit="return confirm('Data mahasiswa tidak akan hilang, hanya pembagian kelompok dan shiftnya saja yang direset menjadi kosong.');">
                             @csrf
                             <input type="hidden" name="praktikum_id" value="{{ $praktikum->id }}">
-                            <button type="submit" style="inline-size:100%; background:#FFF0F0; color:#D32F2F; border:1px solid #FFCDD2; padding:12px 0; border-radius:8px; font-weight:600; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:background 0.2s;" onmouseover="this.style.background='#FFE4E4'" onmouseout="this.style.background='#FFF0F0'" class="mp-delete-button" aria-label="Hapus Kelompok & Shift" title="Hapus Kelompok & Shift"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
+                            <button type="submit" class="mp-btn secondary md mp-grouping-reset-button" aria-label="Hapus Kelompok &amp; Shift"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /><span>Hapus Kelompok &amp; Shift</span></button>
                         </form>
+            </div>
+            @endif
             </div>
         </div>
     </div>
@@ -318,7 +319,7 @@
     {{-- â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <template x-teleport="body">
         <div x-show="showEditModal" x-cloak @keydown.escape.window="closeEditModal()"
-             class="fixed inset-0 z-60 flex items-center justify-center overflow-y-auto p-4"
+             class="mp-enrollment-overlay fixed inset-0 z-60 flex items-center justify-center overflow-y-auto p-4"
              aria-labelledby="modal-title" role="dialog" aria-modal="true">
             <div x-show="showEditModal" x-transition.opacity
                  class="absolute inset-0 bg-[#0D0D12]/50"
@@ -330,11 +331,11 @@
                  x-transition:leave="transition ease-in duration-150"
                  x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                  x-transition:leave-end="opacity-0 translate-y-3 scale-95"
-                 class="relative z-10 w-full max-w-xl max-h-[90vh] overflow-hidden rounded-2xl bg-white text-left shadow-xl flex flex-col">
+                 class="mp-enrollment-dialog mp-group-members-dialog relative z-10 w-full max-w-xl max-h-[90vh] overflow-hidden rounded-2xl bg-white text-left shadow-xl flex flex-col">
                 
                 {{-- Header --}}
                 <div class="px-6 py-4 border-b border-[#DFE1E7] shrink-0 bg-white">
-                    <div style="font-weight:700; font-size:16px; color:#0D0D12;" x-text="'Pilih Anggota Kelompok ' + activeKelompok"></div>
+                    <div id="modal-title" style="font-weight:700; font-size:16px; color:#0D0D12;" x-text="'Pilih Anggota Kelompok ' + activeKelompok"></div>
                     <div style="font-size:12px; color:#666D80; margin-block-start:2px;">Anggota dari kelompok lain dapat langsung dipindahkan ke kelompok ini.</div>
                 </div>
 
@@ -343,13 +344,13 @@
                     <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px;">
                         <div>
                             <label for="group-member-search" class="block text-[12px] font-semibold text-[#353849] mb-1">Nama Mahasiswa</label>
-                            <input id="group-member-search" type="text" x-model="searchQuery" @focus="suggestionsOpen=true" @click="suggestionsOpen=true" @input="suggestionsOpen=true" @keydown.escape.stop="suggestionsOpen=false" placeholder="Cari nama atau NIM..." class="mp-input" style="inline-size:100%;" :aria-expanded="suggestionsOpen" aria-controls="group-member-suggestions" autocomplete="off">
+                            <input id="group-member-search" type="text" x-model="searchQuery" @click="suggestionsOpen=true" @keydown.arrow-down.prevent="suggestionsOpen=true" @input="suggestionsOpen=true" @keydown.escape.stop="suggestionsOpen=false" placeholder="Cari nama atau NIM..." class="mp-input" style="inline-size:100%;" :aria-expanded="suggestionsOpen" aria-controls="group-member-suggestions" autocomplete="off">
                         </div>
                     </div>
                 </div>
                 
                 {{-- Daftar Mahasiswa --}}
-                <div style="flex:1;min-height:0;position:relative;padding:8px 24px;">
+                <div style="flex:1;min-block-size:0;position:relative;padding:8px 24px;">
                   <div id="group-member-suggestions" x-show="suggestionsOpen" x-cloak
                        x-transition:enter="transition ease-out duration-200"
                        x-transition:enter-start="opacity-0 -translate-y-1"
@@ -358,11 +359,11 @@
                        x-transition:leave-start="opacity-100 translate-y-0"
                        x-transition:leave-end="opacity-0 -translate-y-1"
                        @click.outside="if($event.target.id !== 'group-member-search') suggestionsOpen=false"
-                       style="display:none;position:absolute;top:0;left:24px;right:24px;z-index:30;background:#fff;max-height:216px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #DFE1E7;border-radius:10px;box-shadow:0 8px 24px #0D0D1214;">
+                       style="display:none;position:absolute;inset-block-start:0;inset-inline-start:24px;inset-inline-end:24px;z-index:30;background:#fff;max-block-size:216px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #DFE1E7;border-radius:10px;box-shadow:0 8px 24px #0D0D1214;">
                     <template x-for="section in availableSections" :key="section.key">
                         <div>
                             <template x-for="p in section.items" :key="section.key + '-' + p.id">
-                                <label class="group cursor-pointer" style="display:flex; align-items:center; gap:12px; height:72px;box-sizing:border-box;padding:10px 12px; border-radius:8px; transition:background 0.2s;" onmouseover="this.style.background='#F0F1F4'" onmouseout="this.style.background='transparent'">
+                                <label class="mp-group-member group cursor-pointer" tabindex="0" @keydown.space.prevent="$el.querySelector('input').click()" style="align-items:center; gap:12px; min-block-size:72px;box-sizing:border-box;padding:10px 12px; border-radius:8px; transition:background 0.2s;" onmouseover="this.style.background='#F0F1F4'" onmouseout="this.style.background='transparent'">
                                     <div class="relative flex items-center justify-center cursor-pointer">
                                           <input type="checkbox" :value="p.id" x-model="selectedMembers" class="hidden">
                                           <div class="w-5 h-5 rounded-md border-[1.5px] transition-all flex items-center justify-center group-hover:border-[#A4ABB8]"
@@ -375,11 +376,11 @@
                                           </div>
                                       </div>
                                     <div class="mp-av yellow" style="inline-size:32px;block-size:32px;font-size:12px;" x-text="p.inisial"></div>
-                                    <div style="flex:1;min-width:0;">
-                                        <div style="font-weight:600; color:#353849; font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" :title="p.nama" x-text="p.nama"></div>
+                                    <div style="flex:1;min-inline-size:0;">
+                                        <div style="font-weight:600; color:#353849; font-size:13px;overflow-wrap:anywhere;" :title="p.nama" x-text="p.nama"></div>
                                         <div style="font-size:12px; color:#666D80; " x-text="p.nim"></div>
                                     </div>
-                                    <span class="mp-badge neutral sm" style="flex-shrink:0;" x-text="selectedMembers.some(id => String(id) === String(p.id)) ? 'Kelompok ' + activeKelompok : (p.kel ? 'Kelompok ' + p.kel : 'Belum ada kelompok')"></span>
+                                    <span class="mp-badge sm" :class="selectedMembers.some(id => String(id) === String(p.id)) || p.kel ? 'neutral' : 'error'" style="flex-shrink:0;" x-text="selectedMembers.some(id => String(id) === String(p.id)) ? 'Kelompok ' + activeKelompok : (p.kel ? 'Kelompok ' + p.kel : 'Belum ada kelompok')"></span>
                                 </label>
                             </template>
                         </div>
@@ -387,11 +388,11 @@
                     <p x-show="availableSections.length === 0" style="padding:16px;font-size:12px;color:#666D80;">Tidak ada mahasiswa yang sesuai.</p>
                   </div>
 
-                  <div style="max-height:40vh;min-height:min(216px,40vh);overflow-y:auto;overscroll-behavior:contain;">
+                  <div style="max-block-size:40vh;min-block-size:min(216px,40vh);overflow-y:auto;overscroll-behavior:contain;">
                     <div style="font-size:12px; color:#A4ABB8; margin:8px 0; font-weight:600;">ANGGOTA KELOMPOK (<span x-text="memberPraktikans.length"></span>)</div>
                     
                     <template x-for="p in memberPraktikans" :key="p.id">
-                        <label class="group" style="display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:8px; cursor:pointer; transition:background 0.2s;" onmouseover="this.style.background='#F0F1F4'" onmouseout="this.style.background='transparent'">
+                        <label class="mp-group-member group" tabindex="0" @keydown.space.prevent="$el.querySelector('input').click()" style="align-items:center; gap:12px; padding:10px 12px; border-radius:8px; cursor:pointer; transition:background 0.2s;" onmouseover="this.style.background='#F0F1F4'" onmouseout="this.style.background='transparent'">
                             <div class="relative flex items-center justify-center cursor-pointer">
                                   <input type="checkbox" :value="p.id" x-model="selectedMembers" class="hidden">
                                   <div class="w-5 h-5 rounded-md border-[1.5px] transition-all flex items-center justify-center group-hover:border-[#A4ABB8]"
@@ -404,12 +405,12 @@
                                   </div>
                               </div>
                             <div class="mp-av yellow" style="inline-size:32px;block-size:32px;font-size:12px;" x-text="p.inisial"></div>
-                            <div style="flex:1;">
+                            <div style="flex:1;min-inline-size:0;overflow-wrap:anywhere;">
                                 <div style="font-weight:600; color:#0D0D12; font-size:13px;" x-text="p.nama"></div>
                                 <div style="font-size:12px; color:#666D80; " x-text="p.nim"></div>
                             </div>
-                            <div x-show="p.kel === activeKelompok" style="font-size:11px; background:#ECFDF5; color:#059669; padding:2px 8px; border-radius:4px; font-weight:600;">Anggota</div>
-                            <div x-show="p.kel === null || p.kel === ''" style="font-size:11px; background:#FEF2F2; color:#DC2626; padding:2px 8px; border-radius:4px; font-weight:600;">Kosong</div>
+                            <div class="mp-group-member-badge" x-show="p.kel === activeKelompok" style="font-size:11px; background:#ECFDF5; color:#059669; padding:2px 8px; border-radius:4px; font-weight:600;">Anggota</div>
+                            <div class="mp-group-member-badge" x-show="p.kel === null || p.kel === ''" style="font-size:11px; background:#FEF2F2; color:#DC2626; padding:2px 8px; border-radius:4px; font-weight:600;">Kosong</div>
                         </label>
                     </template>
                     <div x-show="memberPraktikans.length === 0" style="padding:32px; text-align:center; color:#666D80; font-size:13px;">
@@ -480,7 +481,9 @@
             },
 
             get availableSections() {
-                const items = this.allPraktikans.filter(p => this.matchesSearch(p));
+                const hasGroup = p => String(p.kel ?? '').trim() !== '';
+                const items = this.allPraktikans.filter(p => this.matchesSearch(p))
+                    .sort((a, b) => Number(hasGroup(a)) - Number(hasGroup(b)));
                 return items.length ? [{key: 'students', items}] : [];
             },
 

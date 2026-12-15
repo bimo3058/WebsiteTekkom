@@ -152,7 +152,11 @@ class MateriController extends Controller
             ? MateriModul::where('file_path', $materi->file_path)->where('id', '!=', $materi->id)->exists()
             : false;
 
-        if ($materi->file_path && ! $dipakaiMateriLain) {
+        $dipakaiDraft = $materi->file_path && \Illuminate\Support\Facades\Schema::hasColumn('eo_prak_pengajuan_modul_item', 'file_snapshot')
+            && \Modules\EOffice\Models\PengajuanModulItem::whereNotNull('file_snapshot')->get()
+                ->contains(fn ($item) => collect($item->file_snapshot)->contains('file_path', $materi->file_path));
+
+        if ($materi->file_path && ! $dipakaiMateriLain && !$dipakaiDraft) {
             $this->supabase->delete($materi->file_path, 'eoffice');
         }
 

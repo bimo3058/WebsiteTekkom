@@ -11,20 +11,20 @@
                                     x-transition:leave-end="opacity-0"
                                     style="position:fixed; inset:0; z-index:1000; display:block; background:rgba(15,23,42,0.55);">
                                     <div
-                                        role="dialog" aria-modal="true" aria-label="Isi Nilai Terpilih" style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:calc(100% - 40px); max-width:480px; max-height:calc(100dvh - 32px); display:flex; flex-direction:column; background:#fff; border:1px solid #DFE1E7; border-radius:14px; box-shadow:0 20px 50px rgba(15,23,42,0.22); overflow:hidden;">
-                                        <div style="padding:20px 22px; border-bottom:1px solid #DFE1E7; display:flex; justify-content:space-between; align-items:flex-start; gap:16px;flex-shrink:0">
+                                        role="dialog" aria-modal="true" aria-label="Isi Nilai Terpilih" style="position:absolute; inset-block-start:50%; inset-inline-start:50%; transform:translate(-50%, -50%); inline-size:calc(100% - 40px); max-inline-size:480px; max-block-size:calc(100dvh - 32px); display:flex; flex-direction:column; background:#fff; border:1px solid #DFE1E7; border-radius:14px; box-shadow:0 20px 50px rgba(15,23,42,0.22); overflow:hidden;">
+                                        <div style="padding:20px 22px; border-block-end:1px solid #DFE1E7; display:flex; justify-content:space-between; align-items:flex-start; gap:16px;flex-shrink:0">
                                             <div>
                                                 <div style="font-size:18px; font-weight:700; color:#0D0D12;">Isi Nilai Terpilih</div>
-                                                <div style="font-size:13px; color:#666D80; margin-top:4px;">
+                                                <div style="font-size:13px; color:#666D80; margin-block-start:4px;">
                                                     Atur kolom penilaian, nomor mahasiswa, dan nilai yang akan diterapkan.
                                                 </div>
                                             </div>
                                         </div>
-                                        <form @submit.prevent="applyBulk()" style="display:flex;flex-direction:column;min-height:0;overflow:hidden">
-                                            <div style="padding:22px; display:flex; flex-direction:column; gap:18px;overflow-y:auto;min-height:0">
+                                        <form @submit.prevent="applyBulk()" style="display:flex;flex-direction:column;min-block-size:0;overflow:hidden">
+                                            <div style="padding:22px; display:flex; flex-direction:column; gap:18px;overflow-y:auto;min-block-size:0">
                                                 <div>
-                                                    <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-bottom:8px;">Kolom Penilaian <span style="color:#E11D48;">*</span></label>
-                                                    <div data-final-bulk-fields style="display:flex; flex-direction:column; gap:8px;max-height:104px;overflow-y:auto;padding:1px 2px;flex-shrink:0" @scroll.capture="if($event.target.hasAttribute('data-final-bulk-fields'))$dispatch('close-assessment-menu')">
+                                                    <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-block-end:8px;">Kolom Penilaian <span style="color:#E11D48;">*</span></label>
+                                                    <div data-final-bulk-fields style="display:flex; flex-direction:column; gap:8px;max-block-size:104px;overflow-y:auto;padding:1px 2px;flex-shrink:0" @scroll.capture="if($event.target.hasAttribute('data-final-bulk-fields'))$dispatch('close-assessment-menu')">
                                                         <template x-for="(field, fieldIndex) in bulkFields" :key="fieldIndex">
                                                             <div x-data="{ assessmentOpen: false }" @close-assessment-menu.window="assessmentOpen=false" style="position:relative; display:flex; align-items:flex-start; gap:10px;">
                                                                 <div class="mp-assessment-field">
@@ -41,7 +41,7 @@
                                                                         </svg>
                                                                     </div>
                                                                     <div x-show="assessmentOpen" x-cloak class="mp-assessment-menu"
-                                                                        :style="assessmentOpen ? {position:'fixed',top:$el.previousElementSibling.getBoundingClientRect().bottom-$el.closest('[role=dialog]').getBoundingClientRect().top+4+'px',left:$el.previousElementSibling.getBoundingClientRect().left-$el.closest('[role=dialog]').getBoundingClientRect().left+'px',width:$el.previousElementSibling.getBoundingClientRect().width+'px',maxHeight:'min(200px, 30dvh)',overflowY:'auto',zIndex:1001} : {}"
+                                                                        :style="assessmentOpen ? {position:'fixed',insetBlockStart:$el.previousElementSibling.getBoundingClientRect().bottom-$el.closest('[role=dialog]').getBoundingClientRect().top+4+'px',insetInlineStart:$el.previousElementSibling.getBoundingClientRect().left-$el.closest('[role=dialog]').getBoundingClientRect().left+'px',inlineSize:$el.previousElementSibling.getBoundingClientRect().width+'px',maxBlockSize:'min(200px, 30dvh)',overflowY:'auto',zIndex:1001} : {}"
                                                                         @click.outside="assessmentOpen = false"
                                                                         x-transition:enter="transition ease-out duration-150"
                                                                         x-transition:enter-start="opacity-0 -translate-y-1"
@@ -63,7 +63,7 @@
                                                                     </div>
                                                                 </div>
                                                                 <button type="button" @click="removeAssessmentField(fieldIndex)" aria-label="Hapus kolom penilaian"
-                                                                    style="appearance:none; width:46px; height:46px; flex:0 0 46px; display:flex; align-items:center; justify-content:center; border:1px solid #FECDD3; border-radius:9px; background:#FFF1F2; color:#E11D48; cursor:pointer;" class="mp-delete-button" title="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
+                                                                    style="appearance:none; inline-size:46px; block-size:46px; flex:0 0 46px; display:flex; align-items:center; justify-content:center; border:1px solid #FECDD3; border-radius:9px; background:#FFF1F2; color:#E11D48; cursor:pointer;" class="mp-delete-button" title="Hapus"><x-eoffice::manajemen-praktikum.ui.icon name="trash" :size="14" /></button>
                                                             </div>
                                                         </template>
                                                     </div>
@@ -76,22 +76,22 @@
                                                             <span>Tambah Kolom Penilaian</span>
                                                         </div>
                                                     </template>
-                                                    <div style="margin-top:6px; text-align:right; font-size:12px; color:#666D80;">Maksimal 3 kolom penilaian</div>
-                                                    <div x-show="bulkFields.length === 0" style="margin-top:7px; font-size:12px; color:#BE123C;">Tambahkan minimal satu kolom penilaian.</div>
+                                                    <div style="margin-block-start:6px; text-align:end; font-size:12px; color:#666D80;">Maksimal 3 kolom penilaian</div>
+                                                    <div x-show="bulkFields.length === 0" style="margin-block-start:7px; font-size:12px; color:#BE123C;">Tambahkan minimal satu kolom penilaian.</div>
                                                     </div>
 
                                                 <div>
-                                                    <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-bottom:8px;">No Dipilih <span style="color:#E11D48;">*</span></label>
+                                                    <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-block-end:8px;">No Dipilih <span style="color:#E11D48;">*</span></label>
                                                     <input type="text" x-model="bulkNumbers" @input="bulkError = ''"
                                                         required placeholder="Contoh: 1-10 atau 1-5, 8, 10-12"
-                                                        class="mp-input" style="width:100%; height:44px; font-size:13px;">
-                                                    <div style="font-size:12px; color:#666D80; margin-top:7px;">Gunakan tanda hubung untuk rentang dan koma untuk nomor terpisah.</div>
+                                                        class="mp-input" style="inline-size:100%; block-size:44px; font-size:13px;">
+                                                    <div style="font-size:12px; color:#666D80; margin-block-start:7px;">Gunakan tanda hubung untuk rentang dan koma untuk nomor terpisah.</div>
                                                 </div>
 
                                                 <div>
-                                                <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-bottom:8px;">Nilai <span style="color:#E11D48;">*</span></label>
+                                                <label style="display:block; font-size:13px; font-weight:600; color:#353849; margin-block-end:8px;">Nilai <span style="color:#E11D48;">*</span></label>
                                                 <x-eoffice::manajemen-praktikum.ui.grade-score-input model="bulkValue" label="Nilai yang diterapkan" :required="true" :wide="true" x-ref="bulkValueInput" />
-                                                <div style="font-size:12px; color:#666D80; margin-top:7px;">Gunakan angka antara 0 sampai 100.</div>
+                                                <div style="font-size:12px; color:#666D80; margin-block-start:7px;">Gunakan angka antara 0 sampai 100.</div>
                                                 </div>
 
                                                 <div x-show="bulkError" x-text="bulkError"
@@ -99,9 +99,9 @@
                                             </div>
                                             <div class="mp-modal-footer" style="border-radius:0 0 14px 14px;flex-shrink:0">
                                                 <button type="button" class="mp-btn secondary" @click="closeBulk()"
-                                                    style="height:38px; padding:0 16px; border:1px solid #DFE1E7; border-radius:8px; background:#fff; color:#353849; font-size:13px; font-weight:600;">Batal</button>
+                                                    style="block-size:38px; padding:0 16px; border:1px solid #DFE1E7; border-radius:8px; background:#fff; color:#353849; font-size:13px; font-weight:600;">Batal</button>
                                                 <button type="submit" class="mp-btn"
-                                                    style="height:38px; padding:0 16px; border:1px solid #0B266E; border-radius:8px; background:#0B266E; color:#fff; font-size:13px; font-weight:600;">Terapkan Nilai</button>
+                                                    style="block-size:38px; padding:0 16px; border:1px solid #0B266E; border-radius:8px; background:#0B266E; color:#fff; font-size:13px; font-weight:600;">Terapkan Nilai</button>
                                             </div>
                                         </form>
                                     </div>

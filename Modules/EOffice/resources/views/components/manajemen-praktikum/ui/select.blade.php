@@ -32,7 +32,7 @@ foreach($options as $key => $opt) {
 }
 @endphp
 
-<div class="flex flex-col gap-1.5 w-full flex-1" style="min-width: {{ $minWidth }};">
+<div class="mp-filter-select flex flex-col gap-1.5 w-full flex-1" style="min-width:min(100%, {{ $minWidth }});">
     @if($label)
     <label class="text-[13px] font-medium text-[#666D80]">{{ $label }}</label>
     @endif
@@ -51,10 +51,10 @@ foreach($options as $key => $opt) {
                 return this.options.filter(o => o.label.toLowerCase().includes(this.search.toLowerCase()));
             }
         }' 
-        class="relative w-full text-left" @click.away="open = false">
+        class="relative w-full text-left" @click.away="open = false" @keydown.escape.stop="open=false;$refs.filterTrigger.focus()">
         
-        <button type="button" @click="open = !open"
-                class="w-full h-[38px] pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
+        <button type="button" x-ref="filterTrigger" @click="open = !open" :aria-expanded="open" aria-label="{{ $label ?: $placeholder }}"
+                class="mp-filter-select-trigger w-full h-[38px] pl-3 pr-3 text-left text-[13px] border focus:outline-none font-medium flex items-center justify-between transition-colors rounded-[8px]"
                 :class="open ? 'border-[#0B266E] bg-[#EEF1FA] text-[#0B266E]' : 'border-[#DFE1E7] bg-white text-[#353849] hover:bg-[#F6F8FA]'">
             <span x-text="selectedLabel" class="truncate pr-2" :class="!selected && !options.find(o => o.value == selected) ? 'text-[#94A3B8]' : ''"></span>
             <svg class="w-4 h-4 transition-transform duration-200 flex-shrink-0 mr-2.5" 
@@ -71,7 +71,7 @@ foreach($options as $key => $opt) {
              x-transition:leave="transition ease-in duration-75"
              x-transition:leave-start="opacity-100 scale-100"
              x-transition:leave-end="opacity-0 scale-95"
-             class="absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[8px] shadow-[0_4px_12px_rgba(13,13,18,0.12)] overflow-hidden flex flex-col">
+             class="mp-filter-select-options absolute z-50 w-full mt-1.5 bg-white border border-[#DFE1E7] rounded-[8px] shadow-[0_4px_12px_rgba(13,13,18,0.12)] overflow-hidden flex flex-col">
             
             @if($searchable)
             <div class="p-2 border-b border-[#DFE1E7] flex-shrink-0">
@@ -83,7 +83,7 @@ foreach($options as $key => $opt) {
 
             <div class="overflow-y-auto min-h-0 flex flex-col" style="max-height: 190px;">
                 <template x-for="option in filteredOptions" :key="option.value">
-                    <label style="padding:7px 14px;border-radius:0;font-size:12px;line-height:20px" :style="selected == option.value ? 'background:#EEF1F8;color:#0B266E;font-weight:700' : 'background:transparent;color:#666D80;font-weight:500'" class="flex items-center justify-between px-3.5 py-2 cursor-pointer text-[12px] leading-5 transition-colors"
+                    <label tabindex="0" @keydown.enter.prevent="$el.querySelector('input').click()" @keydown.space.prevent="$el.querySelector('input').click()" style="padding:7px 14px;border-radius:0;font-size:12px;line-height:20px" :style="selected == option.value ? 'background:#EEF1F8;color:#0B266E;font-weight:700' : 'background:transparent;color:#666D80;font-weight:500'" class="flex items-center justify-between px-3.5 py-2 cursor-pointer text-[12px] leading-5 transition-colors"
                            :class="selected == option.value ? 'bg-[#EEF1F8] text-[#0B266E] font-bold' : 'text-[#666D80] hover:bg-[#F6F8FA] font-medium'">
                         <input type="radio" :name="'{{ $name }}'" :value="option.value" x-model="selected" 
                                @change="open = false; {{ $onChange ?? '' }}" class="hidden">

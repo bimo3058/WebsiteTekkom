@@ -28,6 +28,7 @@ class DashboardController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
+        $praktikums = $praktikums->filter(fn ($praktikum) => $praktikum->is_active && $praktikum->status === 'aktif')->values();
         $totalPraktikumDiampu = $praktikums->count();
         $totalPraktikumAktif = $praktikums->where('status', 'aktif')->count();
         $totalMahasiswa = $praktikums->sum('daftar_praktikan_count');
@@ -38,6 +39,7 @@ class DashboardController extends Controller
 
         // Pendaftaran koordinator yang pending (perlu tindakan dosen)
         $pendaftaranKoorPending = PendaftaranKoordinator::with(['user', 'praktikum'])
+            ->whereIn('praktikum_id', $praktikums->pluck('id'))
             ->whereHas('praktikum', fn($q) => $q->whereHas('dosens', fn($q2) => $q2->where('users.id', $user->id)))
             ->where('status', 'pending')
             ->orderByDesc('created_at')
@@ -45,6 +47,7 @@ class DashboardController extends Controller
 
         // Nilai yang belum diapprove dosen
         $nilaiMenungguApproval = Nilai::whereHas('daftarPraktikan.praktikum', fn($q) => $q->whereHas('dosens', fn($q2) => $q2->where('users.id', $user->id)))
+            ->whereHas('daftarPraktikan', fn ($q) => $q->whereIn('praktikum_id', $praktikums->pluck('id')))
             ->where('disetujui_koor', true)
             ->where('disetujui_dosen', false)
             ->count();
@@ -116,8 +119,8 @@ class DashboardController extends Controller
         $praktikan = \Modules\EOffice\Services\ManajemenPraktikum\ActiveStudent::apply(\App\Models\User::with(['student']))
             ->whereHas('student') // Pastikan dia adalah mahasiswa
             ->where(function ($query) use ($q) {
-                $query->where('name', 'ilike', "%{$q}%")
-                    ->orWhereHas('student', fn($sq) => $sq->where('student_number', 'ilike', "%{$q}%"));
+                $query->whereLike('name', "%{$q}%")
+                    ->orWhereHas('student', fn($sq) => $sq->whereLike('student_number', "%{$q}%"));
             })
             ->take(10)
             ->get();

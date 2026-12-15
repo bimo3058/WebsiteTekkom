@@ -1,4 +1,4 @@
-<x-eoffice::manajemen-praktikum.layout :breadcrumbPraktikum="$daftarPraktikan?->praktikum" pageTitle="Tugas">
+<x-eoffice::manajemen-praktikum.layout contentClass="mp-lms-page" :breadcrumbPraktikum="$daftarPraktikan?->praktikum" pageTitle="Tugas">
     @php
         $archiveReadOnly = $daftarPraktikan && !$daftarPraktikan->praktikum->is_active;
     @endphp
@@ -9,7 +9,7 @@
                 <h1 class="mp-page-title">Tugas Praktikum</h1>
             </div>
         </div>
-        <div class="mp-alert warning flex-shrink-0">Anda belum terdaftar di praktikum manapun.</div>
+        <div class="mp-alert warning shrink-0">Anda belum terdaftar di praktikum manapun.</div>
     @else
         <x-eoffice::manajemen-praktikum.mhs-header :praktikum="$daftarPraktikan->praktikum" />
     @endif
@@ -19,7 +19,7 @@
     <style>
 </style>
 
-    <div style="display: flex; flex-direction: column; gap: 16px; padding-top: 4px;">
+    <div style="display: flex; flex-direction: column; gap: 16px; padding-block-start: 4px;">
         @forelse($modulList as $item)
             @php 
                 $modul = $item['modul']; 
@@ -29,10 +29,10 @@
             <div x-data="{ modulOpen: @js($tugasList->contains(fn($task)=>(string)$task->id===(string)request('tugas_id'))) }" style="background: #fff; border: 1px solid var(--c-border); border-radius: 8px; box-shadow:none; overflow: hidden;">
                 
                 {{-- Card Header: Modul Info --}}
-                <div class="mp-module-card-header" @click="modulOpen = !modulOpen" :style="{boxShadow:modulOpen ? 'inset 0 -1px 0 var(--c-border)' : 'none'}" style="padding: 16px 24px; background: #fff; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
+                <div role="button" tabindex="0" :aria-expanded="modulOpen.toString()" @keydown.enter="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @keydown.space="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" class="mp-module-card-header" @click="modulOpen = !modulOpen" :style="{boxShadow:modulOpen ? 'inset 0 -1px 0 var(--c-border)' : 'none'}" style="padding: 16px 24px; background: #fff; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
                     <div>
                         <h3 style="font-size: 16px; font-weight: 700; color: #111827; margin: 0 0 4px 0;">{{ $modul->nama }}</h3>
-                        <div style="font-size:13px; color:#666D80; font-weight:400; margin-bottom:4px;">
+                        <div style="font-size:13px; color:#666D80; font-weight:400; margin-block-end:4px;">
                             Asisten: 
                             @if($item['asprak']->isNotEmpty())
                                 {{ $item['asprak']->join(', ') }}
@@ -93,10 +93,10 @@
                             }
                         @endphp
                         
-                        <div id="{{ $t ? 'tugas-'.$t->id : 'jenis-'.$modul->id.'-'.$type }}" x-data="{ open: @js($t && (string)$t->id===(string)request('tugas_id')), showUpload: false }" x-init="if(open)$nextTick(()=>requestAnimationFrame(()=>$el.scrollIntoView({behavior:'smooth',block:'center'})))" style="scroll-margin-top:24px;{{ $loop->last ? '' : 'border-bottom:1px solid var(--c-border);' }}">
+                        <div id="{{ $t ? 'tugas-'.$t->id : 'jenis-'.$modul->id.'-'.$type }}" x-data="{ open: @js($t && (string)$t->id===(string)request('tugas_id')), showUpload: false }" x-init="if(open)$nextTick(()=>requestAnimationFrame(()=>$el.scrollIntoView({behavior:'smooth',block:'center'})))" class="{{ $loop->last ? '' : 'border-b border-[var(--c-border)]' }}" style="scroll-margin-top:24px;">
                             
                             {{-- Accordion Header --}}
-                            <div @click="open = !open" style="padding: 14px 24px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #fff; transition: background 0.15s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
+                            <div class="mp-task-summary-header mp-student-task-header" role="button" tabindex="0" :aria-expanded="open.toString()" @keydown.enter="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @keydown.space="if($event.target === $el){ $event.preventDefault(); $event.stopPropagation(); $el.click() }" @click="open = !open" style="padding: 14px 24px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #fff; transition: background 0.15s;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='#fff'">
                                 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                                     <div style="font-size: 14px; font-weight: 600; color: #0D0D12;">{{ $label }}</div>
                                     @if($t)
@@ -123,18 +123,18 @@
                                         @endif
                                     @endif
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 16px;">
+                                <div class="mp-task-summary-details" style="display: flex; align-items: center; gap: 16px;">
                                     @if($t)
-                                    <div style="font-size:12px;color:#666D80;display:flex;gap:10px;flex-wrap:wrap;">
+                                    <div class="mp-task-summary-deadlines" style="font-size:12px;color:#666D80;display:flex;gap:10px;flex-wrap:wrap;">
                                         @if($dlAC && $dlACC)
-                                            <span style="color:{{ $lewatMutlak ? '#A4ABB8' : '#353849' }};">Tenggat AC: {{ $dlAC->format('d/m/Y, H:i') }}</span>
-                                            <span style="color:{{ $lewatMutlak ? '#A4ABB8' : '#353849' }};">Tenggat ACC: {{ $dlACC->format('d/m/Y, H:i') }}</span>
+                                            <span class="{{ $lewatMutlak ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat AC <x-eoffice::manajemen-praktikum.ui.deadline-info type="AC" />: {{ $dlAC->format('d/m/Y, H:i') }}</span>
+                                            <span class="{{ $lewatMutlak ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat ACC <x-eoffice::manajemen-praktikum.ui.deadline-info type="ACC" />: {{ $dlACC->format('d/m/Y, H:i') }}</span>
                                         @elseif($dlACC)
-                                            <span style="color:#A4ABB8;">Tenggat AC: -</span>
-                                            <span style="color:{{ $lewatMutlak ? '#A4ABB8' : '#353849' }};">Tenggat ACC: {{ $dlACC->format('d/m/Y, H:i') }}</span>
+                                            <span style="color:#A4ABB8;">Tenggat AC <x-eoffice::manajemen-praktikum.ui.deadline-info type="AC" />: -</span>
+                                            <span class="{{ $lewatMutlak ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat ACC <x-eoffice::manajemen-praktikum.ui.deadline-info type="ACC" />: {{ $dlACC->format('d/m/Y, H:i') }}</span>
                                         @elseif($dlAC)
-                                            <span style="color:{{ $lewatMutlak ? '#A4ABB8' : '#353849' }};">Tenggat AC: {{ $dlAC->format('d/m/Y, H:i') }}</span>
-                                            <span style="color:#A4ABB8;">Tenggat ACC: -</span>
+                                            <span class="{{ $lewatMutlak ? 'text-[#A4ABB8]' : 'text-[#353849]' }}">Tenggat AC <x-eoffice::manajemen-praktikum.ui.deadline-info type="AC" />: {{ $dlAC->format('d/m/Y, H:i') }}</span>
+                                            <span style="color:#A4ABB8;">Tenggat ACC <x-eoffice::manajemen-praktikum.ui.deadline-info type="ACC" />: -</span>
                                         @else
                                             <span style="color:#A4ABB8;">Tanpa batas waktu</span>
                                         @endif
@@ -148,14 +148,14 @@
 
                             {{-- Accordion Body --}}
                             <x-eoffice::manajemen-praktikum.ui.grade-accordion state="open">
-                                <div style="border-top: 1px solid var(--c-border); padding: 16px 24px; background: #FAFBFC;">
+                                <div style="border-block-start: 1px solid var(--c-border); padding: 16px 24px; background: #FAFBFC;">
                                     
                                     @if($t)
                                         @if($t->deskripsi)
-                                            <div style="font-size: 13px; color: #374151; margin-bottom: 16px; line-height: 1.5; white-space: pre-wrap;">{{ $t->deskripsi }}</div>
+                                            <div style="font-size: 13px; color: #374151; margin-block-end: 16px; line-height: 1.5; white-space: pre-wrap;">{{ $t->deskripsi }}</div>
                                         @endif
                                         
-                                        <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;">
+                                        <div class="mp-task-attachment-grid" style="display: flex; gap: 16px; flex-wrap: wrap; margin-block-end: 16px;">
                                             @foreach($oldFiles as $idx => $f)
                                                 @php 
                                                     $pathStr = is_array($f) && isset($f['path']) ? $f['path'] : $f;
@@ -163,7 +163,7 @@
                                                 @endphp
                                                 <a rel="noopener noreferrer" href="{{ app(\Modules\EOffice\Services\ManajemenPraktikum\PracticumAttachments::class)->publicUrl($pathStr, 'eoffice', $baseName) }}"
                                                     target="_blank" title="{{ $baseName }}"
-                                                    style="display: flex; flex-direction: column; width: 120px; height: 120px; border: 1px solid #DFE1E7; border-radius: 8px; overflow: hidden; text-decoration: none; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition:transform 0.15s, box-shadow 0.15s;"
+                                                    style="display: flex; flex-direction: column; inline-size: 120px; block-size: 120px; border: 1px solid #DFE1E7; border-radius: 8px; overflow: hidden; text-decoration: none; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.02); transition:transform 0.15s, box-shadow 0.15s;"
                                                     onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.05)';"
                                                     onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none';">
                                                     <div style="flex: 1; display: flex; align-items: center; justify-content: center; background: #F9FAFB;">
@@ -181,7 +181,7 @@
                                             @endforeach
                                         </div>
 
-                                        <div style="border-top:1px dashed #DFE1E7; margin:16px 0;"></div>
+                                        <div style="border-block-start:1px dashed #DFE1E7; margin:16px 0;"></div>
                                         @php
                                             $isInRevisionFlow = $pengumpulan && (in_array($statusTugas, ['revisi']) || $pengumpulan->is_revision);
                                             $firstSub = $pengumpulan ? ($pengumpulan->riwayat->where('is_revision', false)->sortByDesc('created_at')->first() ?? $pengumpulan->riwayat->sortByDesc('created_at')->first()) : null;
@@ -233,7 +233,7 @@
                                                 this.retainedFiles.splice(index, 1);
                                             }
                                         }">
-                                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                                            <div class="mp-submission-heading" style="display:flex; justify-content:space-between; align-items:center; margin-block-end:12px;">
                                                 <h3 style="font-size:14px; font-weight:700; color:#353849;">Pengumpulan Tugas</h3>
                                                 @if($sudahKumpul && $pengumpulan)
                                                     <span style="font-size:12px; font-weight:500; color:#666D80;">{{ $statusTugas === 'draft' && !$isInRevisionFlow ? 'Dibatalkan pada' : 'Dikumpulkan pada' }}: {{ \Carbon\Carbon::parse($firstSub ? $firstSub->created_at : $pengumpulan->updated_at)->format('d/m/Y, H:i') }}</span>
@@ -257,7 +257,7 @@
                                                                     target="_blank"
                                                                     style="display:flex; align-items:center; padding:10px 14px; border:1px solid #DFE1E7; border-radius:8px; background:#fff; text-decoration:none; transition:border-color 0.2s;"
                                                                     onmouseover="this.style.borderColor='#0B266E'" onmouseout="this.style.borderColor='#DFE1E7'">
-                                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-right:8px;">
+                                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-inline-end:8px;">
                                                                         <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
                                                                         <polyline points="13 2 13 9 20 9"></polyline>
                                                                     </svg>
@@ -268,12 +268,12 @@
                                                     </div>
                                                     
                                                     @if(!$archiveReadOnly && !$isInRevisionFlow && !$lewatMutlak && !in_array($statusTugas, ['acc']))
-                                                        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                                                        <div style="display:flex; justify-content:flex-end; margin-block-start:12px;">
                                                             @if($statusTugas === 'belum_dicek')
-                                                                <form method="POST" action="{{ route('eoffice.manprak.mahasiswa.tugas.batalkan', $t->id) }}">
+                                                                <form onsubmit="return confirm('Batalkan pengumpulan tugas ini? Anda perlu mengumpulkan kembali sebelum tenggat ACC.')" method="POST" action="{{ route('eoffice.manprak.mahasiswa.tugas.batalkan', $t->id) }}">
                                                                     @csrf
                                                                     @method('PATCH')
-                                                                    <button type="submit" class="mp-btn secondary" style="width:200px; padding:8px 16px; font-size:13px; height:30px; border-radius:8px; justify-content:center; color:#DF1C41; border-color:#DF1C41;">
+                                                                    <button type="submit" class="mp-btn secondary" style="inline-size:200px; padding:8px 16px; font-size:13px; block-size:30px; border-radius:8px; justify-content:center; color:#DF1C41; border-color:#DF1C41;">
                                                                         Batalkan Pengiriman
                                                                     </button>
                                                                 </form>
@@ -285,8 +285,8 @@
 
                                             {{-- File Revisi dari Asisten (View Mode) --}}
                                             @if($pengumpulan?->file_revisi_asprak)
-                                                <div style="border-top:1px dashed #DFE1E7; margin:16px 0;"></div>
-                                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                                                <div style="border-block-start:1px dashed #DFE1E7; margin:16px 0;"></div>
+                                                <div class="mp-submission-heading" style="display:flex; justify-content:space-between; align-items:center; margin-block-end:12px;">
                                                     <h3 style="font-size:14px; font-weight:700; color:#353849;">Revisi Tugas</h3>
                                                 </div>
                                                 <div class="mb-4">
@@ -309,7 +309,7 @@
                                                                     target="_blank"
                                                                     style="display:flex; align-items:center; padding:10px 14px; border:1px solid #DFE1E7; border-radius:8px; background:#fff; text-decoration:none; transition:border-color 0.2s;"
                                                                     onmouseover="this.style.borderColor='#0B266E'" onmouseout="this.style.borderColor='#DFE1E7'">
-                                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-right:8px;">
+                                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-inline-end:8px;">
                                                                         <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
                                                                         <polyline points="13 2 13 9 20 9"></polyline>
                                                                     </svg>
@@ -324,8 +324,8 @@
 
                                             {{-- Pengumpulan Revisi Header and View Mode --}}
                                             @if($isInRevisionFlow)
-                                                <div style="border-top:1px dashed #DFE1E7; margin:16px 0;"></div>
-                                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                                                <div style="border-block-start:1px dashed #DFE1E7; margin:16px 0;"></div>
+                                                <div class="mp-submission-heading" style="display:flex; justify-content:space-between; align-items:center; margin-block-end:12px;">
                                                     <h3 style="font-size:14px; font-weight:700; color:#353849;">Pengumpulan Revisi</h3>
                                                     @if($statusTugas !== 'revisi' && $pengumpulan)
                                                         <span style="font-size:12px; font-weight:500; color:#666D80;">{{ $statusTugas === 'draft' ? 'Dibatalkan pada' : 'Dikumpulkan pada' }}: {{ \Carbon\Carbon::parse($pengumpulan->updated_at)->format('d/m/Y, H:i') }}</span>
@@ -345,7 +345,7 @@
                                                                         target="_blank"
                                                                         style="display:flex; align-items:center; padding:10px 14px; border:1px solid #DFE1E7; border-radius:8px; background:#fff; text-decoration:none; transition:border-color 0.2s;"
                                                                         onmouseover="this.style.borderColor='#0B266E'" onmouseout="this.style.borderColor='#DFE1E7'">
-                                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-right:8px;">
+                                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-inline-end:8px;">
                                                                             <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
                                                                             <polyline points="13 2 13 9 20 9"></polyline>
                                                                         </svg>
@@ -355,12 +355,12 @@
                                                             @endif
                                                         </div>
                                                         @if(!$archiveReadOnly && !$lewatMutlak && !in_array($statusTugas, ['acc']))
-                                                            <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                                                            <div style="display:flex; justify-content:flex-end; margin-block-start:12px;">
                                                                 @if($statusTugas === 'belum_dicek')
-                                                                    <form method="POST" action="{{ route('eoffice.manprak.mahasiswa.tugas.batalkan', $t->id) }}">
+                                                                    <form onsubmit="return confirm('Batalkan pengumpulan tugas ini? Anda perlu mengumpulkan kembali sebelum tenggat ACC.')" method="POST" action="{{ route('eoffice.manprak.mahasiswa.tugas.batalkan', $t->id) }}">
                                                                         @csrf
                                                                         @method('PATCH')
-                                                                        <button type="submit" class="mp-btn secondary" style="width:200px; padding:8px 16px; font-size:13px; height:30px; border-radius:8px; justify-content:center; color:#DF1C41; border-color:#DF1C41;">
+                                                                        <button type="submit" class="mp-btn secondary" style="inline-size:200px; padding:8px 16px; font-size:13px; block-size:30px; border-radius:8px; justify-content:center; color:#DF1C41; border-color:#DF1C41;">
                                                                             Batalkan Pengiriman
                                                                         </button>
                                                                     </form>
@@ -379,11 +379,11 @@
                                                         <input type="file" name="file[]" multiple x-ref="fileInput" style="display:none;">
                                                         <input type="file" multiple @change="addFiles" x-ref="addInput" style="display:none;">
 
-                                                        <label style="display:block;font-size:13px;font-weight:600;color:#353849;margin-bottom:8px;">
+                                                        <label style="display:block;font-size:13px;font-weight:600;color:#353849;margin-block-end:8px;">
                                                             Berkas Lampiran <span style="color:#DF1C41;">*</span>
                                                         </label>
                                                         <button type="button" @click="$refs.addInput.click()" title="Pilih berkas lampiran"
-                                                            style="display:flex; width:100%; align-items:center; justify-content:center; gap:8px; border:1px dashed #A4ABB8; background:#fff; color:#0B266E; padding:12px 20px; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s;"
+                                                            style="display:flex; inline-size:100%; align-items:center; justify-content:center; gap:8px; border:1px dashed #A4ABB8; background:#fff; color:#0B266E; padding:12px 20px; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s;"
                                                             onmouseover="this.style.background='#F9FAFB'; this.style.borderColor='#0B266E';"
                                                             onmouseout="this.style.background='#fff'; this.style.borderColor='#A4ABB8';">
                                                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -393,17 +393,17 @@
                                                             Tambah Berkas
                                                         </button>
 
-                                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; margin-bottom:12px;">
+                                                        <div class="mp-attachment-limit-note" style="display:flex; justify-content:space-between; align-items:center; margin-block-start:8px; margin-block-end:12px;">
                                                             <span style="font-size:11px; color:#666D80;">Batas akumulasi maksimal lampiran adalah 3 file per tugas.</span>
                                                             <span style="font-size:11px; color:#666D80;">Maks. 5MB per file</span>
                                                         </div>
 
                                                         <div x-show="retainedFiles.length > 0" style="font-size:13px;font-weight:600;color:#353849;margin:16px 0 8px;">Berkas Saat Ini:</div>
-                                                        <div x-show="retainedFiles.length > 0" style="display:flex;flex-direction:column;gap:5px; margin-bottom:6px;">
+                                                        <div x-show="retainedFiles.length > 0" style="display:flex;flex-direction:column;gap:5px; margin-block-end:6px;">
                                                             <template x-for="(file, index) in retainedFiles" :key="file.path">
-                                                                <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border:1px solid #DFE1E7; border-radius:8px; background:#F9FAFB; margin-bottom:5px;">
+                                                                <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border:1px solid #DFE1E7; border-radius:8px; background:#F9FAFB; margin-block-end:5px;">
                                                                     <input type="hidden" name="retained_files[]" :value="file.path">
-                                                                    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                                                                    <div style="display:flex;align-items:center;gap:8px;min-inline-size:0;">
                                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>
                                                                         <span x-text="file.name" style="font-size:13px;font-weight:500;color:#353849;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
                                                                     </div>
@@ -412,9 +412,9 @@
                                                             </template>
                                                         </div>
 
-                                                        <div x-show="files.length > 0" style="display:flex;flex-direction:column;gap:5px; margin-bottom:12px;">
+                                                        <div x-show="files.length > 0" style="display:flex;flex-direction:column;gap:5px; margin-block-end:12px;">
                                                             <template x-for="(file, index) in files" :key="index">
-                                                                <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border:1px solid #DFE1E7; border-radius:8px; background:#fff; margin-bottom:5px;">
+                                                                <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border:1px solid #DFE1E7; border-radius:8px; background:#fff; margin-block-end:5px;">
                                                                     <div style="display:flex; align-items:center; gap:8px; overflow:hidden;">
                                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666D80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
                                                                             <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
@@ -433,8 +433,8 @@
                                                         </div>
 
                                                         {{-- Action Buttons --}}
-                                                        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px; flex-wrap:wrap;">
-                                                            <button type="submit" class="mp-btn primary md" x-bind:disabled="retainedFiles.length + files.length === 0" style="width:150px; border-radius:8px; font-size:13px; justify-content:center;">
+                                                        <div style="display:flex; justify-content:flex-end; gap:8px; margin-block-start:4px; flex-wrap:wrap;">
+                                                            <button type="submit" class="mp-btn primary md" x-bind:disabled="retainedFiles.length + files.length === 0" style="inline-size:150px; border-radius:8px; font-size:13px; justify-content:center;">
                                                                 {{ $statusTugas === 'revisi' ? 'Kumpul Revisi' : ($statusTugas === 'draft' ? 'Kumpulkan Kembali' : 'Kumpulkan') }}
                                                             </button>
                                                         </div>
@@ -460,7 +460,7 @@
             <div style="padding: 48px; text-align: center; border: 1px solid var(--c-border); border-radius: 8px; background: #fff;">
                 <x-eoffice::manajemen-praktikum.ui.empty-icon name="task" />
                 <div style="font-size: 14px; font-weight: 600; color: #111827;">Belum Ada Modul & Tugas</div>
-                <div style="font-size: 13px; color: #6B7280; margin-top: 4px;">Belum ada data yang dapat ditampilkan.</div>
+                <div style="font-size: 13px; color: #6B7280; margin-block-start: 4px;">Belum ada data yang dapat ditampilkan.</div>
             </div>
         @endforelse
     </div>

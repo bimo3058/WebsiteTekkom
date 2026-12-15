@@ -31,7 +31,7 @@ class PengumumanController extends Controller
                 ->with(['user', 'praktikum'])
                 ->pinnedFirst()
                 ->orderByDesc('created_at')
-                ->paginate(10)
+                ->paginate(10)->withQueryString()
             : collect();
 
         return view('eoffice::manajemen-praktikum.dosen.pengumuman', compact(

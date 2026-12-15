@@ -75,6 +75,47 @@ class PracticumSchedulingTest extends TestCase
         $this->expectException(ValidationException::class);app(Workflow::class)->submit($p->id,$p->version);
     }
     private function plans(): array{return [['praktikum_id'=>$this->practicum,'week_start'=>'2026-11-16','modules'=>['1','2','3'],'slots'=>[['shift'=>'1','weekday'=>1,'room_id'=>1,'starts_at'=>'08:00','ends_at'=>'10:00'],['shift'=>'2','weekday'=>3,'room_id'=>1,'starts_at'=>'08:00','ends_at'=>'10:00']]]];}
+    public function test_slot_form_displays_account_identity_without_accepting_identity_overrides(): void
+    {
+        Schema::table('users', function (Blueprint $t) { $t->string('whatsapp')->nullable(); });
+        Schema::create('students', function (Blueprint $t) { $t->id(); $t->integer('user_id'); $t->string('student_number'); });
+        DB::table('users')->where('id', $this->cerc->id)->update(['whatsapp'=>'081234567890']);
+        DB::table('students')->insert(['user_id'=>$this->cerc->id,'student_number'=>'SYNTHETIC-001']);
+        $this->cerc->refresh(); $this->actingAs($this->cerc);
+        $render = fn ($package = null) => view('eoffice::manajemen-praktikum.scheduling.slot-dialog', [
+            'package'=>$package, 'calendar'=>['settings'=>['open'=>'07:00','close'=>'23:00']],
+        ])->render();
+        $html = $render();
+        $this->assertStringContainsString('value="SYNTHETIC-001"', $html);
+        $this->assertStringContainsString('value="081234567890"', $html);
+        $this->assertStringNotContainsString('Identitas Peminjam', $html);
+        $this->assertStringNotContainsString('Identitas mengikuti akun', $html);
+        $this->assertSame(3, substr_count($html, 'background:#F3F4F6;color:#4B5563;cursor:default;'));
+        $this->assertSame(3, substr_count($html, 'aria-required="true" readonly'));
+        $this->assertStringContainsString('<fieldset disabled aria-label="Data akun peminjam"', $html);
+        $this->assertSame(3, substr_count($html, 'font-size:12px;line-height:18px;margin:6px 0 0;'));
+        $this->assertStringContainsString('overflow:hidden;border:1px solid', $html);
+        $this->assertStringNotContainsString('name="user_id"', $html);
+        $package = $this->submitted();
+        $viewer = User::forceCreate(['name'=>'Other viewer','email'=>'viewer@example.test']);
+        $this->actingAs($viewer);
+        $this->assertStringContainsString('value="SYNTHETIC-001"', $render($package));
+        $this->assertStringContainsString('value="081234567890"', $render($package));
+    }
+
+    public function test_cerc_editor_omits_internal_breadcrumb_and_uses_standard_draft_tag(): void
+    {
+        $this->withoutVite();
+        view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+        Schema::create('eo_notifikasi', function (Blueprint $t) { $t->id(); $t->integer('user_id'); $t->boolean('is_read')->default(false); });
+        $this->actingAs($this->cerc);
+        $data = app(\Modules\EOffice\Http\Controllers\ManajemenPraktikum\PracticumScheduleController::class)->create(Request::create('/'))->getData();
+        $html = view('eoffice::manajemen-praktikum.scheduling.editor', $data)->render();
+        $this->assertStringNotContainsString('class="mp-schedule-breadcrumb"', $html);
+        $this->assertStringContainsString('class="mp-badge neutral sm" data-status="draft">Rancangan</span>', $html);
+        $this->assertStringContainsString('Rancangan Jadwal Baru', $html);
+    }
+
     public function test_submission_creates_standard_pending_bookings_with_session_source_ids(): void
     {
         $p=$this->submitted();
@@ -246,7 +287,8 @@ class PracticumSchedulingTest extends TestCase
         $html=$render(true);
         $this->assertSame(1,substr_count($html,'class="mp-tr"'));
         $this->assertStringContainsString('Jadwal Praktikum Terdekat',$html);
-        $this->assertStringContainsString('Lihat Semua Jadwal',$html);
+        $this->assertStringNotContainsString('Lihat Semua Jadwal',$html);
+        $this->assertStringContainsString('Menampilkan jadwal praktikum untuk tujuh hari kedepan',$html);
         $this->assertStringContainsString('dashboard_schedule_per_page=15',$html);
         $this->assertSame(6,substr_count($render(false),'class="mp-tr"'));
         $this->travelTo(Carbon::parse('2026-11-16 10:01:00'));
@@ -694,7 +736,10 @@ class PracticumSchedulingTest extends TestCase
         $this->assertStringContainsString('data-pickable="true"',$html);
         $dialog=view('eoffice::manajemen-praktikum.scheduling.slot-dialog',$data)->render();
         $this->assertStringContainsString('Cari nama praktikum...',$dialog);
-        $this->assertStringContainsString('x-model="slotStart"',$dialog);$this->assertStringContainsString('x-model="timeMinute"',$dialog);
+        $this->assertStringContainsString('x-model="slotStart"',$dialog);
+        $this->assertStringContainsString(':value="timeMinute"',$dialog);
+        $this->assertStringContainsString('@click="$el.select()"',$dialog);
+        $this->assertStringContainsString("commitTimePart(\$el,'minute')",$dialog);
         $this->assertStringNotContainsString('slot-note',$dialog);$this->assertStringNotContainsString('slotNote',$dialog);
         $this->assertStringNotContainsString('Tutup pemilihan slot',$dialog);$this->assertStringNotContainsString('Gunakan Slot',$dialog);
         $this->assertSame(1,substr_count($dialog,'Rentang jam terpilih digunakan setiap minggu selama modul berjalan. Periksa kembali jadwal shift lain sebelum menyimpan rancangan.'));
@@ -738,4 +783,79 @@ class PracticumSchedulingTest extends TestCase
         $data=$this->cercDashboard(['per_page'=>5,'schedule_per_page'=>15]);$this->assertSame(15,$data['schedules']->perPage());
         $this->expectException(ValidationException::class);$this->cercDashboard(['per_page'=>20]);
     }
+
+    public function test_member_shift_summary_uses_all_official_patterns_without_changing_dashboard_component(): void
+    {
+        $package = $this->approved();
+        $this->actingAs($this->cerc);
+        $practicum = Praktikum::findOrFail($this->practicum);
+        $service = new \Modules\EOffice\Services\ManajemenPraktikum\PracticumShiftSummary;
+        $this->assertCount(2, $service->rows($practicum, $this->cerc, 'mahasiswa'));
+        $original = $package->meetings()->with('booking')->where('shift', '1')->firstOrFail();
+        foreach (range(1, 12) as $index) {
+            $meeting = $original->replicate();
+            $meeting->booking_id = null;
+            $extraModule = $practicum->modul()->create(['nama' => 'Modul Tambahan '.$index, 'urutan' => 3 + $index]);
+            $meeting->module_id = (string) $extraModule->id;
+            $meeting->date = $original->date->copy()->addWeeks($index);
+            if ($index === 12) { $meeting->date = $meeting->date->addDay(); $meeting->starts_at = '13:00'; $meeting->ends_at = '15:00'; }
+            $meeting->save();
+            $booking = $original->booking->replicate();
+            $booking->source_id = $meeting->id;
+            $booking->tanggal_pinjam = $meeting->date;
+            $booking->jam_mulai = $meeting->starts_at;
+            $booking->jam_selesai = $meeting->ends_at;
+            $booking->save();
+            $meeting->update(['booking_id' => $booking->id]);
+        }
+        $rows = $service->rows($practicum, $this->cerc, 'mahasiswa');
+        $this->assertCount(3, $rows);
+        $this->assertTrue($rows->contains(fn ($row) => $row['start'] === '13:00'));
+        $html = \Illuminate\Support\Facades\Blade::render('<x-eoffice::manajemen-praktikum.ui.practicum-shift-summary :praktikum="$praktikum" role="mahasiswa" />', ['praktikum' => $practicum]);
+        $this->assertStringContainsString('Jadwal Praktikum', $html);
+        $this->assertStringContainsString('Menampilkan jadwal praktikum untuk tujuh hari kedepan', $html);
+        $this->assertStringContainsString('class="mp-page-sub">Menampilkan jadwal praktikum untuk tujuh hari kedepan', $html);
+        foreach (['MODUL', 'SHIFT', 'TANGGAL', 'WAKTU', 'RUANG'] as $heading) {
+            $this->assertStringContainsString('<th scope="col">'.$heading.'</th>', $html);
+        }
+        foreach (['koordinator', 'dosen', 'asprak', 'mahasiswa'] as $role) {
+            $source = file_get_contents(base_path('Modules/EOffice/resources/views/manajemen-praktikum/'.$role.'/daftar-praktikan.blade.php'));
+            $this->assertStringContainsString('ui.practicum-shift-summary', $source);
+        }
+        // The lecturer's Anggota tab uses dosen.asprak, not dosen.daftar-praktikan.
+        $members = file_get_contents(base_path('Modules/EOffice/resources/views/manajemen-praktikum/dosen/asprak.blade.php'));
+        $this->assertStringContainsString('ui.practicum-shift-summary', $members);
+        $this->assertStringNotContainsString('ui.practicum-schedule ', $members);
+        $this->assertNotEmpty(token_get_all(app('blade.compiler')->compileString($members), TOKEN_PARSE));
+    }
+
+    public function test_members_upcoming_schedule_only_contains_unstarted_official_sessions_in_seven_calendar_days(): void
+    {
+        $package = $this->approved();
+        $meetings = $package->meetings()->orderBy('id')->get();
+        $this->assertCount(6, $meetings);
+        $dates = [now()->subDay(), now(), now(), now()->addDays(6), now()->addDays(7), now()->addDay()];
+        foreach ($meetings as $i => $meeting) {
+            $meeting->update(['date' => $dates[$i]->toDateString(), 'starts_at' => $i === 1 ? '07:00:00' : '09:00:00', 'ends_at' => '11:00:00']);
+        }
+        Peminjaman::whereKey($meetings[5]->booking_id)->update(['status' => 'dibatalkan']);
+        $rows = (new \Modules\EOffice\Services\ManajemenPraktikum\PracticumShiftSummary)->rows(Praktikum::findOrFail($this->practicum), $this->cerc, 'mahasiswa', true);
+        $this->assertCount(2, $rows);
+        $this->assertSame([$meetings[2]->module_name, $meetings[3]->module_name], $rows->pluck('module')->all());
+        $this->assertSame('09:00', $rows->first()['start']);
+        $this->assertNotEmpty($rows->first()['room']);
+    }
+
+    public function test_shift_summary_excludes_cancelled_bookings_and_denies_unrelated_users(): void
+    {
+        $package = $this->approved();
+        $practicum = Praktikum::findOrFail($this->practicum);
+        Peminjaman::whereIn('id', $package->meetings()->where('shift', '2')->pluck('booking_id'))->update(['status' => 'dibatalkan']);
+        $service = new \Modules\EOffice\Services\ManajemenPraktikum\PracticumShiftSummary;
+        $this->assertSame(['1'], $service->rows($practicum, $this->cerc, 'mahasiswa')->pluck('shift')->all());
+        $outsider = User::forceCreate(['id' => 99, 'name' => 'Outsider', 'email' => 'outsider@example.test']);
+        try { $service->rows($practicum, $outsider, 'mahasiswa'); $this->fail('Outsider accepted'); }
+        catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) { $this->assertSame(403, $e->getStatusCode()); }
+    }
+
 }

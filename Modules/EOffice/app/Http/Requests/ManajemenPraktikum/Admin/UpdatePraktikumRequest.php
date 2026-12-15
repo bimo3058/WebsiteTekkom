@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePraktikumRequest extends FormRequest
 {
+    use Concerns\ValidatesPracticumName;
     public function authorize(): bool
     {
         return true;
@@ -20,11 +21,6 @@ class UpdatePraktikumRequest extends FormRequest
                 'required',
                 'integer',
                 'exists:eo_prak_matkul_praktikum,id',
-                \Illuminate\Validation\Rule::unique('eo_prak_praktikum', 'matkul_id')->where(function ($query) {
-                    return $query->where('tahun_ajaran', $this->tahun_ajaran ?? \Modules\EOffice\Models\Praktikum::find($this->route('praktikum'))?->tahun_ajaran)
-                        ->where('semester', $this->semester ? ucfirst(strtolower($this->semester)) : \Modules\EOffice\Models\Praktikum::find($this->route('praktikum'))?->semester)
-                        ->whereNull('deleted_at');
-                })->ignore($this->route('praktikum')),
             ],
             'deskripsi' => ['nullable', 'string'],
             'dosen_ids' => ['required_if:status,aktif', 'nullable', 'array', 'max:3'],
@@ -38,7 +34,8 @@ class UpdatePraktikumRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('semester')) {
+        if (is_string($this->input('nama'))) $this->merge(['nama'=>$this->normalizePracticumName($this->input('nama'))]);
+        if (is_string($this->input('semester'))) {
             $this->merge(['semester' => ucfirst(strtolower($this->semester))]);
         }
     }
@@ -46,7 +43,6 @@ class UpdatePraktikumRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'matkul_id.unique' => 'Praktikum untuk Mata Kuliah ini sudah ada pada Tahun Ajaran dan Semester tersebut. Tidak boleh ada praktikum ganda.',
         ];
     }
 }
