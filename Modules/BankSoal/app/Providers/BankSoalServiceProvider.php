@@ -45,14 +45,25 @@ class BankSoalServiceProvider extends ServiceProvider
         Gate::policy(KompreSession::class, KompreSessionPolicy::class);
 
         // Rate limiter untuk validasi token ujian.
-        // Membatasi 5 percobaan per menit per user (fallback ke IP).
+        // Membatasi 5 percobaan per menit per user (fallback ke IP) dan
+        // dipakai bersama oleh endpoint check-token serta validate-token.
         // Mencegah brute-force token 6 karakter oleh peserta tidak jujur.
         RateLimiter::for('cbt-token-validation', function (Request $request) {
             return Limit::perMinute(5)
                 ->by($request->user()?->id ?: $request->ip())
-                ->response(function () {
+                ->response(function (Request $request, array $headers) {
+                    $message = 'Terlalu banyak percobaan. Silakan tunggu 1 menit sebelum mencoba lagi.';
+
+                    if ($request->expectsJson() || $request->isJson()) {
+                        return response()->json([
+                            'valid' => false,
+                            'message' => $message,
+                            'retry_after' => (int) ($headers['Retry-After'] ?? 60),
+                        ], 429, $headers);
+                    }
+
                     return back()->withErrors([
-                        'token' => 'Terlalu banyak percobaan. Silakan tunggu 1 menit sebelum mencoba lagi.',
+                        'token' => $message,
                     ])->withInput();
                 });
         });

@@ -171,11 +171,26 @@ class PendaftarAdminController extends Controller
      */
     public function store(StoreAdminPendaftarRequest $request)
     {
+        $data = $request->validated();
+
         try {
-            return DB::transaction(function () use ($request) {
-                // Lock + cek duplikat atomik — cegah race double-click
-                $exists = PendaftarUjian::where('periode_ujian_id', $request->periode_ujian_id)
-                    ->where('nim', $request->nim)
+            return DB::transaction(function () use ($data) {
+                $student = Student::with('user')->where('student_number', $data['nim'])->first();
+
+                if (! $student || ! $student->user) {
+                    return back()->withErrors(['nim' => 'Mahasiswa dengan NIM tersebut belum terdaftar di sistem.'], 'pendaftar')->withInput();
+                }
+
+                $mahasiswa = $student->user;
+                $semester = SemesterCalculator::fromCohortYear((int) $student->cohort_year, 7);
+
+                // Lock + cek duplikat atomik — cegah race double-click.
+                // Cek NIM maupun mahasiswa_id agar konsisten dengan unique index.
+                $exists = PendaftarUjian::where('periode_ujian_id', $data['periode_ujian_id'])
+                    ->where(function (Builder $query) use ($data, $mahasiswa) {
+                        $query->where('nim', $data['nim'])
+                            ->orWhere('mahasiswa_id', $mahasiswa->id);
+                    })
                     ->lockForUpdate()
                     ->exists();
 
@@ -185,31 +200,32 @@ class PendaftarAdminController extends Controller
                     )->errorBag('pendaftar');
                 }
 
-                $student = Student::with('user')->where('student_number', $request->nim)->first();
-
-                if (! $student || ! $student->user) {
-                    return back()->withErrors(['nim' => 'Mahasiswa dengan NIM tersebut belum terdaftar di sistem.'], 'pendaftar')->withInput();
-                }
-
-                $mahasiswa = $student->user;
-
                 if ($this->pendaftaranService->hasPassed($mahasiswa->id)) {
                     return back()
                         ->withErrors(['nim' => 'Mahasiswa ini sudah dinyatakan lulus ujian komprehensif.'], 'pendaftar')
                         ->withInput();
                 }
 
+                if ($semester < 7) {
+                    return back()
+                        ->withErrors([
+                            'nim' => "Mahasiswa belum memenuhi syarat minimal Semester 7 (semester saat ini: {$semester}).",
+                        ], 'pendaftar')
+                        ->withInput();
+                }
+
                 PendaftarUjian::create([
-                    'periode_ujian_id' => $request->periode_ujian_id,
+                    'periode_ujian_id' => $data['periode_ujian_id'],
                     'mahasiswa_id' => $mahasiswa->id,
-                    'nim' => $request->nim,
-                    'nama_lengkap' => $request->nama_lengkap,
-                    'semester_aktif' => $request->semester_aktif,
-                    'target_wisuda' => $request->target_wisuda,
-                    'dosen_pembimbing_1_id' => $request->dosen_pembimbing_1_id ?: null,
-                    'dosen_pembimbing_2_id' => $request->dosen_pembimbing_2_id ?: null,
+                    'nim' => $data['nim'],
+                    // Nama dan semester selalu diambil dari data akademik, bukan input form.
+                    'nama_lengkap' => $mahasiswa->name,
+                    'semester_aktif' => $semester,
+                    'target_wisuda' => $data['target_wisuda'] ?? null,
+                    'dosen_pembimbing_1_id' => $data['dosen_pembimbing_1_id'] ?? null,
+                    'dosen_pembimbing_2_id' => $data['dosen_pembimbing_2_id'] ?? null,
                     'status_pendaftaran' => PendaftaranStatus::Approved->value,
-                    'catatan_admin' => $request->catatan_admin,
+                    'catatan_admin' => $data['catatan_admin'] ?? null,
                     'ditambahkan_oleh' => auth()->id(),
                 ]);
 
@@ -337,9 +353,9 @@ class PendaftarAdminController extends Controller
      */
     public function lookupNIM(Request $request)
     {
-        $nim = $request->query('nim');
+        $nim = trim((string) $request->query('nim'));
 
-        if (! $nim) {
+        if ($nim === '') {
             return response()->json(['found' => false, 'message' => 'NIM tidak boleh kosong.']);
         }
 
@@ -350,11 +366,41 @@ class PendaftarAdminController extends Controller
             return response()->json(['found' => false, 'message' => 'Mahasiswa dengan NIM tersebut tidak ditemukan di sistem.']);
         }
 
+        $periode = null;
+        if ($request->filled('periode_id')) {
+            $periode = PeriodeUjian::find($request->query('periode_id'));
+        }
+
+        $alreadyRegistered = $periode
+            ? PendaftarUjian::where('periode_ujian_id', $periode->id)
+                ->where(function (Builder $query) use ($nim, $student) {
+                    $query->where('nim', $nim)
+                        ->orWhere('mahasiswa_id', $student->user_id);
+                })
+                ->exists()
+            : false;
+
+        $hasPassed = $this->pendaftaranService->hasPassed($student->user_id);
+
         // Hitung semester aktif menggunakan kalkulator terpusat
         $semester = SemesterCalculator::fromCohortYear((int) $student->cohort_year, 7);
+        $semesterEligible = $semester >= 7;
+        $canAdd = ! $alreadyRegistered && ! $hasPassed && $semesterEligible;
+
+        $message = match (true) {
+            $hasPassed => 'Mahasiswa ini sudah dinyatakan lulus ujian komprehensif.',
+            $alreadyRegistered => 'Mahasiswa ini sudah terdaftar sebagai peserta pada periode ujian tersebut.',
+            ! $semesterEligible => "Mahasiswa belum memenuhi syarat minimal Semester 7 (semester saat ini: {$semester}).",
+            default => 'Mahasiswa ditemukan.',
+        };
 
         return response()->json([
             'found' => true,
+            'can_add' => $canAdd,
+            'already_registered' => $alreadyRegistered,
+            'has_passed' => $hasPassed,
+            'semester_eligible' => $semesterEligible,
+            'message' => $message,
             'nama' => $student->user->name,
             'nim' => $student->student_number,
             'semester' => $semester,

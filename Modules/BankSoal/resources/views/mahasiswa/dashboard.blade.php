@@ -297,7 +297,35 @@
                                 tokenError: '',
                                 checking: false,
                                 starting: false,
+                                cooldownSeconds: 0,
+                                cooldownTimer: null,
+                                startCooldown(seconds) {
+                                    this.cooldownSeconds = Math.max(1, Number(seconds) || 60);
+
+                                    if (this.cooldownTimer) {
+                                        clearInterval(this.cooldownTimer);
+                                    }
+
+                                    this.cooldownTimer = setInterval(() => {
+                                        this.cooldownSeconds -= 1;
+
+                                        if (this.cooldownSeconds <= 0) {
+                                            this.cooldownSeconds = 0;
+                                            clearInterval(this.cooldownTimer);
+                                            this.cooldownTimer = null;
+                                        }
+                                    }, 1000);
+                                },
+                                destroy() {
+                                    if (this.cooldownTimer) {
+                                        clearInterval(this.cooldownTimer);
+                                    }
+                                },
                                 async checkAndConfirm() {
+                                    if (this.checking || this.cooldownSeconds > 0) {
+                                        return;
+                                    }
+
                                     const tokenInput = document.getElementById('token');
                                     const token = tokenInput ? tokenInput.value.trim() : '';
 
@@ -313,12 +341,25 @@
                                         const res = await fetch('{{ route('komprehensif.mahasiswa.engine.check-token') }}', {
                                             method: 'POST',
                                             headers: {
+                                                'Accept': 'application/json',
                                                 'Content-Type': 'application/json',
+                                                'X-Requested-With': 'XMLHttpRequest',
                                                 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').getAttribute('content')
                                             },
                                             body: JSON.stringify({ token })
                                         });
-                                        const data = await res.json();
+                                        const data = await res.json().catch(() => ({}));
+
+                                        if (res.status === 429) {
+                                            this.startCooldown(data.retry_after || 60);
+                                            this.tokenError = data.message || 'Terlalu banyak percobaan. Silakan tunggu 1 menit sebelum mencoba lagi.';
+                                            return;
+                                        }
+
+                                        if (!res.ok) {
+                                            this.tokenError = data.message || 'Gagal memeriksa token. Silakan coba lagi.';
+                                            return;
+                                        }
 
                                         if (data.valid) {
                                             this.confirmModal = true;
@@ -344,7 +385,7 @@
                                     <input type="text" id="token" name="token" required
                                         class="w-full sm:max-w-[320px] h-11 px-4 text-[14px] font-normal tracking-[0.15em] text-[#0D0D12] bg-white border border-[#DFE1E6] focus:border-[#2A3A7C] focus:ring-0 outline-none transition-colors rounded-lg placeholder:text-[#A4ABB8] placeholder:tracking-normal {{ $hasTokenError ? '!border-[#DF1C41] !bg-[#FADAE1]/30' : '' }} {{ !$isUjianBerlangsung ? '!bg-[#F6F8FA] cursor-not-allowed' : '' }}"
                                         placeholder="Masukkan token ujian" maxlength="6" {{ !$isUjianBerlangsung ? 'disabled' : '' }} value="{{ old('token') }}"
-                                        @input="tokenError = ''" />
+                                        @input="cooldownSeconds === 0 && (tokenError = '')" />
                                     <p class="text-[12px] font-normal text-[#666D80]">Kolom token aktif saat sesi ujian dimulai.</p>
 
                                     @if($hasTokenError)
@@ -356,14 +397,16 @@
 
                                     <div x-show="tokenError" x-cloak class="flex items-center gap-1.5 mt-1">
                                         <svg class="w-4 h-4 text-[#DF1C41] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                        <p class="text-xs font-semibold text-[#DF1C41]" x-text="tokenError"></p>
+                                        <p class="text-xs font-semibold text-[#DF1C41]" x-text="cooldownSeconds > 0 ? tokenError + ' (' + cooldownSeconds + ' detik)' : tokenError"></p>
                                     </div>
 
                                     <button type="submit"
-                                        :disabled="checking"
+                                        :disabled="checking || cooldownSeconds > 0"
+                                        :class="{ '!bg-[#C1C7CF] !text-white !cursor-not-allowed': checking || cooldownSeconds > 0 }"
                                         class="inline-flex items-center justify-center px-5 py-2.5 mt-2 self-start text-[13px] font-semibold rounded-lg transition-colors {{ !$isUjianBerlangsung ? 'bg-[#C1C7CF] text-white cursor-not-allowed' : 'bg-[#2A3A7C] hover:bg-[#2A3A7C]/90 text-white cursor-pointer' }}"
                                         {{ !$isUjianBerlangsung ? 'disabled' : '' }}>
-                                        <span x-show="!checking">Mulai Ujian</span>
+                                        <span x-show="!checking && cooldownSeconds === 0">Mulai Ujian</span>
+                                        <span x-show="!checking && cooldownSeconds > 0" x-cloak x-text="'Tunggu ' + cooldownSeconds + ' dtk'"></span>
                                         <span x-show="checking" x-cloak class="flex items-center gap-2">
                                             <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

@@ -15,10 +15,9 @@ use Modules\BankSoal\Services\CbtSessionService;
 use Tests\TestCase;
 
 /**
- * Regresi: soal ujian komprehensif harus terkelompok per CPL berurutan
- * (no. 1-10 = CPL 1, 11-20 = CPL 2, ..., 91-100 = CPL 10),
- * tetapi acak di dalam tiap CPL dan opsi tiap soal diacak.
- * Setiap mahasiswa mendapat set/urutan soal yang berbeda.
+ * Regresi: soal ujian komprehensif diacak penuh lintas CPL, bukan tersusun
+ * berurutan CPL-001 sampai CPL-010. Setiap CPL tetap diwakili 10 soal,
+ * soal dan opsi diacak, dan setiap mahasiswa mendapat urutan berbeda.
  *
  * Catatan: menjalankan subset migrasi yang dibutuhkan saja (pola yang sama
  * dengan KompreSessionUniquenessTest) + skema final bs_kompre_jawaban manual
@@ -44,6 +43,11 @@ class KompreSoalCplOrderTest extends TestCase
         $this->runMigration('Modules/BankSoal/database/migrations/2026_11_10_000001_add_result_columns_to_bs_kompre_session_table.php');
         $this->runMigration('Modules/BankSoal/database/migrations/2026_11_11_000004_add_passing_rule_to_bs_kompre_session_table.php');
 
+        // Cpl memakai SoftDeletes; tambahkan kolom deleted_at seperti skema produksi.
+        Schema::table('bs_cpl', function (Blueprint $table) {
+            $table->timestamp('deleted_at')->nullable();
+        });
+
         // Skema final bs_kompre_jawaban (setara hasil alter migration produksi).
         Schema::create('bs_kompre_jawaban', function (Blueprint $table) {
             $table->id();
@@ -59,7 +63,7 @@ class KompreSoalCplOrderTest extends TestCase
         });
     }
 
-    public function test_soal_terkelompok_per_cpl_berurutan_dan_opsi_teracak(): void
+    public function test_soal_diacak_lintas_cpl_dan_opsi_teracak(): void
     {
         $this->seedBankSoal();
         $jadwal = $this->buatJadwal();
@@ -76,18 +80,42 @@ class KompreSoalCplOrderTest extends TestCase
         $this->assertCount(100, $jawabans);
         $this->assertSame(range(1, 100), $jawabans->pluck('urutan_soal')->all());
 
-        // Blok 10 soal berurutan = 1 CPL, CPL-001 .. CPL-010.
-        foreach (range(0, 9) as $blok) {
-            $diharapkan = sprintf('CPL-%03d', $blok + 1);
-            $potongan = $jawabans->slice($blok * 10, 10);
-            foreach ($potongan as $jawaban) {
-                $this->assertSame(
-                    $diharapkan,
-                    $jawaban->pertanyaan->cpl->kode,
-                    "Soal no. {$jawaban->urutan_soal} seharusnya dari {$diharapkan}."
-                );
+        // Setiap CPL tetap diwakili tepat 10 soal.
+        $urutanCpl = $jawabans
+            ->map(fn ($jawaban) => $jawaban->pertanyaan->cpl->kode)
+            ->all();
+        $jumlahPerCpl = array_count_values($urutanCpl);
+        ksort($jumlahPerCpl);
+
+        $jumlahDiharapkan = array_fill_keys(
+            array_map(fn ($nomor) => sprintf('CPL-%03d', $nomor), range(1, 10)),
+            10
+        );
+        $this->assertSame($jumlahDiharapkan, $jumlahPerCpl);
+
+        // Urutan CPL tidak boleh tersusun ascending dalam blok 10 soal per CPL.
+        $urutanBerurutan = [];
+        foreach (array_keys($jumlahDiharapkan) as $kodeCpl) {
+            $urutanBerurutan = array_merge($urutanBerurutan, array_fill(0, 10, $kodeCpl));
+        }
+        $this->assertNotSame(
+            $urutanBerurutan,
+            $urutanCpl,
+            'Urutan CPL tidak boleh berurutan CPL-001 sampai CPL-010.'
+        );
+
+        // Soal lintas CPL harus teracak penuh, bukan hanya blok CPL-nya yang diacak.
+        $jumlahTransisi = 0;
+        for ($i = 1; $i < count($urutanCpl); $i++) {
+            if ($urutanCpl[$i] !== $urutanCpl[$i - 1]) {
+                $jumlahTransisi++;
             }
         }
+        $this->assertGreaterThan(
+            9,
+            $jumlahTransisi,
+            'Soal lintas CPL seharusnya teracak penuh, bukan dikelompokkan per blok CPL.'
+        );
 
         // Opsi tiap soal: set id sama dengan opsi pertanyaan, dalam urutan acak
         // (urutan_opsi adalah permutasi, bukan urutan natural id ASC).

@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Modules\BankSoal\Enums\KompreSessionStatus;
 use Modules\BankSoal\Http\Controllers\Komprehensif\CbtEngineController;
 use Modules\BankSoal\Models\Cpl;
@@ -24,7 +26,11 @@ class KompreFinishBulkTest extends TestCase
         $this->runMigration('database/migrations/2026_02_18_104631_add_auth_columns_to_users_table.php');
         $this->runMigration('database/migrations/2026_02_20_085615_add_password_to_users_table.php');
         $this->runMigration('database/migrations/2026_08_08_000002_add_presence_columns_to_users_table.php');
+        $this->runMigration('database/migrations/2026_09_17_023723_add_last_seen_at_to_users_table.php');
         $this->runMigration('Modules/BankSoal/database/migrations/2026_02_20_013401_create_bs_cpl_table.php');
+        Schema::table('bs_cpl', function (Blueprint $table) {
+            $table->timestamp('deleted_at')->nullable();
+        });
         $this->runMigration('Modules/BankSoal/database/migrations/2026_02_20_013516_create_bs_pertanyaan_table.php');
         $this->runMigration('Modules/BankSoal/database/migrations/2026_02_20_013547_create_bs_jawaban_table.php');
         $this->runMigration('Modules/BankSoal/database/migrations/2026_02_24_032833_create_bs_kompre_session_table.php');

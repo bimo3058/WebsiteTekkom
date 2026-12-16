@@ -128,8 +128,8 @@ class CbtSessionService
      * 1. Analisis kelemahan CPL dari sesi terakhir yang gagal (jika ada)
      * 2. Tentukan distribusi target (easy/intermediate/advanced) per CPL
      * 3. Balance pool soal jika distribusi di bank soal timpang
-     * 4. Pilih soal sesuai distribusi, acak di dalam tiap CPL, gabung berurutan
-     *    CPL 1 → CPL 10 (no. 1-10 = CPL 1, 11-20 = CPL 2, dst.), bulk insert
+     * 4. Pilih soal sesuai distribusi, acak di dalam tiap CPL, lalu acak
+     *    seluruh urutan soal lintas CPL sebelum bulk insert
      *
      * Jika mahasiswa belum pernah ujian → distribusi default (3/4/3).
      * Jika pernah gagal → CPL lemah mendapat soal lebih mudah,
@@ -140,7 +140,7 @@ class CbtSessionService
         // ── Step 1: Analisis CPL weakness dari riwayat ujian sebelumnya ──
         $cplWeakness = $this->analyzeCplWeakness($session->user_id);
 
-        // ── Step 2: Ambil 10 CPL berurutan by kode (CPL-001..CPL-010) dan semua soal disetujui ──
+        // ── Step 2: Ambil 10 CPL pertama by kode (CPL-001..CPL-010) dan semua soal disetujui ──
         $cplIds = Cpl::orderBy('kode')->limit(self::TOTAL_CPL)->pluck('id');
 
         $allPertanyaans = Pertanyaan::whereIn('cpl_id', $cplIds)
@@ -180,12 +180,12 @@ class CbtSessionService
                 );
             }
 
-            // Acak urutan soal DI DALAM CPL ini saja — gabungan antar-CPL tetap
-            // berurutan (CPL 1 → CPL 10) karena loop berjalan sesuai urutan kode CPL.
+            // Acak urutan soal di dalam CPL ini sebelum digabung dengan CPL lain.
             $soals = $soals->merge($picked->take(self::SOAL_PER_CPL)->shuffle()->values());
         }
 
-        // ── Step 4: (sengaja tidak ada shuffle global — urutan per CPL dipertahankan) ──
+        // ── Step 4: Acak urutan seluruh soal lintas CPL ──
+        $soals = $soals->shuffle()->values();
 
         // ── Step 5: Validasi minimum soal ──
         $required = self::SOAL_PER_CPL * self::TOTAL_CPL;

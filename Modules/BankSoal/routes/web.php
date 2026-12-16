@@ -414,9 +414,12 @@ Route::middleware(['auth', 'role:mahasiswa', 'module.active:bank_soal'])
 
         // CBT Engine Routes
         // Flow: validate-token (generate soal + start sesi) -> engine/run
-        Route::post('/engine/check-token', [CbtEngineController::class, 'checkToken'])->name('engine.check-token');
+        // Kedua endpoint berbagi kuota rate limit yang sama per user.
+        Route::post('/engine/check-token', [CbtEngineController::class, 'checkToken'])
+            ->middleware('throttle:cbt-token-validation')
+            ->name('engine.check-token');
         Route::post('/engine/validate-token', [CbtEngineController::class, 'validateToken'])
-            ->middleware('throttle:cbt-token-validation')  // Max 5 percobaan/menit per user
+            ->middleware('throttle:cbt-token-validation')
             ->name('engine.validate');
         Route::get('/engine/run', [CbtEngineController::class, 'run'])->name('engine.run');
 

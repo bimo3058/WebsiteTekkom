@@ -303,8 +303,8 @@
                         </div>
 
                         <!-- Add Button -->
-                        <button type="button"
-                            onclick="document.getElementById('modal-tambah-manual').classList.remove('hidden')"
+                        <button type="button" id="btn-tambah-peserta" onclick="openTambahManual()"
+                            aria-haspopup="dialog" aria-controls="modal-tambah-manual"
                             {{ !request('periode_id') ? 'disabled' : '' }}
                             class="flex items-center justify-center gap-1.5 h-[34px] px-3.5 border rounded-lg text-[12.5px] font-semibold whitespace-nowrap cursor-pointer transition-all box-border bg-primary text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed border-transparent shadow-sm">
                             <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -332,7 +332,11 @@
             @if($errors->hasBag('pendaftar') && $errors->getBag('pendaftar')->any())
                 <script>
                     document.addEventListener('DOMContentLoaded', function () {
-                        document.getElementById('modal-tambah-manual').classList.remove('hidden');
+                        if (typeof window.openTambahManual === 'function') {
+                            window.openTambahManual();
+                        } else {
+                            document.getElementById('modal-tambah-manual').classList.remove('hidden');
+                        }
                     });
                 </script>
             @endif

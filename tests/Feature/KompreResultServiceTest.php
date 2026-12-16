@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\BankSoal\Enums\KompreSessionStatus;
 use Modules\BankSoal\Models\Cpl;
 use Modules\BankSoal\Models\Jawaban;
@@ -20,6 +22,9 @@ class KompreResultServiceTest extends TestCase
         parent::setUp();
 
         $this->runMigration('Modules/BankSoal/database/migrations/2026_02_20_013401_create_bs_cpl_table.php');
+        Schema::table('bs_cpl', function (Blueprint $table) {
+            $table->timestamp('deleted_at')->nullable();
+        });
         $this->runMigration('Modules/BankSoal/database/migrations/2026_02_20_013516_create_bs_pertanyaan_table.php');
         $this->runMigration('Modules/BankSoal/database/migrations/2026_02_20_013547_create_bs_jawaban_table.php');
         $this->runMigration('Modules/BankSoal/database/migrations/2026_02_24_032833_create_bs_kompre_session_table.php');

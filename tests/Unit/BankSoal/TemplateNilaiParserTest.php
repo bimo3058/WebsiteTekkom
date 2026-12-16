@@ -3,6 +3,9 @@
 namespace Tests\Unit\BankSoal;
 
 use Modules\BankSoal\Services\Komprehensif\Imports\TemplateNilaiParser;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
@@ -282,6 +285,97 @@ class TemplateNilaiParserTest extends TestCase
         $this->expectExceptionMessage('Satu file hanya boleh berisi satu periode');
 
         (new TemplateNilaiParser)->parse($path);
+    }
+
+    public function test_template_statis_tanpa_petunjuk_lama_dan_memakai_placeholder(): void
+    {
+        $path = base_path('Modules/BankSoal/resources/templates/Template_Import_Riwayat_Ujian_Kompre.xlsx');
+
+        $this->assertFileExists($path);
+
+        $spreadsheet = IOFactory::load($path);
+        $sheet = $spreadsheet->getSheetByName('Nilai');
+
+        $this->assertNotNull($sheet);
+        $this->assertSame('Ujian Komprehensif Bulan Tahun', $this->plainValue($sheet, 'B3'));
+        $this->assertSame('selesai', $this->plainValue($sheet, 'B8'));
+
+        foreach (range(16, 19) as $row) {
+            $this->assertNull($this->plainValue($sheet, 'A'.$row));
+        }
+
+        foreach (range(4, 7) as $row) {
+            $this->assertSame('YYYY-MM-DD', $this->plainValue($sheet, 'B'.$row));
+        }
+
+        $this->assertSame('Sesi 1', $this->plainValue($sheet, 'A12'));
+        $this->assertSame('YYYY-MM-DD', $this->plainValue($sheet, 'B12'));
+        $this->assertSame('Sesi 2', $this->plainValue($sheet, 'A13'));
+        $this->assertSame('YYYY-MM-DD', $this->plainValue($sheet, 'B13'));
+        $this->assertSame('NIM', $this->plainValue($sheet, 'D20'));
+        $this->assertSame('=ROW()-20', $this->plainValue($sheet, 'A21'));
+
+        $parsed = (new TemplateNilaiParser)->parse($path);
+
+        $this->assertSame('template', $parsed['type']);
+        $this->assertSame([], $parsed['periods']);
+    }
+
+    public function test_template_statis_dengan_data_tetap_terbaca_parser(): void
+    {
+        $source = base_path('Modules/BankSoal/resources/templates/Template_Import_Riwayat_Ujian_Kompre.xlsx');
+        $spreadsheet = IOFactory::load($source);
+        $sheet = $spreadsheet->getSheetByName('Nilai');
+
+        $this->assertNotNull($sheet);
+
+        $sheet->setCellValue('B3', 'Ujian Komprehensif November 2026');
+        $sheet->setCellValue('B4', '2026-11-01');
+        $sheet->setCellValue('B5', '2026-11-19');
+        $sheet->setCellValue('B6', '2026-11-10');
+        $sheet->setCellValue('B7', '2026-11-19');
+        $sheet->setCellValue('B21', 'Sesi 1');
+        $sheet->setCellValue('C21', '2026-11-10');
+        $sheet->setCellValueExplicit('D21', '21120121120026', DataType::TYPE_STRING);
+        $sheet->setCellValue('E21', 'NICHOLAS PRIYAMBODO ADI');
+        $sheet->setCellValue('F21', 'LULUS');
+
+        foreach ([8, 8, 7, 6, 7, 10, 5, 8, 9, 9] as $index => $score) {
+            $sheet->setCellValue(chr(ord('G') + $index).'21', $score);
+        }
+
+        $sheet->setCellValue('Q21', 77);
+        $sheet->setCellValue('R21', 7.7);
+
+        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'kompre-template-'.uniqid().'.xlsx';
+        (new Xlsx($spreadsheet))->save($path);
+        $this->files[] = $path;
+
+        $parsed = (new TemplateNilaiParser)->parse($path);
+
+        $this->assertSame('template', $parsed['type']);
+        $this->assertCount(1, $parsed['periods']);
+
+        $period = $parsed['periods'][0];
+        $this->assertSame('Ujian Komprehensif November 2026', $period['period']['nama']);
+        $this->assertSame('2026-11-01', $period['period']['tanggal_mulai']);
+        $this->assertSame('2026-11-19', $period['period']['tanggal_selesai']);
+        $this->assertCount(1, $period['rows']);
+
+        $row = $period['rows'][0];
+        $this->assertSame('21120121120026', $row['nim']);
+        $this->assertSame('NICHOLAS PRIYAMBODO ADI', $row['nama']);
+        $this->assertSame('Sesi 1', $row['session']);
+        $this->assertSame('2026-11-10', $row['tanggal_ujian']);
+        $this->assertSame(77.0, $row['total']);
+        $this->assertSame(5.0, $row['cpl_values'][7]);
+    }
+
+    private function plainValue($sheet, string $cell): mixed
+    {
+        $value = $sheet->getCell($cell)->getValue();
+
+        return $value instanceof RichText ? $value->getPlainText() : $value;
     }
 
     private function makeWorkbook(callable $fill): string
