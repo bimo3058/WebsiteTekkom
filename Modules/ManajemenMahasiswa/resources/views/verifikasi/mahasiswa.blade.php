@@ -637,6 +637,22 @@
     <x-manajemenmahasiswa::ui.flash type="success" :message="session('success')" class="mb-3" />
     <x-manajemenmahasiswa::ui.flash type="error" :message="session('error')" class="mb-3" />
     @php
+        // Gagal validasi dari form Ajukan Riwayat / Ajukan Prestasi: modalnya
+        // dibuka lagi (lihat skrip di bawah) dan galatnya ditampilkan di dalam
+        // modal itu, karena daftar di halaman tertutup lapisan modal. Kedua form
+        // dibedakan lewat isian lama (old input) yang khas masing-masing.
+        $bukaModal = null;
+        if ($errors->any()) {
+            $oldInput = session()->getOldInput();
+            if (array_key_exists('nama_kegiatan_manual', $oldInput)) {
+                $bukaModal = 'addRiwayatModal';
+            } elseif (array_key_exists('nama_prestasi', $oldInput)) {
+                $bukaModal = 'addPrestasiModal';
+            }
+        }
+    @endphp
+    <x-manajemenmahasiswa::ui.flash type="error" :messages="$bukaModal ? [] : $errors->all()" class="mb-3" />
+    @php
         // Batasnya diambil dari controller, satu angka untuk form & validasinya
         $maksNama  = \Modules\ManajemenMahasiswa\Http\Controllers\VerifikasiController::MAKS_NAMA;
         $maksPeran = \Modules\ManajemenMahasiswa\Http\Controllers\VerifikasiController::MAKS_PERAN;
@@ -1418,9 +1434,12 @@
                         Ajukan Riwayat Kegiatan
                     </x-manajemenmahasiswa::ui.modal-header>
                     <div class="modal-body">
+                        @if($bukaModal === 'addRiwayatModal')
+                            <x-manajemenmahasiswa::ui.flash type="error" :messages="$errors->all()" class="mb-3" />
+                        @endif
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label-custom mb-0">Nama Kegiatan <span class="required">*</span></label>
+                                <label class="form-label-custom mb-0">Nama Kegiatan<span class="required">*</span></label>
                                 <span class="text-muted" style="font-size: 11px;" id="charCount_nama_kegiatan_manual">0
                                     / {{ $maksNama }} huruf</span>
                             </div>
@@ -1462,6 +1481,8 @@
                             <input type="file" name="bukti_docs[]" id="riwayatDocs"
                                 class="form-control form-control-custom" required accept="application/pdf,.pdf"
                                 style="padding: 8px 14px;">
+                            <div id="riwayatDocsError" role="alert"
+                                style="display: none; font-size: 11px; font-weight: 600; color: var(--c-error, #DF1C41); margin-top: 4px;"></div>
                             <small class="text-muted" style="font-size: 11px;">Gabungkan semua bukti (sertifikat, surat
                                 tugas, foto, dsb.) dalam <b>1 file PDF</b>. Maks 5MB.</small>
                             <div class="doc-preview-list" id="riwayatDocsPreview"></div>
@@ -1488,9 +1509,12 @@
                         Ajukan Prestasi Lomba
                     </x-manajemenmahasiswa::ui.modal-header>
                     <div class="modal-body">
+                        @if($bukaModal === 'addPrestasiModal')
+                            <x-manajemenmahasiswa::ui.flash type="error" :messages="$errors->all()" class="mb-3" />
+                        @endif
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label-custom mb-0">Nama Prestasi <span class="required">*</span></label>
+                                <label class="form-label-custom mb-0">Nama Prestasi<span class="required">*</span></label>
                                 <span class="text-muted" style="font-size: 11px;" id="charCount_nama_prestasi">0 / {{ $maksNama }}
                                     huruf</span>
                             </div>
@@ -1528,6 +1552,8 @@
                             <input type="file" name="bukti_docs[]" id="prestasiDocs"
                                 class="form-control form-control-custom" required accept="application/pdf,.pdf"
                                 style="padding: 8px 14px;">
+                            <div id="prestasiDocsError" role="alert"
+                                style="display: none; font-size: 11px; font-weight: 600; color: var(--c-error, #DF1C41); margin-top: 4px;"></div>
                             <small class="text-muted" style="font-size: 11px;">Gabungkan semua bukti (sertifikat, surat
                                 tugas/lomba, foto, dsb.) dalam <b>1 file PDF</b>. Maks 5MB.</small>
                             <div class="doc-preview-list" id="prestasiDocsPreview"></div>
@@ -2236,6 +2262,50 @@
         })();
 
         // =========================================================================
+        // Cek berkas bukti sebelum kirim — harus PDF dan maks 5 MB. Dipasang
+        // SEBELUM blok Anti Double-Submit di bawah supaya pengiriman yang
+        // dibatalkan di sini tidak sempat mengunci tombol "Ajukan". Validasi
+        // server tetap berlaku.
+        // =========================================================================
+        (function () {
+            const MAKS_BUKTI = 5 * 1024 * 1024;
+
+            function pesanBerkas(file) {
+                if (!file) return '';
+                const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+                if (!pdf) return 'Berkas bukti harus PDF.';
+                if (file.size > MAKS_BUKTI) return 'Ukuran berkas bukti maksimal 5 MB.';
+                return '';
+            }
+
+            [['riwayatDocs', 'riwayatDocsError', 'addRiwayatModal'],
+             ['prestasiDocs', 'prestasiDocsError', 'addPrestasiModal']].forEach(([inputId, errId, modalId]) => {
+                const input = document.getElementById(inputId);
+                const errEl = document.getElementById(errId);
+                if (!input || !errEl || !input.form) return;
+
+                const tampil = (msg) => {
+                    errEl.textContent = msg;
+                    errEl.style.display = msg ? 'block' : 'none';
+                };
+
+                input.addEventListener('change', () => tampil(pesanBerkas(input.files[0])));
+
+                input.form.addEventListener('submit', function (e) {
+                    const msg = pesanBerkas(input.files[0]);
+                    tampil(msg);
+                    if (msg) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                    }
+                });
+
+                const modalEl = document.getElementById(modalId);
+                if (modalEl) modalEl.addEventListener('hidden.bs.modal', () => tampil(''));
+            });
+        })();
+
+        // =========================================================================
         // Anti Double-Submit — cegah form di-submit lebih dari sekali
         // =========================================================================
         document.querySelectorAll('form').forEach(form => {
@@ -2291,6 +2361,15 @@
                 }
             });
         });
+
+        @if($bukaModal)
+        // Gagal validasi di form Ajukan Riwayat/Prestasi → buka modalnya lagi
+        // supaya isian lama (old()) terlihat dan galatnya terbaca.
+        (function () {
+            const el = document.getElementById(@json($bukaModal));
+            if (el) bootstrap.Modal.getOrCreateInstance(el).show();
+        })();
+        @endif
     </script>
     @endpush
 </x-dynamic-component>

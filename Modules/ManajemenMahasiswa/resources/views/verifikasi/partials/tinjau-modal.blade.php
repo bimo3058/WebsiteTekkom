@@ -272,6 +272,10 @@ function tpTampilKonfirmasi(tampil) {
     utama.style.display = tampil ? 'none' : 'flex';
     konf.style.display  = tampil ? 'block' : 'none';
     document.getElementById('tpYaSetujuiBtn').disabled = false;
+    // Pesan "Alasan penolakan wajib diisi." hanya relevan untuk Tolak;
+    // sembunyikan saat beralih ke konfirmasi Setujui (sisa bug V-4).
+    const err = document.getElementById('tpError');
+    if (tampil && err) err.style.display = 'none';
 }
 
 @if($tinjauAksi)

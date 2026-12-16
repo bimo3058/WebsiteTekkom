@@ -70,23 +70,23 @@
             <button type="button" class="mk-btn mk-btn--secondary mk-btn--sm" style="color:#B42318;border-color:#FDA29B;"
                     @click="$dispatch('mk-buka-tolak')">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-                Tolak dengan catatan
+                Tolak
             </button>
         @endif
         @if($canArsip)
             @if($siapArsip)
                 <form action="{{ route('manajemenmahasiswa.pelaksanaan.publish', $proker->id) }}" method="POST" class="m-0"
-                      onsubmit="return mkConfirmSubmit(this, @js('Laporan pelaksanaan "' . $proker->judul . '" disetujui. Semua datanya tersinkron ke subbab Laporan & Arsip dan kegiatan ditandai Selesai.'), { title: 'Setujui & Unggah ke Arsip', variant: 'primary', confirmText: 'Ya, Setujui' })">
+                      onsubmit="return mkConfirmSubmit(this, @js('Laporan pelaksanaan "' . $proker->judul . '" disetujui. Semua datanya tersinkron ke subbab Laporan & Arsip dan kegiatan ditandai Selesai.'), { title: 'Setujui Laporan Pelaksanaan', variant: 'primary', confirmText: 'Ya, Setujui' })">
                     @csrf
                     <button type="submit" class="mk-btn mk-btn--primary mk-btn--sm">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                        Setujui &amp; Unggah ke Arsip
+                        Setujui
                     </button>
                 </form>
             @else
                 <button type="button" class="mk-btn mk-btn--secondary mk-btn--sm mk-btn--disabled" disabled
                         title="Belum lengkap: {{ $kurangArsip->implode(', ') }}">
-                    Setujui &amp; Unggah ke Arsip
+                    Setujui
                 </button>
             @endif
         @endif

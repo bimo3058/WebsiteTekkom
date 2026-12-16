@@ -24,7 +24,7 @@
     $namaKetua = $kegiatan->ketuaPelaksana?->user?->name ?? 'ketua pelaksana';
     $saya     = $kegiatan->ketuaPelaksana && (int) $kegiatan->ketuaPelaksana->user_id === (int) auth()->id();
     $objek    = $tahap === 'rencana' ? 'rencana proker' : 'laporan pelaksanaan';
-    $tombolSetujui = $tahap === 'rencana' ? 'Setujui & Teruskan ke Pelaksanaan' : 'Setujui & Unggah ke Arsip';
+    $tombolSetujui = 'Setujui';
     $peninjau = $canSetujui || $canTolak || $canGantiKetua;
     // S-91 (15 Nov 2026): Perlu Perbaikan digabung ke Menunggu Dilengkapi; "dikembalikan"
     // = ada catatan terbuka.
@@ -43,7 +43,7 @@
         $status === $K::TINJAU_DILENGKAPI
             => "Menunggu {$namaKetua} melengkapi data {$objek} ini.",
         $status === $K::TINJAU_DITINJAU && $peninjau
-            => "Periksa data di bawah. Bila sudah sesuai, tekan {$tombolSetujui}. Bila belum, tekan Tolak dengan catatan.",
+            => "Periksa data di bawah. Bila sudah sesuai, tekan {$tombolSetujui}. Bila belum, tekan Tolak.",
         $status === $K::TINJAU_DITINJAU && $saya
             => 'Sudah Anda kirim. Data dikunci sampai KABID menyetujui atau mengembalikannya dengan catatan.',
         $status === $K::TINJAU_DITINJAU
