@@ -83,6 +83,31 @@
             </span>
         </div>
 
+        @if(!empty($failedRows))
+            <div x-data="{ showAllFailed: false }"
+                class="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-xl text-[13px] shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <strong class="font-bold">Perhatian:</strong>
+                        <span>{{ count($failedRows) }} baris dari file Excel dilewati saat pembacaan karena format tidak lengkap atau tidak dikenali:</span>
+                    </div>
+                    @if(count($failedRows) > 5)
+                        <button type="button" @click="showAllFailed = !showAllFailed"
+                            class="text-xs font-bold text-amber-900 underline hover:no-underline cursor-pointer">
+                            <span x-text="showAllFailed ? 'Tutup rincian' : 'Lihat semua ({{ count($failedRows) }} baris)'"></span>
+                        </button>
+                    @endif
+                </div>
+                <ul class="mt-2 list-disc list-inside space-y-0.5 text-xs max-h-48 overflow-y-auto">
+                    @foreach($failedRows as $idx => $failItem)
+                        <li @if($idx >= 5) x-show="showAllFailed" x-cloak @endif>
+                            <strong>Baris {{ $failItem['row'] }}:</strong> {{ $failItem['reason'] }}
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="mp-card" style="margin-top: 15px;">
             <style>
                 .preview-table th,
@@ -677,8 +702,8 @@
                 row.mata_kuliah = this.editData.mata_kuliah;
                 row.kelas = this.editData.kelas;
 
-                let tsMulai = this.editData.jam_mulai + (this.editData.jam_mulai.length === 5 ? ':00' : '');
-                let tsSelesai = this.editData.jam_selesai + (this.editData.jam_selesai.length === 5 ? ':00' : '');
+                let tsMulai = (this.editData.jam_mulai || '').substring(0, 5);
+                let tsSelesai = (this.editData.jam_selesai || '').substring(0, 5);
 
                 row.jam_mulai = tsMulai;
                 row.jam_selesai = tsSelesai;

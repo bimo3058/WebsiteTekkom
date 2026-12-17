@@ -50,20 +50,6 @@
             </div>
         </div>
 
-        @if($errors->any())
-            <div class="bg-red-50 text-red-700 border border-red-200 px-4 py-3 rounded-[10px] mb-6 flex items-center gap-3">
-                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="flex-shrink-0">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
-                    </path>
-                </svg>
-                <div class="text-[13px] font-medium">
-                    @foreach ($errors->all() as $error)
-                        <p>{{ $error }}</p>
-                    @endforeach
-                </div>
-            </div>
-        @endif
-
         <div class="mp-card" style="margin-top: 15px;">
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between px-5 py-4 border-b border-gray-100 gap-4 relative z-10 w-full" style="padding-bottom: 20px;">

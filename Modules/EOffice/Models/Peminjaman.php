@@ -286,42 +286,71 @@ class Peminjaman extends Model
         $now = \Carbon\Carbon::now();
         $today = $now->format('Y-m-d');
         $currentTime = $now->format('H:i:s');
+        $notificationsToSend = [];
 
-        // 1. Peminjaman menunggu reguler yang waktu pelaksanaannya sudah lewat
-        $expired = self::with(['replacesPeminjaman'])->where('status', 'menunggu')
-            ->where(function ($q) use ($today, $currentTime) {
-                $q->where('tanggal_pinjam', '<', $today)
-                    ->orWhere(function ($subQ) use ($today, $currentTime) {
-                        $subQ->where('tanggal_pinjam', '=', $today)
-                            ->where('jam_mulai', '<=', $currentTime);
-                    });
-            })->get();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($today, $currentTime, &$notificationsToSend) {
+            // 1. Peminjaman menunggu reguler yang waktu pelaksanaannya sudah lewat
+            $expired = self::with(['user', 'ruangan', 'replacesPeminjaman'])
+                ->where('status', 'menunggu')
+                ->where(function ($q) use ($today, $currentTime) {
+                    $q->where('tanggal_pinjam', '<', $today)
+                        ->orWhere(function ($subQ) use ($today, $currentTime) {
+                            $subQ->where('tanggal_pinjam', '=', $today)
+                                ->where('jam_mulai', '<=', $currentTime);
+                        });
+                })
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        // 2. Peminjaman reschedule yang waktu jadwal lamanya sudah tiba/terlewat
-        $expiredReschedules = self::with(['replacesPeminjaman'])
-            ->where('status', 'menunggu')
-            ->whereNotNull('replaces_peminjaman_id')
-            ->whereHas('replacesPeminjaman', function ($rq) use ($today, $currentTime) {
-                $rq->where('tanggal_pinjam', '<', $today)
-                    ->orWhere(function ($subQ) use ($today, $currentTime) {
-                        $subQ->where('tanggal_pinjam', '=', $today)
-                            ->where('jam_mulai', '<=', $currentTime);
-                    });
-            })->get();
+            // 2. Peminjaman reschedule yang waktu jadwal lamanya sudah tiba/terlewat
+            $expiredReschedules = self::with(['user', 'ruangan', 'replacesPeminjaman'])
+                ->where('status', 'menunggu')
+                ->whereNotNull('replaces_peminjaman_id')
+                ->whereHas('replacesPeminjaman', function ($rq) use ($today, $currentTime) {
+                    $rq->where('tanggal_pinjam', '<', $today)
+                        ->orWhere(function ($subQ) use ($today, $currentTime) {
+                            $subQ->where('tanggal_pinjam', '=', $today)
+                                ->where('jam_mulai', '<=', $currentTime);
+                        });
+                })
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        $allExpired = $expired->merge($expiredReschedules)->unique('id');
+            $allExpired = $expired->merge($expiredReschedules)->unique('id');
 
-        foreach ($allExpired as $pinjam) {
-            $prevStatus = $pinjam->status;
-            $alasan = 'Ditolak Sistem: Melewati batas waktu persetujuan Admin';
+            foreach ($allExpired as $pinjam) {
+                if ($pinjam->status !== 'menunggu') {
+                    continue;
+                }
 
-            $pinjam->update([
-                'status' => 'ditolak',
-                'alasan_penolakan' => $alasan,
-                'waktu_approval' => now(),
-            ]);
+                $prevStatus = $pinjam->status;
+                $alasan = 'Ditolak Sistem: Melewati batas waktu persetujuan Admin';
 
-            event(new \Modules\EOffice\Events\RoomBookingStatusChanged($pinjam, 'ditolak', $prevStatus, $alasan));
+                $pinjam->update([
+                    'status' => 'ditolak',
+                    'alasan_penolakan' => $alasan,
+                    'waktu_approval' => now(),
+                ]);
+
+                event(new \Modules\EOffice\Events\RoomBookingStatusChanged($pinjam, 'ditolak', $prevStatus, $alasan));
+
+                if ($pinjam->user) {
+                    $ruanganNama = $pinjam->ruangan ? $pinjam->ruangan->nama : 'Ruangan';
+                    $tglFormatted = \Carbon\Carbon::parse($pinjam->tanggal_pinjam)->translatedFormat('d M Y');
+                    $jamMulai = substr((string) $pinjam->jam_mulai, 0, 5);
+                    $jamSelesai = $pinjam->jam_selesai ? substr((string) $pinjam->jam_selesai, 0, 5) : null;
+                    $waktuFormatted = $jamSelesai ? "{$jamMulai} - {$jamSelesai} WIB" : "{$jamMulai} WIB";
+                    $notifMsg = "Pengajuan peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} telah ditolak otomatis oleh sistem karena melewati batas waktu persetujuan Admin.";
+
+                    $notificationsToSend[] = [$pinjam->user, $pinjam, false, $notifMsg];
+                }
+            }
+        });
+
+        foreach ($notificationsToSend as [$recipient, $booking, $isCancelByAdmin, $customMsg]) {
+            \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($recipient, $booking, $isCancelByAdmin, $customMsg);
         }
     }
 }
