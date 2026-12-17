@@ -63,12 +63,12 @@ class RoomBookingService
         $ruanganQuery = Ruangan::where('is_active', true)->orderBy('nama', 'asc');
 
         // Aturan Pembatasan Modul Eksternal:
-        // Modul KP dan Praktikum DILARANG meminjam Ruang Sidang (khusus Capstone & Admin)
+        // Ruang Sidang hanya boleh tampil jika source = 'capstone'; modul lain atau source kosong disaring keluar.
         $normalizedSource = $source ? strtolower(trim((string) $source)) : null;
-        if (in_array($normalizedSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])) {
+        if (in_array($normalizedSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'], true)) {
             $normalizedSource = 'kp';
         }
-        if (in_array($normalizedSource, ['kp', 'praktikum'])) {
+        if ($normalizedSource !== 'capstone') {
             $ruanganQuery->where('kategori', '!=', Ruangan::KATEGORI_SIDANG);
         }
 
@@ -483,7 +483,7 @@ class RoomBookingService
                 ]);
 
                 if ($peminjaman->user) {
-                    $peminjaman->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($peminjaman, true));
+                    \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($peminjaman->user, $peminjaman, true);
                 }
 
                 event(new \Modules\EOffice\Events\RoomBookingStatusChanged($peminjaman, 'dibatalkan', $prevStatus, $alasanTeks));
@@ -540,7 +540,7 @@ class RoomBookingService
             ]);
 
             if ($rescheduleDraft->user) {
-                $rescheduleDraft->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($rescheduleDraft, true));
+                \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($rescheduleDraft->user, $rescheduleDraft, true);
             }
 
             event(new \Modules\EOffice\Events\RoomBookingStatusChanged($rescheduleDraft, 'dibatalkan', $prevStatus, $alasanTeks));
@@ -816,7 +816,7 @@ class RoomBookingService
 
                 $pendingBooking->load(['user', 'ruangan']);
                 if ($pendingBooking->user) {
-                    $pendingBooking->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($pendingBooking, false));
+                    \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($pendingBooking->user, $pendingBooking, false);
                 }
 
                 // Dispatch event bahwa permohonan antrean diperbarui
@@ -854,7 +854,7 @@ class RoomBookingService
             $newBooking->load(['user', 'ruangan']);
             $newBooking->load('user');
             if ($newBooking->user) {
-                $newBooking->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($newBooking, false));
+                \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($newBooking->user, $newBooking, false);
             }
 
             // Dispatch event bahwa permohonan reschedule diajukan

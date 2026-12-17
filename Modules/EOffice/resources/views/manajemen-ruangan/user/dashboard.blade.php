@@ -83,7 +83,7 @@
                     <h3 class="text-[14px] font-bold text-gray-900">Jadwal Terdekat</h3>
                     <a href="{{ route('eoffice.peminjaman.user.saya') }}"
                         class="text-[12px] font-medium text-[#0B266E] hover:underline flex items-center gap-1">
-                        Lihat Semua &rarr;
+                        Lihat Semua
                     </a>
                 </div>
 
@@ -135,7 +135,7 @@
                     <h3 class="text-[14px] font-bold text-gray-900">Pengajuan Terakhir</h3>
                     <a href="{{ route('eoffice.peminjaman.user.riwayat') }}"
                         class="text-[12px] font-medium text-[#0B266E] hover:underline flex items-center gap-1">
-                        Riwayat Lengkap &rarr;
+                        Riwayat Lengkap
                     </a>
                 </div>
 
@@ -196,17 +196,6 @@
                                 <tr>
                                     <td colspan="3" class="px-5 py-12 text-center">
                                         <div class="flex flex-col items-center justify-center">
-                                            <div class="w-10 h-10 flex items-center justify-center text-gray-300 mb-3">
-                                                <svg width="36" height="36" viewBox="0 0 24 24" fill="none"
-                                                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-                                                    stroke-linejoin="round">
-                                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                                    <polyline points="14 2 14 8 20 8"></polyline>
-                                                    <line x1="16" y1="13" x2="8" y2="13"></line>
-                                                    <line x1="16" y1="17" x2="8" y2="17"></line>
-                                                    <polyline points="10 9 9 9 8 9"></polyline>
-                                                </svg>
-                                            </div>
                                             <div class="text-[13px] font-medium text-gray-500 max-w-[240px] mx-auto">
                                                 Riwayat pengajuan peminjaman ruangan belum tersedia
                                             </div>

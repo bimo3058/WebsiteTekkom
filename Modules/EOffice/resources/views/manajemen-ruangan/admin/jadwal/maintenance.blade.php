@@ -385,19 +385,6 @@
 
 
 
-    <!-- Error Block -->
-    @if ($errors->any())
-        <div
-            class="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl relative text-[13px] font-medium shadow-sm">
-            <strong class="font-bold mr-1">Terdapat Kesalahan Input!</strong>
-            <ul class="mt-1 list-disc list-inside">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <div class="mp-card" style="margin-top: 0px;" x-data="{ openFilter: false, openSort: false }">
         <div
             class="flex flex-col lg:flex-row lg:items-center justify-between px-4 sm:px-5 py-3.5 border-b border-gray-100 gap-2.5 lg:gap-4 relative z-10 w-full">
