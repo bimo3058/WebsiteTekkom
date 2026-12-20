@@ -81,23 +81,7 @@ class PersetujuanController extends Controller
         }
 
         if ($request->filled('source')) {
-            $reqSource = strtolower(trim((string) $request->source));
-            if ($reqSource === 'umum') {
-                $query->whereNull('source');
-            } elseif (in_array($reqSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])) {
-                $query->where(function ($sq) {
-                    $sq->whereIn('source', ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])
-                        ->orWhere('tujuan', 'like', '%Seminar KP%')
-                        ->orWhere('tujuan', 'like', '%Kerja Praktik%');
-                });
-            } elseif ($reqSource === 'capstone') {
-                $query->where(function ($sq) {
-                    $sq->where('source', 'capstone')
-                        ->orWhere('tujuan', 'like', '[CAPSTONE%');
-                });
-            } else {
-                $query->where('source', $request->source);
-            }
+            $this->applySourceFilter($query, (string) $request->source);
         }
 
         if ($request->filled('search')) {
@@ -156,23 +140,7 @@ class PersetujuanController extends Controller
         }
 
         if ($request->filled('source')) {
-            $reqSource = strtolower(trim((string) $request->source));
-            if ($reqSource === 'umum') {
-                $query->whereNull('source');
-            } elseif (in_array($reqSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])) {
-                $query->where(function ($sq) {
-                    $sq->whereIn('source', ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])
-                        ->orWhere('tujuan', 'like', '%Seminar KP%')
-                        ->orWhere('tujuan', 'like', '%Kerja Praktik%');
-                });
-            } elseif ($reqSource === 'capstone') {
-                $query->where(function ($sq) {
-                    $sq->where('source', 'capstone')
-                        ->orWhere('tujuan', 'like', '[CAPSTONE%');
-                });
-            } else {
-                $query->where('source', $request->source);
-            }
+            $this->applySourceFilter($query, (string) $request->source);
         }
 
         if ($request->filled('ruangan_id')) {
@@ -245,23 +213,7 @@ class PersetujuanController extends Controller
         }
 
         if ($request->filled('source')) {
-            $reqSource = strtolower(trim((string) $request->source));
-            if ($reqSource === 'umum') {
-                $query->whereNull('source');
-            } elseif (in_array($reqSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])) {
-                $query->where(function ($sq) {
-                    $sq->whereIn('source', ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])
-                        ->orWhere('tujuan', 'like', '%Seminar KP%')
-                        ->orWhere('tujuan', 'like', '%Kerja Praktik%');
-                });
-            } elseif ($reqSource === 'capstone') {
-                $query->where(function ($sq) {
-                    $sq->where('source', 'capstone')
-                        ->orWhere('tujuan', 'like', '[CAPSTONE%');
-                });
-            } else {
-                $query->where('source', $request->source);
-            }
+            $this->applySourceFilter($query, (string) $request->source);
         }
 
         if ($request->filled('ruangan_id')) {
@@ -679,6 +631,29 @@ class PersetujuanController extends Controller
     {
         $count = Peminjaman::where('status', 'menunggu')->count();
         return response()->json(['count' => $count]);
+    }
+
+    private function applySourceFilter($query, string $rawSource): void
+    {
+        $reqSource = strtolower(trim($rawSource));
+        if ($reqSource === 'umum') {
+            $query->whereNull('source');
+        } elseif (in_array($reqSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'], true)) {
+            $query->where(function ($sq) {
+                $sq->whereIn('source', ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])
+                    ->orWhere('tujuan', 'like', '%Seminar KP%')
+                    ->orWhere('tujuan', 'like', '%Kerja Praktik%');
+            });
+        } elseif ($reqSource === 'capstone') {
+            $query->where(function ($sq) {
+                $sq->where('source', 'capstone')
+                    ->orWhere('tujuan', 'like', '[CAPSTONE%');
+            });
+        } elseif ($reqSource === 'kemahasiswaan') {
+            $query->where('source', 'kemahasiswaan');
+        } else {
+            $query->where('source', $rawSource);
+        }
     }
 
     /**

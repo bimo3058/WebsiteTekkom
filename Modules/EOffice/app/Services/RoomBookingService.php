@@ -325,6 +325,7 @@ class RoomBookingService
                 $sourceLabel = match ($source) {
                     'kp' => 'KP',
                     'praktikum' => 'Praktikum',
+                    'kemahasiswaan' => 'Kemahasiswaan',
                     default => 'Modul ' . ($source ?: 'Umum'),
                 };
                 throw new \Exception("Pemesanan gagal: {$sourceLabel} tidak diizinkan meminjam Ruangan berkategori 'Sidang' ({$ruangan->nama}). Ruang Sidang khusus diperuntukkan bagi agenda CATA.");
@@ -586,6 +587,10 @@ class RoomBookingService
             $isPendingInPlaceUpdate = false;
 
             if ($approvedBooking) {
+                if (!in_array($normalizedSource, ['capstone', 'praktikum'], true)) {
+                    throw new \Exception('Reschedule gagal: Peminjaman yang sudah disetujui tidak dapat diubah melalui modul ini. Silakan hubungi Admin Ruang untuk perubahan jadwal.');
+                }
+
                 $oldBooking = $approvedBooking;
                 $rootBookingId = $approvedBooking->id;
 

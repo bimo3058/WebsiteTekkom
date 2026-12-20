@@ -15,6 +15,7 @@ class Peminjaman extends Model
     public const SOURCE_KP = 'kp';
     public const SOURCE_CAPSTONE = 'capstone';
     public const SOURCE_PRAKTIKUM = 'praktikum';
+    public const SOURCE_KEMAHASISWAAN = 'kemahasiswaan';
 
     // Prioritas Hierarki Peminjaman
     public const PRIORITY_CAPSTONE = 30;
@@ -62,6 +63,10 @@ class Peminjaman extends Model
 
         if ($src === 'praktikum' || str_contains((string) $this->tujuan, 'Praktikum')) {
             return 'Praktikum';
+        }
+
+        if ($src === 'kemahasiswaan') {
+            return 'Kemahasiswaan';
         }
 
         return 'Peminjaman Langsung';

@@ -39,7 +39,7 @@ class RoomIntegrationController extends Controller
         if (in_array($normalizedSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'], true)) {
             $normalizedSource = 'kp';
         }
-        if ($normalizedSource !== null && !in_array($normalizedSource, ['kp', 'capstone', 'praktikum'], true)) {
+        if ($normalizedSource !== null && !in_array($normalizedSource, ['kp', 'capstone', 'praktikum', 'kemahasiswaan'], true)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Parameter source tidak valid.',
