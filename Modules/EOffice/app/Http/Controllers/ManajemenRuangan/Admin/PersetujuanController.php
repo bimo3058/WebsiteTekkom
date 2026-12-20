@@ -174,14 +174,14 @@ class PersetujuanController extends Controller
             });
         }
 
-        $sort = $request->input('sort', 'tanggal_desc');
-        if ($sort === 'updated_desc') {
-            $query->orderBy('updated_at', 'desc');
+        $sort = $request->input('sort', 'updated_desc');
+        if ($sort === 'tanggal_desc') {
+            $query->orderBy('tanggal_pinjam', 'desc')->orderBy('jam_mulai', 'desc');
         } elseif ($sort === 'tanggal_asc') {
             $query->orderBy('tanggal_pinjam', 'asc')->orderBy('jam_mulai', 'asc');
         } else {
-            // Default: tanggal_desc
-            $query->orderBy('tanggal_pinjam', 'desc')->orderBy('jam_mulai', 'desc');
+            // Default: updated_desc (aktivitas / keputusan terbaru di atas)
+            $query->orderByRaw('COALESCE(waktu_approval, updated_at) DESC')->orderBy('id', 'desc');
         }
 
         $peminjamans = $query->paginate((int) $request->input('per_page', 10))->withQueryString();
