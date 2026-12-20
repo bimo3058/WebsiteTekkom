@@ -31,10 +31,39 @@ class RoomIntegrationController extends Controller
             'source' => 'nullable|string',
         ]);
 
+        $rawSource = $request->input('source');
+        $normalizedSource = $rawSource !== null ? strtolower(trim((string) $rawSource)) : null;
+        if ($normalizedSource === '') {
+            $normalizedSource = null;
+        }
+        if (in_array($normalizedSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'], true)) {
+            $normalizedSource = 'kp';
+        }
+        if ($normalizedSource !== null && !in_array($normalizedSource, ['kp', 'capstone', 'praktikum', 'kemahasiswaan'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Parameter source tidak valid.',
+                'data' => [],
+            ], 422);
+        }
+
+        $user = $request->user();
+        $isPrivileged = $user && $user->hasAnyRole(['superadmin', 'admin_eoffice', 'dosen']);
+
+        if ($normalizedSource === 'capstone' && !$isPrivileged) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk melihat ketersediaan Ruang Sidang.',
+                'data' => [],
+            ], 403);
+        }
+
         try {
-            $bypassHMin = $request->has('bypass_h_min')
-                ? filter_var($request->input('bypass_h_min'), FILTER_VALIDATE_BOOLEAN)
-                : true;
+            $bypassHMin = $isPrivileged
+                ? ($request->has('bypass_h_min')
+                    ? filter_var($request->input('bypass_h_min'), FILTER_VALIDATE_BOOLEAN)
+                    : true)
+                : false;
 
             $rooms = $this->bookingService->getAvailableRooms(
                 $request->input('tanggal'),
@@ -43,7 +72,7 @@ class RoomIntegrationController extends Controller
                 $request->input('kapasitas'),
                 $request->input('kategori'),
                 $bypassHMin,
-                $request->input('source')
+                $normalizedSource
             );
 
             return response()->json([

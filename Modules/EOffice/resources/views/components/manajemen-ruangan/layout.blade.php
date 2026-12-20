@@ -1102,7 +1102,7 @@
                             loading: false,
                             error: false,
                             items: [],
-                            unreadCount: {{ auth()->check() ? auth()->user()->unreadNotifications()->count() : 0 }},
+                            unreadCount: {{ auth()->check() ? auth()->user()->unreadNotifications()->where('type', \Modules\EOffice\Notifications\PeminjamanStatusUpdated::class)->count() : 0 }},
                             init() {
                                 setInterval(async () => {
                                     try {

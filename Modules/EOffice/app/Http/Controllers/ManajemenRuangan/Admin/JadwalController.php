@@ -185,6 +185,8 @@ class JadwalController extends Controller
             }
         }
 
+        $isRutin = ($request->tipe_jadwal === 'rutin' || $request->kategori === 'Jadwal Akademik (Kuliah)');
+
         // Backend Collision Prevention (Loop)
         foreach ($ruangans as $r_id) {
             foreach ($dates as $dateOrHari) {
@@ -194,10 +196,24 @@ class JadwalController extends Controller
                             ->where('jam_selesai', '>', $request->jam_mulai);
                     });
 
-                if ($request->tipe_jadwal === 'rutin' || $request->kategori === 'Jadwal Akademik (Kuliah)') {
-                    $queryCheck->where('hari', $dateOrHari);
+                if ($isRutin) {
+                    $queryCheck->where('tipe_jadwal', 'rutin')
+                        ->where('hari', $dateOrHari);
+                    if ($request->filled('tgl_mulai_efektif')) {
+                        $queryCheck->where(function ($ef) use ($request) {
+                            $ef->whereNull('tgl_selesai_efektif')
+                                ->orWhere('tgl_selesai_efektif', '>=', $request->tgl_mulai_efektif);
+                        });
+                    }
+                    if ($request->filled('tgl_selesai_efektif')) {
+                        $queryCheck->where(function ($ef) use ($request) {
+                            $ef->whereNull('tgl_mulai_efektif')
+                                ->orWhere('tgl_mulai_efektif', '<=', $request->tgl_selesai_efektif);
+                        });
+                    }
                 } else {
-                    $queryCheck->where('tanggal_spesifik', $dateOrHari);
+                    $queryCheck->where('tipe_jadwal', 'spesifik')
+                        ->where('tanggal_spesifik', $dateOrHari);
                 }
 
                 $conflict = $queryCheck->first();
@@ -283,7 +299,9 @@ class JadwalController extends Controller
             'pengampu' => 'nullable|string|max:255',
         ]);
 
-        if ($request->tipe_jadwal === 'rutin') {
+        $isRutin = ($request->tipe_jadwal === 'rutin' || $request->kategori === 'Jadwal Akademik (Kuliah)');
+
+        if ($isRutin) {
             $request->validate(['hari' => 'required|integer|between:1,7']);
         } else {
             $request->validate(['tanggal_spesifik' => 'required|date']);
@@ -297,10 +315,24 @@ class JadwalController extends Controller
                     ->where('jam_selesai', '>', $request->jam_mulai);
             });
 
-        if ($request->tipe_jadwal === 'rutin' || $request->kategori === 'Jadwal Akademik (Kuliah)') {
-            $queryCheckUpdate->where('hari', $request->hari);
+        if ($isRutin) {
+            $queryCheckUpdate->where('tipe_jadwal', 'rutin')
+                ->where('hari', $request->hari);
+            if ($request->filled('tgl_mulai_efektif')) {
+                $queryCheckUpdate->where(function ($ef) use ($request) {
+                    $ef->whereNull('tgl_selesai_efektif')
+                        ->orWhere('tgl_selesai_efektif', '>=', $request->tgl_mulai_efektif);
+                });
+            }
+            if ($request->filled('tgl_selesai_efektif')) {
+                $queryCheckUpdate->where(function ($ef) use ($request) {
+                    $ef->whereNull('tgl_mulai_efektif')
+                        ->orWhere('tgl_mulai_efektif', '<=', $request->tgl_selesai_efektif);
+                });
+            }
         } else {
-            $queryCheckUpdate->where('tanggal_spesifik', $request->tanggal_spesifik);
+            $queryCheckUpdate->where('tipe_jadwal', 'spesifik')
+                ->where('tanggal_spesifik', $request->tanggal_spesifik);
         }
 
         $conflictUpdate = $queryCheckUpdate->first();
@@ -419,34 +451,147 @@ class JadwalController extends Controller
             }
 
             $semuaRuangan = Ruangan::where('is_active', true)->get();
-            $hariMap = ['SEN' => 1, 'SENIN' => 1, 'SEL' => 2, 'SELASA' => 2, 'RAB' => 3, 'RABU' => 3, 'KAM' => 4, 'KAMIS' => 4, 'JUM' => 5, 'JUMAT' => 5, 'SAB' => 6, 'SABTU' => 6];
+            $normalizedRooms = $semuaRuangan->map(function ($r) {
+                return [
+                    'id' => $r->id,
+                    'clean' => strtoupper(str_replace([' ', '.', '-'], '', (string) $r->nama)),
+                ];
+            })->filter(fn ($r) => $r['clean'] !== '')
+                ->sortByDesc(fn ($r) => strlen($r['clean']))
+                ->values();
+
+            $matchRoomId = function (string $roomText) use ($normalizedRooms): ?int {
+                $cleanInput = str_replace([' ', '.', '-'], '', strtoupper($roomText));
+                if ($cleanInput === '') {
+                    return null;
+                }
+
+                // 1. Prioritaskan kecocokan persis (===)
+                foreach ($normalizedRooms as $room) {
+                    if ($cleanInput === $room['clean']) {
+                        return $room['id'];
+                    }
+                }
+
+                // 2. Fallback substring dari nama ruangan terpanjang ke terpendek
+                foreach ($normalizedRooms as $room) {
+                    if (strpos($cleanInput, $room['clean']) !== false) {
+                        return $room['id'];
+                    }
+                }
+
+                return null;
+            };
+            $hariMap = [
+                'SEN' => 1, 'SENIN' => 1,
+                'SEL' => 2, 'SELASA' => 2,
+                'RAB' => 3, 'RABU' => 3,
+                'KAM' => 4, 'KAMIS' => 4,
+                'JUM' => 5, 'JUMAT' => 5, "JUM'AT" => 5,
+                'SAB' => 6, 'SABTU' => 6,
+                'MIN' => 7, 'MINGGU' => 7, 'AHAD' => 7,
+            ];
 
             $failHariCount = 0;
             $failGateCount = 0;
+            $failedRows = [];
+            $dedupIndexMap = [];
             $trackedSchedules = [];
 
+            // Header-Based Column Mapping (scan 30 baris pertama untuk mendeteksi posisi kolom secara dinamis)
+            $colMap = null;
+            $startRowIdx = 0;
+            $scanLimit = min(30, count($sheet));
+            for ($rIdx = 0; $rIdx < $scanLimit; $rIdx++) {
+                $candidateMap = [];
+                foreach ($sheet[$rIdx] as $cIdx => $cellVal) {
+                    $h = strtolower(trim(preg_replace('/\s+/', ' ', (string) $cellVal)));
+                    if ($h === '') continue;
+
+                    if (in_array($h, ['waktu', 'jadwal', 'hari / jam', 'hari/jam', 'jam'], true)) {
+                        $candidateMap['waktu'] = $cIdx;
+                    } elseif (in_array($h, ['mata kuliah', 'matakuliah', 'matkul', 'nama mata kuliah'], true)) {
+                        $candidateMap['matkul'] = $cIdx;
+                    } elseif (in_array($h, ['kode mk', 'kode_mk', 'kode matkul', 'kode'], true)) {
+                        $candidateMap['kode_mk'] = $cIdx;
+                    } elseif (in_array($h, ['kelas', 'kls'], true)) {
+                        $candidateMap['kelas'] = $cIdx;
+                    } elseif ($h === 'sks') {
+                        $candidateMap['sks'] = $cIdx;
+                    } elseif ($h === 'kuota') {
+                        $candidateMap['kuota'] = $cIdx;
+                    } elseif (in_array($h, ['pengampu', 'dosen', 'dosen pengampu'], true)) {
+                        $candidateMap['pengampu'] = $cIdx;
+                    } elseif (in_array($h, ['ruang', 'ruangan', 'lokasi'], true)) {
+                        $candidateMap['ruang'] = $cIdx;
+                    }
+                }
+
+                if (isset($candidateMap['waktu'], $candidateMap['matkul'], $candidateMap['kelas'], $candidateMap['ruang'])) {
+                    $colMap = $candidateMap;
+                    $startRowIdx = $rIdx + 1;
+                    break;
+                }
+            }
+
+            $normalizeSiapTime = function (?string $rawTime): string {
+                $t = str_replace('.', ':', trim((string) $rawTime));
+                if (preg_match('/^(\d{1,2}):(\d{2})/', $t, $m)) {
+                    return str_pad($m[1], 2, '0', STR_PAD_LEFT) . ':' . $m[2];
+                }
+                return $t;
+            };
+
             foreach ($sheet as $i => $row) {
-                if (empty($row[0]) || strpos((string) $row[0], ',') === false) {
+                if ($i < $startRowIdx) {
                     continue;
                 }
 
-                $splitDate = explode(',', (string) $row[0]);
-                $hariStr = strtoupper(trim($splitDate[0]));
+                $sheetWidth = count($row);
+                $waktuIdx = $colMap['waktu'] ?? 0;
+                $matkulIdx = $colMap['matkul'] ?? 1;
+                $kodeMkIdx = $colMap['kode_mk'] ?? 2;
+                $kelasIdx = $colMap['kelas'] ?? 3;
+                $sksIdx = $colMap['sks'] ?? 4;
+                $kuotaIdx = $colMap['kuota'] ?? 5;
+                $pengIdx = $colMap['pengampu'] ?? ($sheetWidth >= 10 ? 8 : 6);
+                $roomIdx = $colMap['ruang'] ?? ($sheetWidth >= 10 ? 9 : 7);
+
+                $rawWaktu = trim((string) ($row[$waktuIdx] ?? ''));
+                $matkulPreview = trim((string) ($row[$matkulIdx] ?? ''));
+                $kodeMkPreview = trim((string) ($row[$kodeMkIdx] ?? ''));
+
+                // Ekstrak 2 pola jam (HH:MM atau HH.MM) baik dipisah koma, spasi, newline, '-' maupun 's.d.'
+                preg_match_all('/\b(\d{1,2}[:.]\d{2})\b/', $rawWaktu, $timeMatches);
+                if ($rawWaktu === '' || count($timeMatches[1]) < 2) {
+                    if ($matkulPreview !== '' || $kodeMkPreview !== '') {
+                        $failedRows[] = [
+                            'row' => $i + 1,
+                            'reason' => $rawWaktu === ''
+                                ? 'Kolom waktu kosong'
+                                : 'Format waktu/jam tidak lengkap ("' . \Illuminate\Support\Str::limit($rawWaktu, 40) . '")',
+                        ];
+                        $failGateCount++;
+                    }
+                    continue;
+                }
+
+                preg_match('/^\s*([A-Za-z\']+)/', $rawWaktu, $dayMatch);
+                $hariStr = strtoupper(trim($dayMatch[1] ?? ''));
 
                 if (!isset($hariMap[$hariStr])) {
                     $failHariCount++;
+                    $failedRows[] = [
+                        'row' => $i + 1,
+                        'reason' => 'Nama hari tidak dikenali ("' . \Illuminate\Support\Str::limit($rawWaktu, 40) . '")',
+                    ];
                     continue;
                 }
 
                 $hariId = $hariMap[$hariStr];
 
-                $jamStr = explode('-', trim($splitDate[1] ?? ''));
-                $jamMulai = isset($jamStr[0]) ? trim($jamStr[0]) : '00:00';
-                $jamSelesai = isset($jamStr[1]) ? trim($jamStr[1]) : '00:00';
-
-                $sheetWidth = count($row);
-                $roomIdx = $sheetWidth >= 10 ? 9 : 7;
-                $pengIdx = $sheetWidth >= 10 ? 8 : 6;
+                $jamMulai = $normalizeSiapTime($timeMatches[1][0]);
+                $jamSelesai = $normalizeSiapTime($timeMatches[1][1]);
 
                 $rawRoom = (string) ($row[$roomIdx] ?? '');
                 $rawRoomUpper = strtoupper($rawRoom);
@@ -469,14 +614,7 @@ class JadwalController extends Controller
                     }
                     
                     if ($isTekkom) {
-                        $cleanRoomCode = str_replace([' ', '.', '-'], '', $roomCode);
-                        foreach ($semuaRuangan as $r) {
-                            $cleanName = strtoupper(str_replace([' ', '.', '-'], '', $r->nama));
-                            if (!empty($cleanName) && strpos($cleanRoomCode, $cleanName) !== false) {
-                                $ruanganIdTarget = $r->id;
-                                break;
-                            }
-                        }
+                        $ruanganIdTarget = $matchRoomId($roomCode);
                     } else {
                         // Jika bukan Tekkom (misal Teknik Mesin S1), ruanganIdTarget dibiarkan null 
                         // agar muncul di sandbox dengan status kuning (unmapped).
@@ -484,22 +622,29 @@ class JadwalController extends Controller
                     }
                 } else {
                     // Kasus tanpa delimiter '|' (misal 'R. Dexlite 401')
-                    $cleanRawRoom = str_replace([' ', '.', '-'], '', $rawRoomUpper);
-                    foreach ($semuaRuangan as $r) {
-                        $cleanName = strtoupper(str_replace([' ', '.', '-'], '', $r->nama));
-                        if (!empty($cleanName) && strpos($cleanRawRoom, $cleanName) !== false) {
-                            $ruanganIdTarget = $r->id;
-                            break;
-                        }
-                    }
+                    $ruanganIdTarget = $matchRoomId($rawRoomUpper);
                 }
 
-                $matkulRaw = trim((string) ($row[1] ?? ''));
-                $kelasRaw = trim((string) ($row[3] ?? ''));
-                $sks = (int) filter_var($row[4] ?? '0', FILTER_SANITIZE_NUMBER_INT);
+                $matkulRaw = trim((string) ($row[$matkulIdx] ?? ''));
+                $kelasRaw = trim((string) ($row[$kelasIdx] ?? ''));
+                $sks = (int) filter_var($row[$sksIdx] ?? '0', FILTER_SANITIZE_NUMBER_INT);
                 $pengampu = str_replace("\n", " / ", (string) ($row[$pengIdx] ?? ''));
 
                 if (empty($matkulRaw) || empty($kelasRaw) || empty($jamMulai)) {
+                    $missingFields = [];
+                    if ($matkulRaw === '') {
+                        $missingFields[] = 'Mata kuliah kosong';
+                    }
+                    if ($kelasRaw === '') {
+                        $missingFields[] = 'Kelas kosong';
+                    }
+                    if ($jamMulai === '') {
+                        $missingFields[] = 'Jam mulai kosong';
+                    }
+                    $failedRows[] = [
+                        'row' => $i + 1,
+                        'reason' => implode(', ', $missingFields),
+                    ];
                     if ($failGateCount < 10) {
                         $debugLog .= "Fail Gate pada Row $i. Data: RTarget($ruanganIdTarget) Matkul($matkulRaw) Kelas($kelasRaw) Jam($jamMulai)\n";
                     }
@@ -507,36 +652,62 @@ class JadwalController extends Controller
                     continue;
                 }
 
-                // Collision Check (Hanya cek dalam file Excel yang sama)
-                $conflictMsg = '';
-                if (!isset($trackedSchedules[$ruanganIdTarget][$hariId])) {
-                    $trackedSchedules[$ruanganIdTarget][$hariId] = [];
-                }
-                foreach ($trackedSchedules[$ruanganIdTarget][$hariId] as $exist) {
-                    // Cek Irisan Waktu (Overlap)
-                    if ($jamMulai < $exist['selesai'] && $jamSelesai > $exist['mulai']) {
-                        if (trim($matkulRaw) === trim($exist['matkul'])) {
-                            // Abaikan warning: Ini adalah tabrakan fiktif karena SIAP 
-                            // seringkali mengulang baris data yang sama persis jika dosen pengampunya lebih dari 1
-                            continue;
-                        }
-                        $conflictMsg = 'Konflik jam dengan: ' . $exist['matkul'];
-                        break;
-                    }
-                }
-                $trackedSchedules[$ruanganIdTarget][$hariId][] = ['mulai' => $jamMulai, 'selesai' => $jamSelesai, 'matkul' => $matkulRaw];
+                // Deduplikasi baris kembar multi-dosen SIAP (gabungkan pengampu secara unik menjadi 1 jadwal)
+                $roomDedupKey = $ruanganIdTarget !== null
+                    ? ('id:' . $ruanganIdTarget)
+                    : ('raw:' . strtoupper(trim($rawRoom)));
+                $dedupKey = implode('|', [
+                    $hariId,
+                    $roomDedupKey,
+                    $jamMulai,
+                    $jamSelesai,
+                    mb_strtolower($matkulRaw),
+                    mb_strtolower($kelasRaw),
+                ]);
 
+                $pengampuClean = trim(preg_replace('/\s*\/\s*/', ' / ', trim($pengampu)));
+
+                if (isset($dedupIndexMap[$dedupKey])) {
+                    $existingIdx = $dedupIndexMap[$dedupKey];
+                    $existingList = array_filter(array_map('trim', explode('/', (string) $csvData[$existingIdx][9])));
+                    $incomingList = array_filter(array_map('trim', explode('/', $pengampuClean)));
+                    $mergedPengampu = array_values(array_unique(array_merge($existingList, $incomingList)));
+                    $csvData[$existingIdx][9] = implode(' / ', $mergedPengampu);
+                    continue;
+                }
+
+                // Collision Check (Hanya cek antar-jadwal dalam file Excel jika ruangannya sudah terpetakan)
+                $conflictMsg = '';
+                if ($ruanganIdTarget !== null) {
+                    if (!isset($trackedSchedules[$ruanganIdTarget][$hariId])) {
+                        $trackedSchedules[$ruanganIdTarget][$hariId] = [];
+                    }
+                    foreach ($trackedSchedules[$ruanganIdTarget][$hariId] as $exist) {
+                        // Cek Irisan Waktu (Overlap)
+                        if ($jamMulai < $exist['selesai'] && $jamSelesai > $exist['mulai']) {
+                            $conflictMsg = 'Konflik jam dengan: ' . $exist['matkul'];
+                            break;
+                        }
+                    }
+                    $trackedSchedules[$ruanganIdTarget][$hariId][] = [
+                        'mulai' => $jamMulai,
+                        'selesai' => $jamSelesai,
+                        'matkul' => $matkulRaw . ($kelasRaw !== '' ? ' (' . $kelasRaw . ')' : ''),
+                    ];
+                }
+
+                $dedupIndexMap[$dedupKey] = count($csvData);
                 $csvData[] = [
                     $hariId,
                     $ruanganIdTarget,   // NO CAST to (int)
                     $jamMulai,
                     $jamSelesai,
                     $matkulRaw,
-                    trim((string) ($row[2] ?? '')),
+                    trim((string) ($row[$kodeMkIdx] ?? '')),
                     $kelasRaw,
                     $sks,
-                    (int) ($row[5] ?? 0),
-                    trim($pengampu),
+                    (int) ($row[$kuotaIdx] ?? 0),
+                    $pengampuClean,
                     $conflictMsg, // [10] Peringatan Tabrakan Soft-Warning
                     trim($rawRoom) // [11] Raw Room String if not mapped
                 ];
@@ -553,7 +724,7 @@ class JadwalController extends Controller
         }
 
         $ruangans = Ruangan::where('is_active', true)->get()->keyBy('id');
-        return view('eoffice::manajemen-ruangan.admin.jadwal.import-preview', compact('csvData', 'ruangans'));
+        return view('eoffice::manajemen-ruangan.admin.jadwal.import-preview', compact('csvData', 'ruangans', 'failedRows'));
     }
 
     public function executeImport(Request $request)
@@ -572,8 +743,37 @@ class JadwalController extends Controller
         }
 
         $validRooms = Ruangan::where('is_active', true)->pluck('nama', 'id')->all();
+        $tglMulaiGlobal = $request->tgl_mulai_efektif_global;
+        $tglSelesaiGlobal = $request->tgl_selesai_efektif_global;
+
+        // Ambil jadwal rutin yang periode efektifnya beririsan dengan periode impor saat ini (1 query saja)
+        $existingSchedules = MrJadwalInternal::where('tipe_jadwal', 'rutin')
+            ->where(function ($q) use ($tglSelesaiGlobal) {
+                $q->whereNull('tgl_mulai_efektif')
+                    ->orWhere('tgl_mulai_efektif', '<=', $tglSelesaiGlobal);
+            })
+            ->where(function ($q) use ($tglMulaiGlobal) {
+                $q->whereNull('tgl_selesai_efektif')
+                    ->orWhere('tgl_selesai_efektif', '>=', $tglMulaiGlobal);
+            })
+            ->get(['ruangan_id', 'hari', 'jam_mulai', 'jam_selesai', 'mata_kuliah', 'kelas']);
+
+        $existingKeys = [];
+        foreach ($existingSchedules as $ex) {
+            $exKey = implode('|', [
+                (string) $ex->ruangan_id,
+                (int) $ex->hari,
+                substr((string) $ex->jam_mulai, 0, 5),
+                substr((string) $ex->jam_selesai, 0, 5),
+                mb_strtolower(trim((string) $ex->mata_kuliah)),
+                mb_strtolower(trim((string) ($ex->kelas ?? ''))),
+            ]);
+            $existingKeys[$exKey] = true;
+        }
+
         $insertBatch = [];
         $skippedCount = 0;
+        $duplicateCount = 0;
         $now = now();
 
         foreach ($payload as $row) {
@@ -598,14 +798,17 @@ class JadwalController extends Controller
                 continue;
             }
 
-            // 4. Validasi format jam
-            $jamMulai = trim((string) ($row['jam_mulai'] ?? ''));
-            $jamSelesai = trim((string) ($row['jam_selesai'] ?? ''));
+            // 4. Validasi & normalisasi format jam ke HH:MM (terima HH:MM maupun HH:MM:SS)
+            $jamMulaiRaw = trim((string) ($row['jam_mulai'] ?? ''));
+            $jamSelesaiRaw = trim((string) ($row['jam_selesai'] ?? ''));
 
-            if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $jamMulai) || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $jamSelesai)) {
+            if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', $jamMulaiRaw) || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', $jamSelesaiRaw)) {
                 $skippedCount++;
                 continue;
             }
+
+            $jamMulai = substr($jamMulaiRaw, 0, 5);
+            $jamSelesai = substr($jamSelesaiRaw, 0, 5);
 
             if ($jamMulai >= $jamSelesai) {
                 $skippedCount++;
@@ -620,6 +823,22 @@ class JadwalController extends Controller
             }
 
             $kelas = trim((string) ($row['kelas'] ?? ''));
+
+            // 6. Cegah duplikasi jadwal dengan periode efektif yang beririsan (DB maupun batch yang sama)
+            $dupKey = implode('|', [
+                $ruanganId,
+                $hari,
+                $jamMulai,
+                $jamSelesai,
+                mb_strtolower($mataKuliah),
+                mb_strtolower($kelas),
+            ]);
+
+            if (isset($existingKeys[$dupKey])) {
+                $duplicateCount++;
+                continue;
+            }
+            $existingKeys[$dupKey] = true;
 
             $insertBatch[] = [
                 'id' => \Illuminate\Support\Str::uuid()->toString(),
@@ -645,6 +864,15 @@ class JadwalController extends Controller
         }
 
         if (empty($insertBatch)) {
+            if ($duplicateCount > 0) {
+                $msgEmpty = "Tidak ada jadwal baru: seluruh {$duplicateCount} jadwal sudah terdaftar pada periode ini";
+                if ($skippedCount > 0) {
+                    $msgEmpty .= " ({$skippedCount} ruangan belum dipilih)";
+                }
+                return redirect()->route('eoffice.peminjaman.admin.jadwal-akademik.index')
+                    ->with('success', $msgEmpty . '.');
+            }
+
             return redirect()->route('eoffice.peminjaman.admin.jadwal-akademik.index')
                 ->withErrors(['Tidak ada jadwal perkuliahan valid yang dapat disimpan. Pastikan pemetaan ruangan telah dipilih dengan benar di sandbox.']);
         }
@@ -659,14 +887,26 @@ class JadwalController extends Controller
                 }
 
                 // --- MULAI: LOGIKA SAPU BERSIH (AUTO-REJECT / AUTO-REVOKE) ---
+                $todayStr = \Carbon\Carbon::today()->format('Y-m-d');
+                $holidayDates = \Modules\EOffice\Models\TanggalLibur::where('tanggal', '>=', $todayStr)
+                    ->pluck('tanggal')
+                    ->map(fn ($d) => substr((string) $d, 0, 10))
+                    ->flip()
+                    ->all();
+
                 $peminjamans = \Modules\EOffice\Models\Peminjaman::whereIn('status', ['menunggu', 'disetujui'])
-                    ->where('tanggal_pinjam', '>=', \Carbon\Carbon::today()->format('Y-m-d'))
+                    ->where('tanggal_pinjam', '>=', $todayStr)
                     ->get();
 
                 foreach ($peminjamans as $p) {
                     $tglPinjam = $p->tanggal_pinjam instanceof \Carbon\CarbonInterface
                         ? $p->tanggal_pinjam->format('Y-m-d')
                         : substr((string) $p->tanggal_pinjam, 0, 10);
+
+                    // Pada hari libur nasional, kuliah rutin ditiadakan sehingga tidak memicu Sapu Bersih
+                    if (isset($holidayDates[$tglPinjam])) {
+                        continue;
+                    }
                     $hariPinjam = (int) \Carbon\Carbon::parse($tglPinjam)->format('N');
                     $jamMulaiPinjam = substr((string) $p->jam_mulai, 0, 5);
                     $jamSelesaiPinjam = substr((string) $p->jam_selesai, 0, 5);
@@ -703,7 +943,7 @@ class JadwalController extends Controller
                             ]);
                             $ditolakCount++;
                             try {
-                                $p->user?->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($p, false, $notifMsg));
+                                \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($p->user, $p, false, $notifMsg);
                             } catch (\Throwable $e) {
                                 // Notification failure is non-blocking
                             }
@@ -722,7 +962,7 @@ class JadwalController extends Controller
                             ]);
                             $dibatalkanCount++;
                             try {
-                                $p->user?->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($p, true, $notifMsg));
+                                \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($p->user, $p, true, $notifMsg);
                             } catch (\Throwable $e) {
                                 // Notification failure is non-blocking
                             }
@@ -742,12 +982,22 @@ class JadwalController extends Controller
                 ->withErrors(['Gagal menyimpan jadwal perkuliahan: Terjadi kesalahan database (' . $e->getMessage() . ')']);
         }
 
-        $msgInfo = 'Impor data berhasil. Sebanyak ' . count($insertBatch) . ' jadwal perkuliahan telah ditambahkan ke dalam sistem.';
-        if ($skippedCount > 0) {
-            $msgInfo .= " ({$skippedCount} baris dilewati karena ruangan tidak dipetakan atau format data tidak valid).";
+        $notes = [];
+        if ($duplicateCount > 0) {
+            $notes[] = "{$duplicateCount} sudah terdaftar";
         }
+        if ($skippedCount > 0) {
+            $notes[] = "{$skippedCount} ruangan belum dipilih";
+        }
+
+        $msgInfo = 'Impor berhasil: ' . count($insertBatch) . ' jadwal baru ditambahkan';
+        if (!empty($notes)) {
+            $msgInfo .= ' (' . implode(', ', $notes) . ')';
+        }
+        $msgInfo .= '.';
+
         if ($ditolakCount > 0 || $dibatalkanCount > 0) {
-            $msgInfo .= " Sistem telah melakukan sterilisasi: {$ditolakCount} permohonan baru ditolak otomatis & {$dibatalkanCount} jadwal disetujui dibatalkan otomatis karena bentrok.";
+            $msgInfo .= " Sterilisasi: {$ditolakCount} permohonan ditolak otomatis & {$dibatalkanCount} jadwal disetujui dibatalkan otomatis karena bentrok.";
         }
 
         return redirect()->route('eoffice.peminjaman.admin.jadwal-akademik.index')
@@ -1010,7 +1260,7 @@ class JadwalController extends Controller
             ]);
 
             if ($p->user) {
-                $p->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($p, $isApprovedBefore, $notifMsg));
+                \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($p->user, $p, $isApprovedBefore, $notifMsg);
             }
 
             event(new \Modules\EOffice\Events\RoomBookingStatusChanged($p, $newStatus, $prevStatus, $alasan));

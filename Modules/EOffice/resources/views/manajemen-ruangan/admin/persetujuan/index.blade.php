@@ -257,6 +257,7 @@
                                                     'kp': 'KP',
                                                     'capstone': 'CATA',
                                                     'praktikum': 'Praktikum',
+                                                    'kemahasiswaan': 'Kemahasiswaan',
                                                     'umum': 'Peminjaman Langsung'
                                                 };
                                                 return map[this.selectedVal] || 'Semua Asal';
@@ -284,6 +285,7 @@
                                                 <button type="button" @click="selectItem('kp')" class="w-[calc(100%-8px)] text-left px-3 py-2 mx-1 mb-0.5 transition-colors cursor-pointer text-[13px] rounded-lg" :class="{'bg-[#EFF6FF] text-[#0B266E] font-bold': selectedVal == 'kp', 'text-gray-700 hover:bg-gray-50 font-medium': selectedVal != 'kp'}">KP</button>
                                                 <button type="button" @click="selectItem('capstone')" class="w-[calc(100%-8px)] text-left px-3 py-2 mx-1 mb-0.5 transition-colors cursor-pointer text-[13px] rounded-lg" :class="{'bg-[#EFF6FF] text-[#0B266E] font-bold': selectedVal == 'capstone', 'text-gray-700 hover:bg-gray-50 font-medium': selectedVal != 'capstone'}">CATA</button>
                                                 <button type="button" @click="selectItem('praktikum')" class="w-[calc(100%-8px)] text-left px-3 py-2 mx-1 mb-0.5 transition-colors cursor-pointer text-[13px] rounded-lg" :class="{'bg-[#EFF6FF] text-[#0B266E] font-bold': selectedVal == 'praktikum', 'text-gray-700 hover:bg-gray-50 font-medium': selectedVal != 'praktikum'}">Praktikum</button>
+                                                <button type="button" @click="selectItem('kemahasiswaan')" class="w-[calc(100%-8px)] text-left px-3 py-2 mx-1 mb-0.5 transition-colors cursor-pointer text-[13px] rounded-lg" :class="{'bg-[#EFF6FF] text-[#0B266E] font-bold': selectedVal == 'kemahasiswaan', 'text-gray-700 hover:bg-gray-50 font-medium': selectedVal != 'kemahasiswaan'}">Kemahasiswaan</button>
                                                 <button type="button" @click="selectItem('umum')" class="w-[calc(100%-8px)] text-left px-3 py-2 mx-1 mb-0.5 transition-colors cursor-pointer text-[13px] rounded-lg" :class="{'bg-[#EFF6FF] text-[#0B266E] font-bold': selectedVal == 'umum', 'text-gray-700 hover:bg-gray-50 font-medium': selectedVal != 'umum'}">Peminjaman Langsung</button>
                                             </div>
                                         </div>
@@ -422,6 +424,8 @@
                                             <span class="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">CATA</span>
                                         @elseif(strtolower((string)$pinjam->source) === 'praktikum')
                                             <span class="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Praktikum</span>
+                                        @elseif(strtolower((string)$pinjam->source) === 'kemahasiswaan')
+                                            <span class="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Kemahasiswaan</span>
                                         @else
                                             <span class="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-slate-50 text-slate-600 border border-slate-200">Langsung</span>
                                         @endif
@@ -519,7 +523,7 @@
                                 <td style="text-align: center;">
                                     @php
                                         $isSelf = !$pinjam->created_by || $pinjam->created_by === $pinjam->user_id;
-                                        $isModule = in_array(strtolower(trim((string)$pinjam->source)), ['praktikum', 'capstone', 'kp']);
+                                        $isModule = in_array(strtolower(trim((string)$pinjam->source)), ['praktikum', 'capstone', 'kp', 'kemahasiswaan']);
 
                                         if ($isModule) {
                                             $creatorName = $pinjam->creator->name ?? $pinjam->user->name ?? 'Sistem';

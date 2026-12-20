@@ -4,6 +4,7 @@ namespace Modules\EOffice\Http\Controllers\ManajemenRuangan\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Modules\EOffice\Models\Peminjaman;
 use Modules\EOffice\Models\MrJadwalInternal;
 use Modules\EOffice\Models\Ruangan;
@@ -107,82 +108,9 @@ class KalenderController extends Controller
             'kategori' => 'required_if:tipe_aksi,internal|string',
         ]);
 
-        $collisionData = $this->getCollisions($request->ruangan_id, $request->tanggal, $request->jam_mulai, $request->jam_selesai);
-
-        if ($request->tipe_aksi === 'internal') {
-            // Path A: Register an Ad-Hoc block (Maintenance / Internal Academic)
-            MrJadwalInternal::create([
-                'ruangan_id' => $request->ruangan_id,
-                'tipe_jadwal' => 'spesifik',
-                'kategori' => $request->kategori,
-                'tanggal_spesifik' => $request->tanggal,
-                'jam_mulai' => $request->jam_mulai,
-                'jam_selesai' => $request->jam_selesai,
-                'keterangan' => $request->keterangan,
-            ]);
-
-            // Eksekusi "Hukum Mengalah": Batalkan peminjaman mahasiswa yang tertimpa secara tertib
-            $overlappingBookings = Peminjaman::with('ruangan')->where('ruangan_id', $request->ruangan_id)
-                ->where('tanggal_pinjam', $request->tanggal)
-                ->whereIn('status', ['menunggu', 'disetujui'])
-                ->where(function ($q) use ($request) {
-                    $q->where('jam_mulai', '<', $request->jam_selesai)
-                        ->where('jam_selesai', '>', $request->jam_mulai);
-                })
-                ->get();
-
-            $canceledCount = 0;
-            $kategori = $request->kategori ?: 'Pemeliharaan / Penutupan';
-            foreach ($overlappingBookings as $b) {
-                $prevStatus = $b->status;
-                $isApprovedBefore = ($prevStatus === 'disetujui');
-                $newStatus = $isApprovedBefore ? 'dibatalkan' : 'ditolak';
-
-                $ruanganNama = $b->ruangan ? $b->ruangan->nama : 'Ruangan';
-                $tglFormatted = \Carbon\Carbon::parse($b->tanggal_pinjam)->translatedFormat('d M Y');
-                $jamMulai = substr($b->jam_mulai, 0, 5);
-                $jamSelesai = $b->jam_selesai ? substr($b->jam_selesai, 0, 5) : null;
-                $waktuFormatted = $jamSelesai ? "{$jamMulai} - {$jamSelesai} WIB" : "{$jamMulai} WIB";
-
-                if ($isApprovedBefore) {
-                    $alasan = "Dibatalkan oleh Admin: Terjadi perubahan alokasi ruangan mendesak untuk {$kategori}. Hak penggunaan ruangan pada jadwal ini dicabut. Silakan mengajukan jadwal pengganti atau hubungi Admin.";
-                    $notifMsg = "Izin peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} yang sebelumnya telah disetujui, terpaksa dibatalkan oleh Admin karena {$kategori}.";
-                } else {
-                    $alasan = "Ditolak oleh Admin: Ruangan dialokasikan untuk {$kategori}. Silakan mengajukan permohonan di ruangan atau waktu lain.";
-                    $notifMsg = "Pengajuan peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} telah ditolak oleh Admin karena {$kategori}.";
-                }
-
-                $b->update([
-                    'status' => $newStatus,
-                    'alasan_penolakan' => $alasan,
-                    'waktu_approval' => now(),
-                ]);
-
-                if ($b->user) {
-                    $b->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($b, $isApprovedBefore, $notifMsg));
-                }
-
-                // Dispatch Event perubahan status peminjaman untuk modul luar (Praktikum, KP, Capstone)
-                event(new \Modules\EOffice\Events\RoomBookingStatusChanged($b, $newStatus, $prevStatus, $alasan));
-
-                $canceledCount++;
-            }
-
-            $msg = 'Jadwal Internal Express berhasil disimpan.';
-            if ($canceledCount > 0) {
-                $msg .= " Sebanyak {$canceledCount} peminjaman mahasiswa yang bertabrakan telah dibatalkan otomatis dan ternotifikasi.";
-            }
-
-            return redirect()->back()->with('success', $msg);
-        } else {
-            // Path B: Peminjaman Manual (Hard Collision Guard terhadap Kuliah/Pemeliharaan/Peminjaman Disetujui)
-            if ($collisionData['has_hard_conflict'] ?? $collisionData['conflict']) {
-                return redirect()->back()
-                    ->withInput()
-                    ->withErrors(['Bentrok' => 'Gagal menyimpan peminjaman manual! Terdapat jadwal perkuliahan, pemeliharaan, atau peminjaman yang sudah disetujui di ruangan dan waktu yang dipilih.']);
-            }
-
-            // Resolve User by NIM/NIP or Email first
+        // Pre-resolve user & blacklist untuk Path B sebelum transaksi
+        $targetUser = null;
+        if ($request->tipe_aksi === 'dosen') {
             $targetUser = \App\Models\User::where('external_id', $request->nim)
                 ->orWhere('email', $request->nim)
                 ->first();
@@ -191,76 +119,168 @@ class KalenderController extends Controller
                 return redirect()->back()->withInput()->with('error', 'Peminjam dengan identitas tersebut tidak ditemukan di sistem.');
             }
 
-            // Interceptor: Cek status blacklist / Banned account
             $blacklist = \Modules\EOffice\Models\MrBlacklist::where('user_id', $targetUser->id)->first();
             if ($blacklist) {
                 return redirect()->back()
                     ->withInput()
                     ->withErrors(['Bentrok' => "Peminjam atas nama {$targetUser->name} ({$request->nim}) sedang dalam status Blacklist dan tidak dapat meminjam ruangan. Alasan: " . ($blacklist->alasan ?? 'Pelanggaran ketentuan')]);
             }
+        }
 
-            $peminjaman = Peminjaman::create([
-                'user_id' => $targetUser->id,
-                'ruangan_id' => $request->ruangan_id,
-                'tanggal_pinjam' => $request->tanggal,
-                'jam_mulai' => $request->jam_mulai,
-                'jam_selesai' => $request->jam_selesai,
-                'tujuan' => $request->keterangan,
-                'nomor_telepon' => $targetUser->whatsapp ?? null,
-                'status' => 'disetujui',
-                'waktu_approval' => now(),
-                'created_by' => auth()->id()
-            ]);
+        $errorResult = null;
+        $successMsg = null;
+        $notificationsToSend = [];
 
-            // Kirim notifikasi persetujuan instan kepada user
-            $targetUser->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($peminjaman, false));
+        DB::transaction(function () use ($request, $targetUser, &$errorResult, &$successMsg, &$notificationsToSend) {
+            // Lock baris ruangan paling pertama untuk mencegah race condition
+            $ruangan = Ruangan::where('id', $request->ruangan_id)->lockForUpdate()->first();
+            if (!$ruangan || !$ruangan->is_active) {
+                $errorResult = ['Ruangan' => 'Ruangan yang dipilih tidak ditemukan atau sedang tidak aktif.'];
+                return;
+            }
 
-            // Dispatch Event perubahan status peminjaman untuk modul luar (Praktikum, KP, Capstone)
-            event(new \Modules\EOffice\Events\RoomBookingStatusChanged($peminjaman, 'disetujui', null, 'Booking ekspres disetujui instan oleh Admin Ruang'));
+            $collisionData = $this->getCollisions($request->ruangan_id, $request->tanggal, $request->jam_mulai, $request->jam_selesai);
 
-            // AUTO-REJECT CASCADE: Tolak otomatis antrean 'menunggu' lain yang bertabrakan di ruangan & jam yang sama
-            $collidingPendings = Peminjaman::with(['user', 'ruangan'])->where('ruangan_id', $peminjaman->ruangan_id)
-                ->where('tanggal_pinjam', $peminjaman->tanggal_pinjam)
-                ->where('status', 'menunggu')
-                ->where('id', '!=', $peminjaman->id)
-                ->where(function ($q) use ($peminjaman) {
-                    $q->where('jam_mulai', '<', $peminjaman->jam_selesai)
-                        ->where('jam_selesai', '>', $peminjaman->jam_mulai);
-                })->get();
-
-            $autoRejectedCount = 0;
-            $kategoriPrioritas = 'kegiatan prioritas Admin/Dosen';
-            foreach ($collidingPendings as $cp) {
-                $ruanganNama = $cp->ruangan ? $cp->ruangan->nama : 'Ruangan';
-                $tglFormatted = \Carbon\Carbon::parse($cp->tanggal_pinjam)->translatedFormat('d M Y');
-                $jamMulai = substr($cp->jam_mulai, 0, 5);
-                $jamSelesai = $cp->jam_selesai ? substr($cp->jam_selesai, 0, 5) : null;
-                $waktuFormatted = $jamSelesai ? "{$jamMulai} - {$jamSelesai} WIB" : "{$jamMulai} WIB";
-
-                $autoReason = "Ditolak oleh Admin: Ruangan dialokasikan untuk {$kategoriPrioritas}. Silakan mengajukan permohonan di ruangan atau waktu lain.";
-                $notifMsg = "Pengajuan peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} telah ditolak oleh Admin karena {$kategoriPrioritas}.";
-
-                $cp->update([
-                    'status' => 'ditolak',
-                    'alasan_penolakan' => $autoReason,
-                    'waktu_approval' => now(),
+            if ($request->tipe_aksi === 'internal') {
+                // Path A: Register an Ad-Hoc block (Maintenance / Internal Academic)
+                MrJadwalInternal::create([
+                    'ruangan_id' => $request->ruangan_id,
+                    'tipe_jadwal' => 'spesifik',
+                    'kategori' => $request->kategori,
+                    'tanggal_spesifik' => $request->tanggal,
+                    'jam_mulai' => $request->jam_mulai,
+                    'jam_selesai' => $request->jam_selesai,
+                    'keterangan' => $request->keterangan,
                 ]);
 
-                event(new \Modules\EOffice\Events\RoomBookingStatusChanged($cp, 'ditolak', 'menunggu', $autoReason));
+                // Eksekusi "Hukum Mengalah": Batalkan peminjaman mahasiswa yang tertimpa secara tertib
+                $overlappingBookings = Peminjaman::with(['user', 'ruangan'])->where('ruangan_id', $request->ruangan_id)
+                    ->where('tanggal_pinjam', $request->tanggal)
+                    ->whereIn('status', ['menunggu', 'disetujui'])
+                    ->where(function ($q) use ($request) {
+                        $q->where('jam_mulai', '<', $request->jam_selesai)
+                            ->where('jam_selesai', '>', $request->jam_mulai);
+                    })
+                    ->get();
 
-                if ($cp->user) {
-                    $cp->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($cp, false, $notifMsg));
+                $canceledCount = 0;
+                $kategori = $request->kategori ?: 'Pemeliharaan / Penutupan';
+                foreach ($overlappingBookings as $b) {
+                    $prevStatus = $b->status;
+                    $isApprovedBefore = ($prevStatus === 'disetujui');
+                    $newStatus = $isApprovedBefore ? 'dibatalkan' : 'ditolak';
+
+                    $ruanganNama = $b->ruangan ? $b->ruangan->nama : 'Ruangan';
+                    $tglFormatted = \Carbon\Carbon::parse($b->tanggal_pinjam)->translatedFormat('d M Y');
+                    $jamMulai = substr($b->jam_mulai, 0, 5);
+                    $jamSelesai = $b->jam_selesai ? substr($b->jam_selesai, 0, 5) : null;
+                    $waktuFormatted = $jamSelesai ? "{$jamMulai} - {$jamSelesai} WIB" : "{$jamMulai} WIB";
+
+                    if ($isApprovedBefore) {
+                        $alasan = "Dibatalkan oleh Admin: Terjadi perubahan alokasi ruangan mendesak untuk {$kategori}. Hak penggunaan ruangan pada jadwal ini dicabut. Silakan mengajukan jadwal pengganti atau hubungi Admin.";
+                        $notifMsg = "Izin peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} yang sebelumnya telah disetujui, terpaksa dibatalkan oleh Admin karena {$kategori}.";
+                    } else {
+                        $alasan = "Ditolak oleh Admin: Ruangan dialokasikan untuk {$kategori}. Silakan mengajukan permohonan di ruangan atau waktu lain.";
+                        $notifMsg = "Pengajuan peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} telah ditolak oleh Admin karena {$kategori}.";
+                    }
+
+                    $b->update([
+                        'status' => $newStatus,
+                        'alasan_penolakan' => $alasan,
+                        'waktu_approval' => now(),
+                    ]);
+
+                    if ($b->user) {
+                        $notificationsToSend[] = [$b->user, $b, $isApprovedBefore, $notifMsg];
+                    }
+
+                    // Dispatch Event perubahan status peminjaman untuk modul luar (Praktikum, KP, Capstone)
+                    event(new \Modules\EOffice\Events\RoomBookingStatusChanged($b, $newStatus, $prevStatus, $alasan));
+
+                    $canceledCount++;
                 }
-                $autoRejectedCount++;
-            }
 
-            $successMsg = 'Booking Ekspres berhasil dimasukkan atas nama ' . $targetUser->name . ' dan otomatis Disetujui.';
-            if ($autoRejectedCount > 0) {
-                $successMsg .= " Sebanyak {$autoRejectedCount} permohonan mahasiswa berstatus menunggu yang bertabrakan telah ditolak otomatis.";
-            }
+                $successMsg = 'Jadwal Internal Express berhasil disimpan.';
+                if ($canceledCount > 0) {
+                    $successMsg .= " Sebanyak {$canceledCount} peminjaman mahasiswa yang bertabrakan telah dibatalkan otomatis dan ternotifikasi.";
+                }
+            } else {
+                // Path B: Peminjaman Manual (Hard Collision Guard terhadap Kuliah/Pemeliharaan/Peminjaman Disetujui)
+                if ($collisionData['has_hard_conflict'] ?? $collisionData['conflict']) {
+                    $errorResult = ['Bentrok' => 'Gagal menyimpan peminjaman manual! Terdapat jadwal perkuliahan, pemeliharaan, atau peminjaman yang sudah disetujui di ruangan dan waktu yang dipilih.'];
+                    return;
+                }
 
-            return redirect()->back()->with('success', $successMsg);
+                $peminjaman = Peminjaman::create([
+                    'user_id' => $targetUser->id,
+                    'ruangan_id' => $request->ruangan_id,
+                    'tanggal_pinjam' => $request->tanggal,
+                    'jam_mulai' => $request->jam_mulai,
+                    'jam_selesai' => $request->jam_selesai,
+                    'tujuan' => $request->keterangan,
+                    'nomor_telepon' => $targetUser->whatsapp ?? null,
+                    'status' => 'disetujui',
+                    'waktu_approval' => now(),
+                    'created_by' => auth()->id()
+                ]);
+
+                $notificationsToSend[] = [$targetUser, $peminjaman, false, null];
+
+                // Dispatch Event perubahan status peminjaman untuk modul luar (Praktikum, KP, Capstone)
+                event(new \Modules\EOffice\Events\RoomBookingStatusChanged($peminjaman, 'disetujui', null, 'Booking ekspres disetujui instan oleh Admin Ruang'));
+
+                // AUTO-REJECT CASCADE: Tolak otomatis antrean 'menunggu' lain yang bertabrakan di ruangan & jam yang sama
+                $collidingPendings = Peminjaman::with(['user', 'ruangan'])->where('ruangan_id', $peminjaman->ruangan_id)
+                    ->where('tanggal_pinjam', $peminjaman->tanggal_pinjam)
+                    ->where('status', 'menunggu')
+                    ->where('id', '!=', $peminjaman->id)
+                    ->where(function ($q) use ($peminjaman) {
+                        $q->where('jam_mulai', '<', $peminjaman->jam_selesai)
+                            ->where('jam_selesai', '>', $peminjaman->jam_mulai);
+                    })->get();
+
+                $autoRejectedCount = 0;
+                $kategoriPrioritas = 'kegiatan prioritas Admin/Dosen';
+                foreach ($collidingPendings as $cp) {
+                    $ruanganNama = $cp->ruangan ? $cp->ruangan->nama : 'Ruangan';
+                    $tglFormatted = \Carbon\Carbon::parse($cp->tanggal_pinjam)->translatedFormat('d M Y');
+                    $jamMulai = substr($cp->jam_mulai, 0, 5);
+                    $jamSelesai = $cp->jam_selesai ? substr($cp->jam_selesai, 0, 5) : null;
+                    $waktuFormatted = $jamSelesai ? "{$jamMulai} - {$jamSelesai} WIB" : "{$jamMulai} WIB";
+
+                    $autoReason = "Ditolak oleh Admin: Ruangan dialokasikan untuk {$kategoriPrioritas}. Silakan mengajukan permohonan di ruangan atau waktu lain.";
+                    $notifMsg = "Pengajuan peminjaman {$ruanganNama} pada {$tglFormatted} pukul {$waktuFormatted} telah ditolak oleh Admin karena {$kategoriPrioritas}.";
+
+                    $cp->update([
+                        'status' => 'ditolak',
+                        'alasan_penolakan' => $autoReason,
+                        'waktu_approval' => now(),
+                    ]);
+
+                    event(new \Modules\EOffice\Events\RoomBookingStatusChanged($cp, 'ditolak', 'menunggu', $autoReason));
+
+                    if ($cp->user) {
+                        $notificationsToSend[] = [$cp->user, $cp, false, $notifMsg];
+                    }
+                    $autoRejectedCount++;
+                }
+
+                $successMsg = 'Booking Ekspres berhasil dimasukkan atas nama ' . $targetUser->name . ' dan otomatis Disetujui.';
+                if ($autoRejectedCount > 0) {
+                    $successMsg .= " Sebanyak {$autoRejectedCount} permohonan mahasiswa berstatus menunggu yang bertabrakan telah ditolak otomatis.";
+                }
+            }
+        });
+
+        if ($errorResult !== null) {
+            return redirect()->back()->withInput()->withErrors($errorResult);
         }
+
+        foreach ($notificationsToSend as [$recipient, $booking, $isCancelByAdmin, $customMsg]) {
+            \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($recipient, $booking, $isCancelByAdmin, $customMsg);
+        }
+
+        return redirect()->back()->with('success', $successMsg);
     }
 
     /**

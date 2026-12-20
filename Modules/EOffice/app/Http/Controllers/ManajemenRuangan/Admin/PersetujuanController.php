@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\EOffice\Models\Peminjaman;
 use Modules\EOffice\Models\Ruangan;
 use Modules\EOffice\Models\MrJadwalInternal;
+use Modules\EOffice\Models\TanggalLibur;
 use Modules\EOffice\Exports\PeminjamanExport;
 
 class PersetujuanController extends Controller
@@ -80,23 +81,7 @@ class PersetujuanController extends Controller
         }
 
         if ($request->filled('source')) {
-            $reqSource = strtolower(trim((string) $request->source));
-            if ($reqSource === 'umum') {
-                $query->whereNull('source');
-            } elseif (in_array($reqSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])) {
-                $query->where(function ($sq) {
-                    $sq->whereIn('source', ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])
-                        ->orWhere('tujuan', 'like', '%Seminar KP%')
-                        ->orWhere('tujuan', 'like', '%Kerja Praktik%');
-                });
-            } elseif ($reqSource === 'capstone') {
-                $query->where(function ($sq) {
-                    $sq->where('source', 'capstone')
-                        ->orWhere('tujuan', 'like', '[CAPSTONE%');
-                });
-            } else {
-                $query->where('source', $request->source);
-            }
+            $this->applySourceFilter($query, (string) $request->source);
         }
 
         if ($request->filled('search')) {
@@ -155,23 +140,7 @@ class PersetujuanController extends Controller
         }
 
         if ($request->filled('source')) {
-            $reqSource = strtolower(trim((string) $request->source));
-            if ($reqSource === 'umum') {
-                $query->whereNull('source');
-            } elseif (in_array($reqSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])) {
-                $query->where(function ($sq) {
-                    $sq->whereIn('source', ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])
-                        ->orWhere('tujuan', 'like', '%Seminar KP%')
-                        ->orWhere('tujuan', 'like', '%Kerja Praktik%');
-                });
-            } elseif ($reqSource === 'capstone') {
-                $query->where(function ($sq) {
-                    $sq->where('source', 'capstone')
-                        ->orWhere('tujuan', 'like', '[CAPSTONE%');
-                });
-            } else {
-                $query->where('source', $request->source);
-            }
+            $this->applySourceFilter($query, (string) $request->source);
         }
 
         if ($request->filled('ruangan_id')) {
@@ -244,23 +213,7 @@ class PersetujuanController extends Controller
         }
 
         if ($request->filled('source')) {
-            $reqSource = strtolower(trim((string) $request->source));
-            if ($reqSource === 'umum') {
-                $query->whereNull('source');
-            } elseif (in_array($reqSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])) {
-                $query->where(function ($sq) {
-                    $sq->whereIn('source', ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])
-                        ->orWhere('tujuan', 'like', '%Seminar KP%')
-                        ->orWhere('tujuan', 'like', '%Kerja Praktik%');
-                });
-            } elseif ($reqSource === 'capstone') {
-                $query->where(function ($sq) {
-                    $sq->where('source', 'capstone')
-                        ->orWhere('tujuan', 'like', '[CAPSTONE%');
-                });
-            } else {
-                $query->where('source', $request->source);
-            }
+            $this->applySourceFilter($query, (string) $request->source);
         }
 
         if ($request->filled('ruangan_id')) {
@@ -335,7 +288,14 @@ class PersetujuanController extends Controller
         $originalStatus = null;
         $statusToSave = $request->status;
 
-        DB::transaction(function () use ($request, $id, &$errorBag, &$peminjaman, &$originalStatus, &$statusToSave) {
+        $ruanganId = Peminjaman::where('id', $id)->value('ruangan_id');
+
+        DB::transaction(function () use ($request, $id, $ruanganId, &$errorBag, &$peminjaman, &$originalStatus, &$statusToSave) {
+            // Lock baris ruangan paling pertama agar dua admin yang menyetujui bersamaan mengantre tertib tanpa deadlock
+            if ($ruanganId) {
+                Ruangan::where('id', $ruanganId)->lockForUpdate()->first();
+            }
+
             $peminjaman = Peminjaman::with(['user', 'ruangan', 'replacesPeminjaman'])
                 ->lockForUpdate()
                 ->findOrFail($id);
@@ -343,13 +303,10 @@ class PersetujuanController extends Controller
             $originalStatus = $peminjaman->status;
 
             if ($request->status == 'disetujui') {
-                if (in_array($originalStatus, ['ditolak', 'dibatalkan'], true)) {
+                if (in_array($originalStatus, ['disetujui', 'ditolak', 'dibatalkan'], true)) {
                     $errorBag = ['Status Error' => 'Gagal menyetujui! Pengajuan ini sudah berstatus ' . $originalStatus . '.'];
                     return;
                 }
-
-                // Lock baris ruangan agar dua admin yang menyetujui bersamaan mengantre tertib
-                Ruangan::where('id', $peminjaman->ruangan_id)->lockForUpdate()->first();
 
                 // Re-check Collision - Peminjaman (Race Condition Guard)
                 $isConflict = Peminjaman::where('ruangan_id', $peminjaman->ruangan_id)
@@ -371,29 +328,12 @@ class PersetujuanController extends Controller
                 }
 
                 // Re-check Collision - Jadwal Internal (Guard against Excel Imports while pending)
-                $dayOfWeek = \Carbon\Carbon::parse($peminjaman->tanggal_pinjam)->format('N');
-                $isInternalConflict = MrJadwalInternal::where('ruangan_id', $peminjaman->ruangan_id)
-                    ->where(function ($query) use ($peminjaman, $dayOfWeek) {
-                        $query->where(function ($q) use ($dayOfWeek, $peminjaman) {
-                            $q->where('tipe_jadwal', 'rutin')
-                                ->where('hari', $dayOfWeek)
-                                ->where(function ($tq) use ($peminjaman) {
-                                    $tq->whereNull('tgl_mulai_efektif')
-                                        ->orWhere('tgl_mulai_efektif', '<=', $peminjaman->tanggal_pinjam);
-                                })
-                                ->where(function ($tq) use ($peminjaman) {
-                                    $tq->whereNull('tgl_selesai_efektif')
-                                        ->orWhere('tgl_selesai_efektif', '>=', $peminjaman->tanggal_pinjam);
-                                });
-                        })->orWhere(function ($q) use ($peminjaman) {
-                            $q->where('tipe_jadwal', 'spesifik')->where('tanggal_spesifik', $peminjaman->tanggal_pinjam);
-                        });
-                    })
-                    ->where(function ($query) use ($peminjaman) {
-                        $query->where('jam_mulai', '<', $peminjaman->jam_selesai)
-                            ->where('jam_selesai', '>', $peminjaman->jam_mulai);
-                    })
-                    ->first();
+                $isInternalConflict = $this->buildInternalConflictQuery(
+                    $peminjaman->ruangan_id,
+                    $peminjaman->tanggal_pinjam,
+                    $peminjaman->jam_mulai,
+                    $peminjaman->jam_selesai
+                )->first();
 
                 if ($isInternalConflict) {
                     $errorBag = ['Sistem Internal' => 'Gagal menyetujui! Ruangan terblokir otomatis oleh Jadwal Akademik: ' . $isInternalConflict->keterangan];
@@ -472,7 +412,7 @@ class PersetujuanController extends Controller
 
                     // Notifikasi ke user pemohon yang ditolak otomatis
                     if ($cp->user) {
-                        $cp->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($cp, false, $notifMsg));
+                        \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($cp->user, $cp, false, $notifMsg);
                     }
                 }
             }
@@ -486,20 +426,9 @@ class PersetujuanController extends Controller
         }
 
         if ($peminjaman && $peminjaman->user) {
-            // Hapus notifikasi lama untuk peminjaman ini agar user tidak bingung melihat 2 status ganda di lonceng
-            $oldNotifs = $peminjaman->user->notifications()
-                ->where('type', \Modules\EOffice\Notifications\PeminjamanStatusUpdated::class)
-                ->get();
-
-            foreach ($oldNotifs as $notif) {
-                if (isset($notif->data['peminjaman_id']) && $notif->data['peminjaman_id'] == $peminjaman->id) {
-                    $notif->delete();
-                }
-            }
-
             // Check if this was a cancellation of an already approved booking
             $isCancelByAdmin = ($request->status == 'ditolak' && $originalStatus == 'disetujui');
-            $peminjaman->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($peminjaman, $isCancelByAdmin));
+            \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($peminjaman->user, $peminjaman, $isCancelByAdmin);
         }
 
         if ($statusToSave == 'dibatalkan') {
@@ -554,29 +483,12 @@ class PersetujuanController extends Controller
             }
 
             // Re-check Collision - Jadwal Internal (Akademik)
-            $dayOfWeek = \Carbon\Carbon::parse($request->override_tanggal_pinjam)->format('N');
-            $isInternalConflict = MrJadwalInternal::where('ruangan_id', $request->override_ruangan_id)
-                ->where(function ($query) use ($request, $dayOfWeek) {
-                    $query->where(function ($q) use ($dayOfWeek, $request) {
-                        $q->where('tipe_jadwal', 'rutin')
-                            ->where('hari', $dayOfWeek)
-                            ->where(function ($tq) use ($request) {
-                                $tq->whereNull('tgl_mulai_efektif')
-                                    ->orWhere('tgl_mulai_efektif', '<=', $request->override_tanggal_pinjam);
-                            })
-                            ->where(function ($tq) use ($request) {
-                                $tq->whereNull('tgl_selesai_efektif')
-                                    ->orWhere('tgl_selesai_efektif', '>=', $request->override_tanggal_pinjam);
-                            });
-                    })->orWhere(function ($q) use ($request) {
-                        $q->where('tipe_jadwal', 'spesifik')->where('tanggal_spesifik', $request->override_tanggal_pinjam);
-                    });
-                })
-                ->where(function ($query) use ($request) {
-                    $query->where('jam_mulai', '<', $request->override_jam_selesai)
-                        ->where('jam_selesai', '>', $request->override_jam_mulai);
-                })
-                ->first();
+            $isInternalConflict = $this->buildInternalConflictQuery(
+                $request->override_ruangan_id,
+                $request->override_tanggal_pinjam,
+                $request->override_jam_mulai,
+                $request->override_jam_selesai
+            )->first();
 
             if ($isInternalConflict) {
                 $range = \Carbon\Carbon::parse($isInternalConflict->jam_mulai)->format('H:i') . ' - ' . \Carbon\Carbon::parse($isInternalConflict->jam_selesai)->format('H:i');
@@ -600,7 +512,7 @@ class PersetujuanController extends Controller
         }
 
         if ($peminjaman && $peminjaman->user) {
-            $peminjaman->user->notify(new \Modules\EOffice\Notifications\PeminjamanStatusUpdated($peminjaman, false));
+            \Modules\EOffice\Notifications\PeminjamanStatusUpdated::sendUnique($peminjaman->user, $peminjaman, false);
         }
 
         return redirect()->back()->with('success', 'Override sukses! Waktu dan Ruangan peminjaman tersebut berhasil diubah oleh Admin Ruang.');
@@ -625,28 +537,7 @@ class PersetujuanController extends Controller
         $conflictsList = [];
 
         // 1. Cek bentrok dengan Jadwal Internal (Akademik & Pemeliharaan / Blokir)
-        $dayOfWeek = \Carbon\Carbon::parse($tanggal)->format('N');
-        $internalConflicts = MrJadwalInternal::where('ruangan_id', $ruanganId)
-            ->where(function ($query) use ($tanggal, $dayOfWeek) {
-                $query->where(function ($q) use ($dayOfWeek, $tanggal) {
-                    $q->where('tipe_jadwal', 'rutin')
-                        ->where('hari', $dayOfWeek)
-                        ->where(function ($tq) use ($tanggal) {
-                            $tq->whereNull('tgl_mulai_efektif')
-                                ->orWhere('tgl_mulai_efektif', '<=', $tanggal);
-                        })
-                        ->where(function ($tq) use ($tanggal) {
-                            $tq->whereNull('tgl_selesai_efektif')
-                                ->orWhere('tgl_selesai_efektif', '>=', $tanggal);
-                        });
-                })->orWhere(function ($q) use ($tanggal) {
-                    $q->where('tipe_jadwal', 'spesifik')->where('tanggal_spesifik', $tanggal);
-                });
-            })
-            ->where(function ($query) use ($jamMulai, $jamSelesai) {
-                $query->where('jam_mulai', '<', $jamSelesai)
-                    ->where('jam_selesai', '>', $jamMulai);
-            })
+        $internalConflicts = $this->buildInternalConflictQuery($ruanganId, $tanggal, $jamMulai, $jamSelesai)
             ->orderBy('jam_mulai', 'asc')
             ->get();
 
@@ -710,10 +601,22 @@ class PersetujuanController extends Controller
     {
         abort_unless(auth()->user()->hasRole('superadmin'), 403, 'Aksi ini hanya dapat dilakukan oleh Superadmin.');
 
-        $peminjaman = Peminjaman::with(['user', 'ruangan', 'replacesPeminjaman'])->findOrFail($id);
+        $peminjaman = Peminjaman::withTrashed()->with(['user', 'ruangan', 'replacesPeminjaman'])->findOrFail($id);
 
         if ($peminjaman->berkas_pendukung) {
             app(\App\Services\SupabaseStorage::class)->delete($peminjaman->berkas_pendukung, 'eoffice');
+        }
+
+        if ($peminjaman->user) {
+            $relatedNotifs = $peminjaman->user->notifications()
+                ->where('type', \Modules\EOffice\Notifications\PeminjamanStatusUpdated::class)
+                ->get();
+
+            foreach ($relatedNotifs as $notif) {
+                if (isset($notif->data['peminjaman_id']) && $notif->data['peminjaman_id'] == $peminjaman->id) {
+                    $notif->delete();
+                }
+            }
         }
 
         $peminjaman->forceDelete();
@@ -728,5 +631,65 @@ class PersetujuanController extends Controller
     {
         $count = Peminjaman::where('status', 'menunggu')->count();
         return response()->json(['count' => $count]);
+    }
+
+    private function applySourceFilter($query, string $rawSource): void
+    {
+        $reqSource = strtolower(trim($rawSource));
+        if ($reqSource === 'umum') {
+            $query->whereNull('source');
+        } elseif (in_array($reqSource, ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'], true)) {
+            $query->where(function ($sq) {
+                $sq->whereIn('source', ['kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik'])
+                    ->orWhere('tujuan', 'like', '%Seminar KP%')
+                    ->orWhere('tujuan', 'like', '%Kerja Praktik%');
+            });
+        } elseif ($reqSource === 'capstone') {
+            $query->where(function ($sq) {
+                $sq->where('source', 'capstone')
+                    ->orWhere('tujuan', 'like', '[CAPSTONE%');
+            });
+        } elseif ($reqSource === 'kemahasiswaan') {
+            $query->where('source', 'kemahasiswaan');
+        } else {
+            $query->where('source', $rawSource);
+        }
+    }
+
+    /**
+     * Query jadwal internal (rutin + spesifik) yang bertabrakan dengan rentang waktu tertentu.
+     * Pada hari libur (TanggalLibur), jadwal rutin ditiadakan dan hanya jadwal spesifik yang dicek.
+     */
+    private function buildInternalConflictQuery(int|string $ruanganId, string|\Carbon\CarbonInterface $tanggal, string $jamMulai, string $jamSelesai)
+    {
+        $tanggal = \Carbon\Carbon::parse($tanggal)->format('Y-m-d');
+        $dayOfWeek = \Carbon\Carbon::parse($tanggal)->format('N');
+        $isHoliday = TanggalLibur::where('tanggal', $tanggal)->exists();
+
+        return MrJadwalInternal::where('ruangan_id', $ruanganId)
+            ->where(function ($query) use ($tanggal, $dayOfWeek, $isHoliday) {
+                $query->where(function ($q) use ($tanggal) {
+                    $q->where('tipe_jadwal', 'spesifik')->where('tanggal_spesifik', $tanggal);
+                });
+
+                if (!$isHoliday) {
+                    $query->orWhere(function ($q) use ($dayOfWeek, $tanggal) {
+                        $q->where('tipe_jadwal', 'rutin')
+                            ->where('hari', $dayOfWeek)
+                            ->where(function ($tq) use ($tanggal) {
+                                $tq->whereNull('tgl_mulai_efektif')
+                                    ->orWhere('tgl_mulai_efektif', '<=', $tanggal);
+                            })
+                            ->where(function ($tq) use ($tanggal) {
+                                $tq->whereNull('tgl_selesai_efektif')
+                                    ->orWhere('tgl_selesai_efektif', '>=', $tanggal);
+                            });
+                    });
+                }
+            })
+            ->where(function ($query) use ($jamMulai, $jamSelesai) {
+                $query->where('jam_mulai', '<', $jamSelesai)
+                    ->where('jam_selesai', '>', $jamMulai);
+            });
     }
 }

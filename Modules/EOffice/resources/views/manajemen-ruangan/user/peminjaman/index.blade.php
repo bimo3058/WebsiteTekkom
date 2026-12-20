@@ -74,7 +74,7 @@
                         $bisaDibatalkan = now()->lt($waktuMulai);
 
                         $src = strtolower(trim((string)$booking->source));
-                        $isModule = in_array($src, ['capstone', 'praktikum', 'kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik']) || str_contains((string)$booking->tujuan, '[CAPSTONE') || str_contains((string)$booking->tujuan, 'Praktikum') || str_contains((string)$booking->tujuan, 'Seminar KP');
+                        $isModule = in_array($src, ['capstone', 'praktikum', 'kp', 'kerja_praktik', 'kerja praktik', 'kerjapraktik', 'kemahasiswaan']) || str_contains((string)$booking->tujuan, '[CAPSTONE') || str_contains((string)$booking->tujuan, 'Praktikum') || str_contains((string)$booking->tujuan, 'Seminar KP');
                         $isSelfSubmitted = empty($booking->source) && (!$booking->created_by || (int)$booking->created_by === (int)$booking->user_id);
 
                         if ($isModule) {
@@ -146,6 +146,10 @@
                                         @elseif($src === 'praktikum' || str_contains((string)$booking->tujuan, 'Praktikum'))
                                             <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-wider">
                                                 Praktikum
+                                            </span>
+                                        @elseif($src === 'kemahasiswaan')
+                                            <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
+                                                Kemahasiswaan
                                             </span>
                                         @else
                                             <span class="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 uppercase tracking-wider">

@@ -80,4 +80,27 @@ class PeminjamanStatusUpdated extends Notification
             'url' => route('eoffice.peminjaman.user.riwayat'),
         ];
     }
+
+    /**
+     * Hapus notifikasi PeminjamanStatusUpdated lama untuk peminjaman_id yang sama,
+     * lalu kirim notifikasi terbaru agar lonceng pemohon tidak menumpuk.
+     */
+    public static function sendUnique($recipient, Peminjaman $peminjaman, bool $isCancelByAdmin = false, ?string $customMessage = null): void
+    {
+        if (!$recipient) {
+            return;
+        }
+
+        $oldNotifs = $recipient->notifications()
+            ->where('type', self::class)
+            ->get();
+
+        foreach ($oldNotifs as $notif) {
+            if (isset($notif->data['peminjaman_id']) && $notif->data['peminjaman_id'] == $peminjaman->id) {
+                $notif->delete();
+            }
+        }
+
+        $recipient->notify(new self($peminjaman, $isCancelByAdmin, $customMessage));
+    }
 }
