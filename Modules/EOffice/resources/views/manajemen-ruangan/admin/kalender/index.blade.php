@@ -579,6 +579,12 @@
                                                                 $text = '#C2410C';
                                                                 $label = 'Praktikum';
                                                                 $eventType = 'Praktikum';
+                                                            } elseif (strtolower(trim((string) $source)) === 'kemahasiswaan') {
+                                                                $bg = '#ECFDF5';
+                                                                $border = '#34D399';
+                                                                $text = '#047857';
+                                                                $label = 'Kemahasiswaan';
+                                                                $eventType = 'Kemahasiswaan';
                                                             } else {
                                                                 $label = substr($pengguna, 0, 15);
                                                                 $eventType = 'Peminjaman Langsung';
