@@ -340,7 +340,7 @@
                     {{-- Sort --}}
                     <div class="relative flex-1 sm:flex-none" x-data="{ 
                         open: false,
-                        selectedSort: '{{ request('sort', 'tanggal_desc') }}',
+                        selectedSort: '{{ request('sort', 'updated_desc') }}',
                         selectItem(val) {
                             this.selectedSort = val;
                             $refs.sortInput.value = val;
